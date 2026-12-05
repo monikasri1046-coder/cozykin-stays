@@ -1,0 +1,192 @@
+.roommate-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  margin-bottom: 32px;
+}
+
+.roommates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.roommate-card {
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+}
+
+.roommate-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--teal-400);
+}
+
+.roommate-card-header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.roommate-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 2px solid var(--teal-400);
+  flex-shrink: 0;
+}
+
+.roommate-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.roommate-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.roommate-name-row h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.roommate-age {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--navy-800);
+  background-color: var(--slate-100);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.roommate-occupation {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.83rem;
+  color: var(--slate-600);
+  margin-bottom: 6px;
+}
+
+.profile-verify-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.profile-verify-pill.verified {
+  background-color: var(--teal-50);
+  color: var(--teal-600);
+}
+
+.profile-verify-pill.pending {
+  background-color: var(--amber-100);
+  color: var(--amber-700);
+}
+
+.roommate-meta {
+  border-top: 1px solid var(--slate-100);
+  border-bottom: 1px solid var(--slate-100);
+  padding: 12px 0;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.87rem;
+  color: var(--slate-600);
+}
+
+.roommate-meta p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.roommate-budget strong {
+  color: var(--navy-800);
+}
+
+.lifestyle-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.lifestyle-tag {
+  font-size: 0.76rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--teal-50);
+  color: var(--teal-600);
+  border: 1px solid var(--teal-100);
+}
+
+.roommate-btn {
+  margin-top: auto;
+  width: 100%;
+}
+
+.profile-modal-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.profile-modal-avatar {
+  width: 78px;
+  height: 78px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 3px solid var(--teal-400);
+}
+
+.profile-modal-details {
+  background-color: var(--slate-50);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.92rem;
+}
+
+@media (max-width: 1024px) {
+  .roommates-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .roommate-filter-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .roommates-grid {
+    grid-template-columns: 1fr;
+  }
+}

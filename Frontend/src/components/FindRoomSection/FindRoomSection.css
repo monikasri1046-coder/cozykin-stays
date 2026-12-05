@@ -1,0 +1,353 @@
+.room-filter-card {
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 24px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--navy-800);
+  margin-bottom: 6px;
+}
+
+.filter-field input,
+.filter-field select {
+  padding: 10px 12px;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  background-color: var(--slate-50);
+  color: var(--slate-800);
+}
+
+.filter-field input:focus,
+.filter-field select:focus {
+  outline: none;
+  border-color: var(--teal-500);
+  background-color: var(--white);
+}
+
+.filter-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.results-summary {
+  font-size: 0.94rem;
+  color: var(--slate-600);
+  margin-bottom: 20px;
+}
+
+.rooms-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.room-card {
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+}
+
+.room-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--teal-400);
+}
+
+.room-image-wrap {
+  position: relative;
+  height: 210px;
+  background-color: var(--slate-200);
+  overflow: hidden;
+}
+
+.room-image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.room-card:hover .room-image-wrap img {
+  transform: scale(1.04);
+}
+
+.room-type-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background-color: var(--navy-800);
+  color: var(--white);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+}
+
+.verify-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+}
+
+.verify-badge.verified {
+  background-color: var(--teal-50);
+  color: var(--teal-600);
+}
+
+.verify-badge.pending {
+  background-color: var(--amber-100);
+  color: var(--amber-700);
+}
+
+.room-card-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.room-price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.room-rent {
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--navy-800);
+}
+
+.room-rent small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--slate-500);
+}
+
+.room-furnishing {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--teal-600);
+  background-color: var(--teal-50);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+}
+
+.room-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.room-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--slate-600);
+  margin-bottom: 8px;
+}
+
+.room-sharing {
+  font-size: 0.86rem;
+  color: var(--slate-600);
+  margin-bottom: 12px;
+}
+
+.room-facilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.facility-tag {
+  font-size: 0.76rem;
+  font-weight: 500;
+  background-color: var(--slate-100);
+  color: var(--navy-800);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+}
+
+.facility-tag.more {
+  background-color: var(--teal-50);
+  color: var(--teal-600);
+}
+
+.room-details-btn {
+  margin-top: auto;
+  width: 100%;
+}
+
+.empty-state {
+  text-align: center;
+  background-color: var(--white);
+  border: 1px dashed var(--slate-300);
+  border-radius: var(--radius-md);
+  padding: 40px 20px;
+  color: var(--slate-600);
+}
+
+/* Modal Styles */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background-color: rgba(11, 31, 51, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  border: none;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--navy-800);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.modal-hero-img {
+  width: 100%;
+  height: 230px;
+  object-fit: cover;
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+.modal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.modal-body h3 {
+  font-size: 1.35rem;
+  margin-bottom: 8px;
+}
+
+.modal-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.92rem;
+  color: var(--slate-600);
+  margin-bottom: 10px;
+}
+
+.modal-rent {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--teal-600);
+  margin-bottom: 12px;
+}
+
+.modal-rent span {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--slate-600);
+}
+
+.modal-desc {
+  font-size: 0.95rem;
+  color: var(--slate-600);
+  margin-bottom: 18px;
+}
+
+.modal-facilities h4 {
+  font-size: 0.95rem;
+  margin-bottom: 8px;
+}
+
+.modal-safety-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background-color: var(--amber-100);
+  color: var(--amber-700);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1024px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .rooms-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rooms-grid {
+    grid-template-columns: 1fr;
+  }
+}
