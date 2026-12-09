@@ -1,0 +1,216 @@
+/* Module 14: Booking Management Styles */
+
+.booking-mgmt-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.booking-mgmt-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.booking-mgmt-topbar .section-badge {
+  margin-bottom: 6px;
+}
+
+.booking-mgmt-topbar h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.booking-room-summary-card,
+.booking-section-card {
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+.booking-room-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.booking-room-head h3 {
+  font-size: 1.08rem;
+  margin-bottom: 4px;
+}
+
+.booking-room-loc {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.86rem;
+  color: var(--slate-600);
+}
+
+.booking-specs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.booking-specs-grid > div {
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.booking-specs-grid span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--slate-500);
+  text-transform: uppercase;
+}
+
+.booking-specs-grid strong {
+  font-size: 0.88rem;
+  color: var(--navy-800);
+}
+
+.booking-steps-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.booking-section-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.02rem;
+  margin-bottom: 14px;
+}
+
+.booking-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.booking-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.booking-summary-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.booking-summary-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--slate-600);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--slate-200);
+}
+
+.booking-summary-list li strong {
+  color: var(--navy-800);
+}
+
+.deposit-conditions-note {
+  margin-top: 10px;
+  font-size: 0.83rem;
+  color: var(--slate-600);
+  line-height: 1.45;
+}
+
+.agreement-box {
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  font-size: 0.88rem;
+  color: var(--slate-600);
+  margin-bottom: 12px;
+}
+
+.agreement-box ul {
+  margin: 8px 0 8px 18px;
+}
+
+.agreement-disclaimer {
+  margin-top: 8px;
+  color: var(--navy-800);
+}
+
+.agreement-check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--navy-800);
+  cursor: pointer;
+}
+
+.agreement-check-label input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--teal-600);
+}
+
+.booking-confirm-btn {
+  width: 100%;
+  padding: 13px 20px;
+  font-size: 0.98rem;
+}
+
+.booking-confirm-btn:disabled {
+  background-color: var(--slate-300);
+  color: var(--slate-500);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.booking-submitted-card,
+.booking-empty-box {
+  text-align: center;
+  padding: 36px 24px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid #86efac;
+  background-color: #f0fdf4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.submitted-icon {
+  color: #15803d;
+}
+
+.booking-submitted-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 780px) {
+  .booking-specs-grid,
+  .booking-inputs-grid,
+  .booking-two-col {
+    grid-template-columns: 1fr;
+  }
+}

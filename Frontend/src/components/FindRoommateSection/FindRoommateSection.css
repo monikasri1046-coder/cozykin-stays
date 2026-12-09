@@ -1,12 +1,41 @@
-.roommate-filter-bar {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+.roommate-filter-panel {
   background-color: var(--slate-50);
   border: 1px solid var(--slate-200);
   border-radius: var(--radius-md);
   padding: 20px;
   margin-bottom: 32px;
+}
+
+.roommate-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.roommate-filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--slate-200);
+}
+
+.filter-toggle-btn,
+.filter-reset-btn {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.roommate-advanced-filters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--slate-200);
 }
 
 .roommates-grid {
@@ -175,14 +204,141 @@
   font-size: 0.92rem;
 }
 
+.roommate-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.compatibility-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.compatibility-pill.cat-excellent {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.compatibility-pill.cat-good {
+  background-color: var(--teal-50);
+  color: var(--teal-600);
+}
+
+.compatibility-pill.cat-average {
+  background-color: var(--amber-100);
+  color: var(--amber-700);
+}
+
+.compatibility-pill.cat-low {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.compatibility-pill.cat-neutral {
+  background-color: var(--slate-200);
+  color: var(--slate-600);
+}
+
+.roommate-compared-count {
+  font-size: 0.8rem;
+  color: var(--slate-500);
+}
+
+.compatibility-mini-breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+}
+
+.breakdown-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--slate-600);
+}
+
+.breakdown-row strong {
+  color: var(--navy-800);
+}
+
+.roommate-card-actions {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.roommate-card-actions .btn {
+  padding: 10px 12px;
+  font-size: 0.86rem;
+}
+
+.modal-preferences-section {
+  margin-bottom: 18px;
+}
+
+.modal-preferences-section h4 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--navy-800);
+  margin-bottom: 10px;
+}
+
+.modal-prefs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.modal-prefs-grid > div {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+}
+
+.modal-prefs-grid span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--slate-500);
+  text-transform: uppercase;
+}
+
+.modal-prefs-grid strong {
+  font-size: 0.84rem;
+  color: var(--navy-800);
+}
+
 @media (max-width: 1024px) {
   .roommates-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .roommate-advanced-filters {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 768px) {
-  .roommate-filter-bar {
+  .roommate-filter-bar,
+  .roommate-advanced-filters,
+  .modal-prefs-grid {
     grid-template-columns: 1fr;
   }
 

@@ -1,0 +1,349 @@
+/* Cozykin Stays OTP Verification Page Styles */
+
+.otp-section {
+  padding: 48px 20px 72px;
+}
+
+.otp-page-card {
+  max-width: 900px;
+  padding: 40px 36px;
+}
+
+.otp-header {
+  margin-bottom: 24px;
+}
+
+.otp-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.otp-brand-lockup .brand-logo {
+  width: 38px;
+  height: 38px;
+}
+
+.otp-brand-lockup .brand-name {
+  font-family: var(--font-heading);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--navy-800);
+  letter-spacing: -0.02em;
+}
+
+.otp-header .section-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+}
+
+.otp-header h1 {
+  font-size: 1.95rem;
+  margin-bottom: 8px;
+}
+
+.otp-header p {
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.otp-dev-mode-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background-color: var(--amber-100);
+  color: var(--amber-700);
+  font-size: 0.86rem;
+  margin-bottom: 22px;
+}
+
+.otp-channels-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin-bottom: 26px;
+}
+
+.otp-channel-card {
+  background-color: var(--slate-50);
+  border: 1.5px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: var(--transition);
+}
+
+.otp-channel-card.is-verified {
+  background-color: #f0fdf4;
+  border-color: #86efac;
+}
+
+.otp-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.otp-card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.otp-channel-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background-color: var(--teal-50);
+  border: 1px solid var(--teal-100);
+  color: var(--teal-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.otp-card-title-group h2 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.otp-masked-target {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--slate-600);
+}
+
+.otp-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.otp-status-badge.pending {
+  background-color: var(--amber-100);
+  color: var(--amber-700);
+}
+
+.otp-status-badge.verified {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.otp-send-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.otp-send-btn {
+  padding: 9px 14px;
+  font-size: 0.86rem;
+  border-radius: var(--radius-sm);
+}
+
+.otp-send-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.otp-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--navy-800);
+}
+
+.otp-timer.expired {
+  color: #dc2626;
+}
+
+.otp-info-msg {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--teal-600);
+}
+
+.otp-dev-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--white);
+  border: 1px dashed var(--slate-300);
+  font-size: 0.82rem;
+  color: var(--slate-600);
+}
+
+.otp-dev-preview code {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--navy-800);
+  letter-spacing: 0.08em;
+}
+
+.otp-input-label {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--navy-800);
+  margin-bottom: 8px;
+}
+
+.otp-boxes-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.otp-digit-box {
+  width: 100%;
+  height: 46px;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--navy-800);
+  background-color: var(--white);
+  border: 1.5px solid var(--slate-300);
+  border-radius: 10px;
+  transition: var(--transition);
+}
+
+.otp-digit-box:focus {
+  outline: none;
+  border-color: var(--teal-500);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.16);
+}
+
+.otp-digit-box.has-error {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+}
+
+.otp-digit-box:disabled {
+  background-color: var(--slate-100);
+  cursor: not-allowed;
+}
+
+.otp-attempts-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--slate-600);
+  margin-bottom: 10px;
+}
+
+.otp-error-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #dc2626;
+  margin-bottom: 12px;
+}
+
+.otp-error-msg svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.otp-verify-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 10px;
+}
+
+.otp-verify-btn:disabled {
+  background-color: var(--slate-300);
+  color: var(--slate-500);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.otp-verified-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background-color: #dcfce7;
+  border: 1px solid #86efac;
+  color: #15803d;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.otp-final-success {
+  margin-bottom: 18px;
+}
+
+.otp-final-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.otp-continue-wrap {
+  text-align: center;
+}
+
+.otp-continue-btn {
+  width: 100%;
+  max-width: 340px;
+  padding: 13px 24px;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+
+.otp-continue-btn:disabled {
+  background-color: var(--slate-300);
+  color: var(--slate-500);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.otp-continue-hint {
+  margin-top: 8px;
+  font-size: 0.84rem;
+  color: var(--slate-500);
+}
+
+@media (max-width: 768px) {
+  .otp-channels-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .otp-page-card {
+    padding: 28px 20px;
+  }
+}

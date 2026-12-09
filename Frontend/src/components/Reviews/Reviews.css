@@ -1,0 +1,142 @@
+/* Module 22: Review & Feedback Styles */
+
+.rev-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rev-card {
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 20px;
+}
+
+.rev-card h3 {
+  font-size: 1.06rem;
+  margin-bottom: 12px;
+}
+
+.rev-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.rev-stay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
+}
+
+.rev-stay-meta {
+  font-size: 0.82rem;
+  color: var(--slate-600);
+  margin-top: 2px;
+}
+
+.rev-stars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.star-rating-field label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--navy-800);
+  margin-bottom: 6px;
+}
+
+.star-buttons-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.star-btn {
+  background: none;
+  border: none;
+  color: var(--slate-300);
+  cursor: pointer;
+  padding: 2px;
+}
+
+.star-btn.active {
+  color: #f59e0b;
+}
+
+.star-value-label {
+  margin-left: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--navy-800);
+}
+
+.rev-preview-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--white);
+  border: 1px dashed var(--teal-400);
+  font-size: 0.86rem;
+  margin-bottom: 14px;
+}
+
+.rev-item-card {
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+
+.rev-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rev-ratings-line {
+  font-size: 0.84rem;
+  color: var(--slate-600);
+  margin-bottom: 6px;
+}
+
+.rev-feedback-body {
+  font-size: 0.9rem;
+  color: var(--navy-800);
+}
+
+.rev-report-reasons {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.82rem;
+}
+
+.rev-report-reasons ul {
+  margin-top: 4px;
+  padding-left: 18px;
+}
+
+@media (max-width: 680px) {
+  .rev-stars-grid {
+    grid-template-columns: 1fr;
+  }
+}

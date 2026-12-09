@@ -1,0 +1,141 @@
+/* Module 19: Smart Replacement Matching Styles */
+
+.sr-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sr-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sr-step {
+  padding: 6px 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--slate-100);
+  color: var(--slate-500);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.sr-step.done {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.sr-step.active {
+  background-color: var(--navy-800);
+  color: var(--white);
+}
+
+.sr-card {
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 20px;
+}
+
+.sr-card h3 {
+  font-size: 1.08rem;
+  margin-bottom: 12px;
+}
+
+.sr-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sr-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.sr-info-grid > div {
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+}
+
+.sr-info-grid span {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--slate-500);
+  text-transform: uppercase;
+}
+
+.sr-info-grid strong {
+  font-size: 0.86rem;
+  color: var(--navy-800);
+}
+
+.sr-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sr-candidates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.sr-candidate-card {
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.sr-cand-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.sr-cand-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--teal-400);
+}
+
+.sr-cand-top h4 {
+  font-size: 0.98rem;
+}
+
+.sr-cand-top p {
+  font-size: 0.8rem;
+  color: var(--slate-500);
+  margin-bottom: 4px;
+}
+
+.sr-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sr-score-mini {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--slate-600);
+  padding: 6px 8px;
+  background-color: var(--slate-50);
+  border-radius: 6px;
+  margin-bottom: 8px;
+}

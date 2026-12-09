@@ -1,0 +1,379 @@
+/* Cozykin Stays Registration Page Styles */
+
+.register-section {
+  padding: 48px 20px 72px;
+}
+
+.register-card {
+  max-width: 720px;
+  padding: 40px 38px;
+}
+
+.register-header {
+  margin-bottom: 26px;
+}
+
+.register-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.register-brand-lockup .brand-logo {
+  width: 38px;
+  height: 38px;
+}
+
+.register-brand-lockup .brand-name {
+  font-family: var(--font-heading);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--navy-800);
+  letter-spacing: -0.02em;
+}
+
+.register-header .section-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+}
+
+.register-header h1 {
+  font-size: 1.9rem;
+  margin-bottom: 8px;
+}
+
+.register-header p {
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.required-star {
+  color: #dc2626;
+  margin-left: 2px;
+}
+
+/* Input with left icon */
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-with-icon .field-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--slate-500);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.input-with-icon input,
+.input-with-icon select,
+.input-with-icon textarea {
+  width: 100%;
+  padding: 11px 14px 11px 40px;
+  border-radius: 10px;
+  border: 1.5px solid var(--slate-200);
+  background-color: var(--slate-50);
+  color: var(--slate-800);
+  font-size: 0.94rem;
+  transition: var(--transition);
+}
+
+.input-with-icon.password-input-wrap input {
+  padding-right: 44px;
+}
+
+.textarea-with-icon {
+  align-items: flex-start;
+}
+
+.textarea-with-icon .field-icon {
+  top: 13px;
+}
+
+.textarea-with-icon textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.input-with-icon input:focus,
+.input-with-icon select:focus,
+.input-with-icon textarea:focus {
+  outline: none;
+  border-color: var(--teal-500);
+  background-color: var(--white);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.14);
+}
+
+.input-with-icon.has-error input,
+.input-with-icon.has-error select,
+.input-with-icon.has-error textarea {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+}
+
+.input-with-icon.has-error input:focus,
+.input-with-icon.has-error select:focus,
+.input-with-icon.has-error textarea:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
+.field-error-msg {
+  margin-top: 5px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #dc2626;
+  line-height: 1.4;
+}
+
+/* Age calculation and eligibility feedback */
+.age-feedback-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+}
+
+.calculated-age-text {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--navy-800);
+  margin-bottom: 4px;
+}
+
+.age-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.age-status svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.age-eligible {
+  color: #15803d;
+}
+
+.age-ineligible {
+  color: #dc2626;
+}
+
+.register-banner-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+
+/* Profile Photo Upload & Preview */
+.photo-upload-box {
+  position: relative;
+}
+
+.photo-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.photo-dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 16px;
+  border: 1.5px dashed var(--slate-300);
+  border-radius: 10px;
+  background-color: var(--slate-50);
+  color: var(--slate-600);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  margin-bottom: 0 !important;
+}
+
+.photo-dropzone:hover {
+  border-color: var(--teal-500);
+  background-color: var(--teal-50);
+  color: var(--teal-600);
+}
+
+.photo-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--slate-200);
+  border-radius: 10px;
+  background-color: var(--slate-50);
+}
+
+.photo-preview-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--teal-500);
+  flex-shrink: 0;
+}
+
+.photo-preview-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.photo-file-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--navy-800);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 8px;
+}
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-photo-change,
+.btn-photo-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-photo-change {
+  background-color: var(--teal-50);
+  color: var(--teal-600);
+  border: 1px solid var(--teal-300);
+}
+
+.btn-photo-change:hover {
+  background-color: var(--teal-100);
+}
+
+.btn-photo-remove {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.btn-photo-remove:hover {
+  background-color: #fee2e2;
+}
+
+/* Consent Checkboxes */
+.consent-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0 22px;
+  padding: 14px 16px;
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: 10px;
+}
+
+.consent-item .checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: var(--slate-700, var(--slate-600));
+  cursor: pointer;
+  line-height: 1.45;
+}
+
+.consent-item .checkbox-label input[type='checkbox'] {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--teal-600);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.consent-item .checkbox-label a {
+  color: var(--teal-600);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.consent-item .checkbox-label a:hover {
+  color: var(--navy-800);
+}
+
+/* Action Buttons */
+.register-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.register-submit-btn {
+  flex: 2;
+  padding: 13px 20px;
+  border-radius: 10px;
+}
+
+.register-submit-btn:disabled {
+  background-color: var(--slate-300);
+  color: var(--slate-500);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.register-reset-btn {
+  flex: 1;
+  padding: 13px 18px;
+  border-radius: 10px;
+}
+
+@media (max-width: 640px) {
+  .register-card {
+    padding: 28px 20px;
+  }
+
+  .register-header h1 {
+    font-size: 1.6rem;
+  }
+
+  .register-actions {
+    flex-direction: column;
+  }
+
+  .photo-preview-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

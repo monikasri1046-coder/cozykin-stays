@@ -1,0 +1,324 @@
+import { v4 as uuidv4 } from 'uuid';
+import { query, withTransaction } from '../config/database.js';
+import { AppError, sendSuccess } from '../utils/apiResponse.js';
+import { calculateCompatibilityReport } from '../utils/compatibility.js';
+import { createNotification } from '../services/notificationService.js';
+import { recordAdminAction } from '../services/auditService.js';
+
+export async function createReplacementRequest(req, res) {
+  const { expectedLeavingDate, reason } = req.body;
+  if (!expectedLeavingDate) throw new AppError(400, 'expectedLeavingDate is required.');
+
+  const memberships = await query(
+    `SELECT * FROM room_memberships WHERE user_id = ? AND status = 'Active' LIMIT 1`,
+    [req.user.id]
+  );
+  if (memberships.length === 0) {
+    throw new AppError(400, 'An active checked-in room membership is required to request replacement.');
+  }
+  const mem = memberships[0];
+
+  const existing = await query(
+    `SELECT id FROM replacement_requests
+     WHERE leaving_user_id = ? AND booking_id = ? AND status NOT IN ('Completed', 'Rejected', 'Cancelled', 'Failed')
+     LIMIT 1`,
+    [req.user.id, mem.booking_id]
+  );
+  if (existing.length > 0) {
+    throw new AppError(409, 'An active replacement request already exists for this booking.');
+  }
+
+  const reqId = `REP-${uuidv4().slice(0, 8).toUpperCase()}`;
+  await withTransaction(async (conn) => {
+    await conn.execute(
+      `INSERT INTO replacement_requests
+         (id, leaving_user_id, room_id, booking_id, membership_id, expected_leaving_date, reason, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending')`,
+      [reqId, req.user.id, mem.room_id, mem.booking_id, mem.id, expectedLeavingDate, reason || null]
+    );
+    await conn.execute("UPDATE room_memberships SET status = 'LeavingPending' WHERE id = ?", [mem.id]);
+  });
+
+  // Notify admin & remaining room occupants
+  await createNotification({
+    targetRole: 'admin',
+    category: 'Replacement',
+    title: 'New Roommate Replacement Request',
+    message: `${req.user.name} requested replacement (${reqId}) for room ${mem.room_id}.`,
+    actionTab: 'smart-replacement',
+  });
+
+  const roommates = await query(
+    `SELECT user_id FROM room_memberships WHERE room_id = ? AND user_id != ? AND status = 'Active'`,
+    [mem.room_id, req.user.id]
+  );
+  for (const rm of roommates) {
+    await createNotification({
+      userId: rm.user_id,
+      targetRole: 'user',
+      category: 'Replacement',
+      title: 'Roommate Departure & Replacement Requested',
+      message: `${req.user.name} plans to leave on ${expectedLeavingDate}. Choose to find a replacement or stay alone.`,
+      actionTab: 'leave-requests',
+    });
+  }
+
+  return sendSuccess(res, 201, 'Replacement request submitted.', { id: reqId, status: 'Pending' });
+}
+
+export async function getMyReplacementWorkflow(req, res) {
+  const rows = await query(
+    `SELECT rr.*, r.room_number, r.room_name, r.location, r.monthly_rent, r.security_deposit
+     FROM replacement_requests rr
+     JOIN rooms r ON rr.room_id = r.id
+     WHERE rr.leaving_user_id = ?
+        OR rr.room_id IN (SELECT room_id FROM room_memberships WHERE user_id = ? AND status = 'Active')
+        OR rr.selected_candidate_id = ?
+     ORDER BY rr.created_at DESC`,
+    [req.user.id, req.user.id, req.user.id]
+  );
+  return sendSuccess(res, 200, 'Replacement workflow retrieved.', rows);
+}
+
+export async function adminApproveReplacement(req, res) {
+  const { replacementId } = req.params;
+  const { decision, notes } = req.body; // 'Approved' | 'Rejected'
+  if (!['Approved', 'Rejected'].includes(decision)) {
+    throw new AppError(400, 'Decision must be Approved or Rejected.');
+  }
+
+  const rows = await query('SELECT * FROM replacement_requests WHERE id = ? LIMIT 1', [replacementId]);
+  if (rows.length === 0) throw new AppError(404, 'Replacement request not found.');
+  const rr = rows[0];
+
+  const nextStatus = decision === 'Approved' ? 'Matching' : 'Rejected';
+  await withTransaction(async (conn) => {
+    await conn.execute('UPDATE replacement_requests SET status = ? WHERE id = ?', [nextStatus, replacementId]);
+    await conn.execute(
+      `INSERT INTO replacement_approvals (replacement_request_id, approver_id, approver_role, decision, notes)
+       VALUES (?, ?, 'Admin', ?, ?)`,
+      [replacementId, req.user.id, decision, notes || null]
+    );
+    if (decision === 'Rejected') {
+      await conn.execute("UPDATE room_memberships SET status = 'Active' WHERE id = ?", [rr.membership_id]);
+    }
+  });
+
+  await recordAdminAction({
+    adminId: req.user.id,
+    actionType: `Replacement ${decision}`,
+    targetType: 'replacement_requests',
+    targetId: replacementId,
+    details: notes || '',
+  });
+
+  await createNotification({
+    userId: rr.leaving_user_id,
+    targetRole: 'user',
+    category: 'Replacement',
+    title: `Replacement Request ${decision}`,
+    message:
+      decision === 'Approved'
+        ? `Your replacement request ${replacementId} was approved. Matching is now active.`
+        : `Your replacement request ${replacementId} was rejected. ${notes || ''}`,
+    actionTab: 'leave-requests',
+  });
+
+  return sendSuccess(res, 200, `Replacement request updated to ${nextStatus}.`);
+}
+
+export async function findReplacementCandidates(req, res) {
+  const { replacementId } = req.params;
+  const rrRows = await query(
+    `SELECT rr.*, r.location, r.monthly_rent
+     FROM replacement_requests rr JOIN rooms r ON rr.room_id = r.id
+     WHERE rr.id = ? LIMIT 1`,
+    [replacementId]
+  );
+  if (rrRows.length === 0) throw new AppError(404, 'Replacement request not found.');
+  const rr = rrRows[0];
+
+  const remainingMembers = await query(
+    `SELECT user_id FROM room_memberships WHERE room_id = ? AND user_id != ? AND status = 'Active' LIMIT 1`,
+    [rr.room_id, rr.leaving_user_id]
+  );
+  const anchorUserId = remainingMembers[0]?.user_id || rr.leaving_user_id;
+  const anchorPrefsRows = await query('SELECT * FROM user_preferences WHERE user_id = ? LIMIT 1', [anchorUserId]);
+  const anchorPrefs = anchorPrefsRows[0] || { min_budget: 0, max_budget: rr.monthly_rent * 1.5 };
+
+  const eligibleUsers = await query(
+    `SELECT u.id, u.full_name, u.user_category, u.preferred_location, u.profile_photo_path, p.*
+     FROM users u
+     LEFT JOIN user_preferences p ON p.user_id = u.id
+     WHERE u.id != ?
+       AND u.verification_status = 'Verified'
+       AND u.account_status = 'Active'
+       AND u.role_id = 1
+       AND u.id NOT IN (SELECT user_id FROM room_memberships WHERE status IN ('Active', 'PendingCheckIn', 'LeavingPending'))`,
+    [rr.leaving_user_id]
+  );
+
+  const ranked = eligibleUsers
+    .map((u) => {
+      const comp = calculateCompatibilityReport(anchorPrefs, u);
+      return {
+        userId: u.id,
+        fullName: u.full_name,
+        userCategory: u.user_category,
+        preferredLocation: u.preferred_location,
+        profilePhotoPath: u.profile_photo_path,
+        ...comp,
+      };
+    })
+    .sort((a, b) => b.compatibilityPercentage - a.compatibilityPercentage);
+
+  return sendSuccess(res, 200, 'Replacement candidates retrieved.', ranked);
+}
+
+export async function inviteReplacementCandidate(req, res) {
+  const { replacementId } = req.params;
+  const { candidateUserId, compatibilityScore } = req.body;
+  if (!candidateUserId) throw new AppError(400, 'candidateUserId is required.');
+
+  const candId = `RPC-${uuidv4().slice(0, 8).toUpperCase()}`;
+  await withTransaction(async (conn) => {
+    await conn.execute(
+      `INSERT INTO replacement_candidates (id, replacement_request_id, candidate_user_id, compatibility_score, invitation_status)
+       VALUES (?, ?, ?, ?, 'Invited')
+       ON DUPLICATE KEY UPDATE invitation_status = 'Invited', compatibility_score = VALUES(compatibility_score)`,
+      [candId, replacementId, candidateUserId, Number(compatibilityScore || 75)]
+    );
+    await conn.execute("UPDATE replacement_requests SET status = 'Awaiting Acceptance' WHERE id = ?", [replacementId]);
+  });
+
+  await createNotification({
+    userId: candidateUserId,
+    targetRole: 'user',
+    category: 'Replacement',
+    title: 'Roommate Replacement Invitation',
+    message: `You have been invited as a replacement roommate for request ${replacementId}.`,
+    actionTab: 'leave-requests',
+  });
+
+  return sendSuccess(res, 201, 'Replacement candidate invited.', { id: candId });
+}
+
+export async function candidateRespondReplacement(req, res) {
+  const { replacementId } = req.params;
+  const { decision } = req.body; // 'Accepted' | 'Rejected'
+  if (!['Accepted', 'Rejected'].includes(decision)) {
+    throw new AppError(400, 'Decision must be Accepted or Rejected.');
+  }
+
+  await withTransaction(async (conn) => {
+    await conn.execute(
+      `UPDATE replacement_candidates
+       SET invitation_status = ?, responded_at = NOW()
+       WHERE replacement_request_id = ? AND candidate_user_id = ?`,
+      [decision, replacementId, req.user.id]
+    );
+    if (decision === 'Accepted') {
+      await conn.execute(
+        "UPDATE replacement_requests SET selected_candidate_id = ?, status = 'Awaiting Admin Approval' WHERE id = ?",
+        [req.user.id, replacementId]
+      );
+    } else {
+      await conn.execute("UPDATE replacement_requests SET status = 'Matching' WHERE id = ?", [replacementId]);
+    }
+  });
+
+  await createNotification({
+    targetRole: 'admin',
+    category: 'Replacement',
+    title: `Replacement Candidate ${decision}`,
+    message: `${req.user.name} ${decision.toLowerCase()} replacement invitation ${replacementId}.`,
+    actionTab: 'smart-replacement',
+  });
+
+  return sendSuccess(res, 200, `Replacement invitation ${decision.toLowerCase()}.`);
+}
+
+export async function finalizeReplacement(req, res) {
+  const { replacementId } = req.params;
+  const { paymentId = null, rentAdjustmentAmount = 0 } = req.body;
+
+  const result = await withTransaction(async (conn) => {
+    const [rrRows] = await conn.execute('SELECT * FROM replacement_requests WHERE id = ? FOR UPDATE', [replacementId]);
+    if (rrRows.length === 0) throw new AppError(404, 'Replacement request not found.');
+    const rr = rrRows[0];
+
+    if (!rr.selected_candidate_id) {
+      throw new AppError(400, 'No accepted replacement candidate selected.');
+    }
+
+    const [candRows] = await conn.execute(
+      "SELECT id, verification_status, account_status FROM users WHERE id = ? LIMIT 1",
+      [rr.selected_candidate_id]
+    );
+    if (candRows.length === 0 || candRows[0].verification_status !== 'Verified') {
+      throw new AppError(400, 'Replacement candidate must be verified.');
+    }
+
+    const [oldMemRows] = await conn.execute('SELECT * FROM room_memberships WHERE id = ? FOR UPDATE', [rr.membership_id]);
+    const oldMem = oldMemRows[0];
+
+    const [roomRows] = await conn.execute('SELECT * FROM rooms WHERE id = ? FOR UPDATE', [rr.room_id]);
+    const room = roomRows[0];
+
+    // Update old roommate membership & booking
+    await conn.execute("UPDATE room_memberships SET status = 'Replaced', left_at = NOW() WHERE id = ?", [oldMem.id]);
+    await conn.execute("UPDATE bookings SET status = 'Completed' WHERE id = ?", [rr.booking_id]);
+
+    // Create new booking & active membership for replacement candidate
+    const newBookingId = `BKG-${uuidv4().slice(0, 8).toUpperCase()}`;
+    const newMembershipId = `MEM-${uuidv4().slice(0, 8).toUpperCase()}`;
+    const confId = `RCF-${uuidv4().slice(0, 8).toUpperCase()}`;
+
+    await conn.execute(
+      `INSERT INTO bookings (id, user_id, room_id, joining_date, stay_duration_months, monthly_rent, security_deposit, agreement_accepted, agreement_accepted_at, status, approved_by, approved_at)
+       VALUES (?, ?, ?, CURDATE(), 6, ?, ?, TRUE, NOW(), 'Confirmed', ?, NOW())`,
+      [newBookingId, rr.selected_candidate_id, rr.room_id, room.monthly_rent, room.security_deposit, req.user.id]
+    );
+
+    await conn.execute(
+      `INSERT INTO room_memberships (id, user_id, room_id, booking_id, bed_number, status, joined_at)
+       VALUES (?, ?, ?, ?, ?, 'Active', NOW())`,
+      [newMembershipId, rr.selected_candidate_id, rr.room_id, newBookingId, oldMem.bed_number]
+    );
+
+    await conn.execute(
+      `INSERT INTO replacement_confirmations (id, replacement_request_id, old_user_id, new_user_id, new_booking_id, new_membership_id, rent_adjustment_amount, payment_id, confirmed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [confId, replacementId, rr.leaving_user_id, rr.selected_candidate_id, newBookingId, newMembershipId, Number(rentAdjustmentAmount), paymentId]
+    );
+
+    await conn.execute("UPDATE replacement_requests SET status = 'Completed' WHERE id = ?", [replacementId]);
+
+    return {
+      confId,
+      oldUserId: rr.leaving_user_id,
+      newUserId: rr.selected_candidate_id,
+      newBookingId,
+      newMembershipId,
+    };
+  });
+
+  await createNotification({
+    userId: result.oldUserId,
+    targetRole: 'user',
+    category: 'Replacement',
+    title: 'Replacement Completed',
+    message: `Your replacement (${replacementId}) is completed. You can now finalize check-out.`,
+    actionTab: 'leave-requests',
+  });
+  await createNotification({
+    userId: result.newUserId,
+    targetRole: 'user',
+    category: 'Replacement',
+    title: 'Room Membership Confirmed',
+    message: `Welcome! Your replacement membership (${result.newMembershipId}) is now active.`,
+    actionTab: 'my-room',
+  });
+
+  return sendSuccess(res, 200, 'Replacement finalized atomically.', result);
+}

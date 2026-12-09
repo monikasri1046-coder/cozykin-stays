@@ -1,0 +1,120 @@
+/* Cozykin Stays Registration Success Page Styles */
+
+.reg-success-section {
+  padding: 56px 20px 72px;
+}
+
+.reg-success-card {
+  max-width: 520px;
+  padding: 42px 34px;
+  text-align: center;
+}
+
+.reg-success-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.reg-success-brand .brand-logo {
+  width: 38px;
+  height: 38px;
+}
+
+.reg-success-brand .brand-name {
+  font-family: var(--font-heading);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--navy-800);
+  letter-spacing: -0.02em;
+}
+
+.reg-success-icon-wrap {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background-color: #dcfce7;
+  color: #15803d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reg-success-card h1 {
+  font-size: 1.85rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.reg-success-message {
+  font-size: 0.96rem;
+  color: var(--slate-600);
+  margin-bottom: 24px;
+}
+
+.reg-success-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 26px;
+  text-align: left;
+}
+
+.reg-success-status-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+}
+
+.status-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--navy-800);
+}
+
+.status-left span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--slate-500);
+  text-transform: uppercase;
+}
+
+.status-left strong {
+  font-size: 0.92rem;
+  color: var(--navy-800);
+}
+
+.verified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background-color: #dcfce7;
+  color: #15803d;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.reg-success-login-btn {
+  width: 100%;
+  padding: 13px 20px;
+  border-radius: 10px;
+  font-size: 0.98rem;
+}
+
+@media (max-width: 520px) {
+  .reg-success-card {
+    padding: 30px 20px;
+  }
+}

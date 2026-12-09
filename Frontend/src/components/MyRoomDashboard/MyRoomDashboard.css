@@ -1,0 +1,248 @@
+/* Module 16: My Room Dashboard Styles */
+
+.myroom-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.myroom-state-card {
+  text-align: center;
+  padding: 40px 24px;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--slate-300);
+  background-color: var(--slate-50);
+  color: var(--navy-800);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.myroom-state-card p {
+  max-width: 500px;
+  font-size: 0.92rem;
+  color: var(--slate-600);
+}
+
+.myroom-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.myroom-hero-card,
+.myroom-section-card {
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 20px;
+}
+
+.myroom-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.myroom-hero-top .section-badge {
+  margin-bottom: 6px;
+}
+
+.myroom-hero-top h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.myroom-loc {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.88rem;
+  color: var(--slate-600);
+}
+
+.myroom-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.myroom-photos-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.myroom-photos-row img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate-200);
+}
+
+.myroom-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.myroom-kpi {
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.myroom-kpi span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--slate-500);
+  text-transform: uppercase;
+}
+
+.myroom-kpi strong {
+  font-size: 0.88rem;
+  color: var(--navy-800);
+}
+
+.myroom-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.myroom-section-card h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+
+.myroom-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.myroom-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--slate-600);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--slate-200);
+}
+
+.myroom-list li strong {
+  color: var(--navy-800);
+}
+
+.myroom-roommates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.myroom-occupant-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+}
+
+.myroom-occupant-card.self {
+  border-color: var(--teal-300);
+  background-color: var(--teal-50);
+}
+
+.myroom-occupant-card p {
+  font-size: 0.8rem;
+  color: var(--slate-600);
+}
+
+.myroom-muted-note {
+  margin-top: 10px;
+  font-size: 0.84rem;
+  color: var(--slate-500);
+}
+
+.myroom-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.myroom-rules-list {
+  padding-left: 18px;
+  font-size: 0.88rem;
+  color: var(--slate-600);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.myroom-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.myroom-history-item {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--white);
+  border: 1px solid var(--slate-200);
+}
+
+.myroom-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.myroom-history-item p {
+  font-size: 0.84rem;
+  color: var(--slate-600);
+  margin-bottom: 8px;
+}
+
+.myroom-cond-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.myroom-cond-photos img {
+  width: 68px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--slate-300);
+}
+
+@media (max-width: 820px) {
+  .myroom-kpi-grid,
+  .myroom-two-col {
+    grid-template-columns: 1fr;
+  }
+}

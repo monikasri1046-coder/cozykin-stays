@@ -1,12 +1,21 @@
 import React, { useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import './Navbar.css';
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { isAuthenticated, getDashboardPath, logout } = useAuth();
+  const navigate = useNavigate();
 
   const closeMenu = () => setMenuOpen(false);
+
+  const handleLogout = async () => {
+    closeMenu();
+    await logout();
+    navigate('/login', { replace: true });
+  };
 
   const navItems = [
     { label: 'Home', path: '/' },
@@ -67,12 +76,33 @@ function Navbar() {
           </ul>
 
           <div className="nav-auth">
-            <Link to="/login" className="btn-nav-login" onClick={closeMenu}>
-              Login
-            </Link>
-            <Link to="/register" className="btn-nav-register" onClick={closeMenu}>
-              Register
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to={getDashboardPath()}
+                  className="btn-nav-register"
+                  onClick={closeMenu}
+                >
+                  Dashboard
+                </Link>
+                <button
+                  type="button"
+                  className="btn-nav-login"
+                  onClick={handleLogout}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="btn-nav-login" onClick={closeMenu}>
+                  Login
+                </Link>
+                <Link to="/register" className="btn-nav-register" onClick={closeMenu}>
+                  Register
+                </Link>
+              </>
+            )}
           </div>
         </nav>
       </div>

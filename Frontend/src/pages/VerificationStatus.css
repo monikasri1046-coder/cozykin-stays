@@ -1,0 +1,309 @@
+/* Cozykin Stays Verification Status Page Styles */
+
+.vs-section {
+  padding: 48px 20px 72px;
+}
+
+.vs-card {
+  max-width: 840px;
+  padding: 40px 36px;
+}
+
+.vs-header {
+  margin-bottom: 22px;
+}
+
+.vs-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.vs-brand-lockup .brand-logo {
+  width: 38px;
+  height: 38px;
+}
+
+.vs-brand-lockup .brand-name {
+  font-family: var(--font-heading);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--navy-800);
+}
+
+.vs-header .section-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+}
+
+.vs-header h1 {
+  font-size: 1.9rem;
+  margin-bottom: 8px;
+}
+
+/* Status color tokens: Not Started (Grey), Pending (Orange), Verified (Green), Rejected (Red), Manual Review (Blue) */
+.vs-badge {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.vs-badge.status-not-started {
+  background-color: var(--slate-200);
+  color: var(--slate-600);
+}
+
+.vs-badge.status-pending {
+  background-color: #ffedd5;
+  color: #c2410c;
+}
+
+.vs-badge.status-verified {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.vs-badge.status-rejected {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.vs-badge.status-manual {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.vs-overall-banner {
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  margin-bottom: 22px;
+  border: 1.5px solid var(--slate-200);
+  background-color: var(--slate-50);
+}
+
+.vs-overall-banner.status-verified {
+  background-color: #f0fdf4;
+  border-color: #86efac;
+}
+
+.vs-overall-banner.status-pending {
+  background-color: #fff7ed;
+  border-color: #fed7aa;
+}
+
+.vs-overall-banner.status-rejected {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.vs-overall-banner.status-manual {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.vs-overall-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.vs-overall-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--slate-500);
+}
+
+.vs-overall-top h2 {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.vs-overall-msg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--navy-800);
+}
+
+.vs-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.vs-detail-card {
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+.vs-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.vs-detail-head h3 {
+  font-size: 1.02rem;
+}
+
+.vs-detail-meta {
+  font-size: 0.88rem;
+  color: var(--slate-600);
+  margin-bottom: 5px;
+}
+
+.vs-rejection-text {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.vs-action-msg {
+  margin-bottom: 18px;
+}
+
+.vs-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  padding: 12px 15px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.vs-recovery-box {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 22px;
+}
+
+.vs-recovery-box h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.02rem;
+  color: #b91c1c;
+  margin-bottom: 6px;
+}
+
+.vs-recovery-box p {
+  font-size: 0.9rem;
+  color: var(--slate-700, var(--slate-600));
+  margin-bottom: 14px;
+}
+
+.vs-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.vs-manual-form {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #fecaca;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vs-manual-form label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--navy-800);
+}
+
+.vs-manual-form textarea {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate-300);
+  background-color: var(--white);
+  font-size: 0.9rem;
+}
+
+.vs-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.vs-history-section {
+  border-top: 1px solid var(--slate-200);
+  padding-top: 22px;
+}
+
+.vs-history-section h3 {
+  font-size: 1.08rem;
+  margin-bottom: 14px;
+}
+
+.vs-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vs-history-item {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate-200);
+  background-color: var(--slate-50);
+}
+
+.vs-history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.vs-history-note {
+  font-size: 0.86rem;
+  color: var(--slate-600);
+  margin-bottom: 4px;
+}
+
+.vs-history-date {
+  font-size: 0.78rem;
+  color: var(--slate-500);
+}
+
+.vs-history-empty {
+  font-size: 0.9rem;
+  color: var(--slate-500);
+}
+
+@media (max-width: 680px) {
+  .vs-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vs-card {
+    padding: 28px 20px;
+  }
+}
