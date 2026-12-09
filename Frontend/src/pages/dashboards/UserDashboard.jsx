@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LayoutDashboard,
   User,
@@ -136,8 +136,19 @@ function getStatusPillClass(status) {
 function UserDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('dashboard-home');
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const isValidTab = (tabId) => MENU_ITEMS.some((item) => item.id === tabId);
+  const [activeTab, setActiveTab] = useState(() =>
+    requestedTab && isValidTab(requestedTab) ? requestedTab : 'dashboard-home'
+  );
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (requestedTab && isValidTab(requestedTab)) {
+      setActiveTab(requestedTab);
+    }
+  }, [requestedTab]);
 
   // Module 10: Match Requests & Two-Way Mutual Match state
   const [matchRequests, setMatchRequests] = useState(() =>

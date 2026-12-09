@@ -1,9 +1,32 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Search, Users } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import './Hero.css';
 
 function Hero() {
+  const { isAuthenticated, user, getDashboardPath } = useAuth();
+  const navigate = useNavigate();
+
+  const findRoomTarget =
+    isAuthenticated && user?.role === 'user'
+      ? '/user-dashboard?tab=find-rooms'
+      : '/find-room';
+
+  const handleFindRoommateClick = () => {
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: { from: '/user-dashboard?tab=find-roommates' },
+      });
+      return;
+    }
+    navigate(
+      user?.role === 'user'
+        ? '/user-dashboard?tab=find-roommates'
+        : getDashboardPath()
+    );
+  };
+
   return (
     <section className="hero-section">
       <div className="hero-overlay" />
@@ -21,14 +44,18 @@ function Hero() {
         </p>
 
         <div className="hero-actions">
-          <Link to="/find-room" className="btn btn-primary hero-btn">
+          <Link to={findRoomTarget} className="btn btn-primary hero-btn">
             <Search size={18} />
             Find a Room
           </Link>
-          <Link to="/find-roommate" className="btn btn-outline-white hero-btn">
+          <button
+            type="button"
+            onClick={handleFindRoommateClick}
+            className="btn btn-outline-white hero-btn"
+          >
             <Users size={18} />
             Find a Roommate
-          </Link>
+          </button>
         </div>
 
         <div className="hero-highlights">

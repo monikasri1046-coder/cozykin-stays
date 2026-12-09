@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Mail,
   Lock,
@@ -19,6 +19,7 @@ import './Login.css';
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, isAuthenticated, user } = useAuth();
 
   const [identifier, setIdentifier] = useState('');
@@ -90,7 +91,11 @@ function LoginPage() {
         password,
         rememberMe,
       });
-      navigate(getDashboardPathByRole(authenticatedUser.role), {
+      const redirectTarget =
+        authenticatedUser.role === 'user' && location.state?.from
+          ? location.state.from
+          : getDashboardPathByRole(authenticatedUser.role);
+      navigate(redirectTarget, {
         replace: true,
       });
     } catch (err) {

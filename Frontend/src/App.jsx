@@ -1,11 +1,10 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar/Navbar';
 import Footer from './components/Footer/Footer';
 import HomePage from './pages/HomePage';
 import AboutPage from './pages/AboutPage';
 import FindRoomPage from './pages/FindRoomPage';
-import FindRoommatePage from './pages/FindRoommatePage';
 import HowItWorksPage from './pages/HowItWorksPage';
 import SafetyPage from './pages/SafetyPage';
 import LocationPage from './pages/LocationPage';
@@ -23,7 +22,30 @@ import UserDashboard from './pages/dashboards/UserDashboard';
 import AdminDashboard from './pages/dashboards/AdminDashboard';
 import SuperAdminDashboard from './pages/dashboards/SuperAdminDashboard';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
+
+function RoommateRouteRedirect() {
+  const { isAuthenticated, user, getDashboardPath } = useAuth();
+  if (!isAuthenticated) {
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: '/user-dashboard?tab=find-roommates' }}
+        replace
+      />
+    );
+  }
+  return (
+    <Navigate
+      to={
+        user?.role === 'user'
+          ? '/user-dashboard?tab=find-roommates'
+          : getDashboardPath()
+      }
+      replace
+    />
+  );
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -44,7 +66,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/find-room" element={<FindRoomPage />} />
-            <Route path="/find-roommate" element={<FindRoommatePage />} />
+            <Route path="/find-roommate" element={<RoommateRouteRedirect />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/safety" element={<SafetyPage />} />
             <Route path="/location" element={<LocationPage />} />
