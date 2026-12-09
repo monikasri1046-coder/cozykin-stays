@@ -14,7 +14,7 @@ export async function performCheckIn(req, res) {
   const checkInId = `CHK-${uuidv4().slice(0, 8).toUpperCase()}`;
 
   const result = await withTransaction(async (conn) => {
-    const [bookings] = await conn.execute('SELECT * FROM bookings WHERE id = ? AND user_id = ? FOR UPDATE', [
+    const [bookings] = await conn.execute('SELECT * FROM bookings WHERE id = :1 AND user_id = :2 FOR UPDATE', [
       bookingId,
       req.user.id,
     ]);
@@ -24,15 +24,20 @@ export async function performCheckIn(req, res) {
       throw new AppError(400, `Check-in is only allowed for Confirmed bookings. Current status: ${b.status}`);
     }
 
-    const [existingChk] = await conn.execute('SELECT id FROM check_in_records WHERE booking_id = ? LIMIT 1', [bookingId]);
+    const [existingChk] = await conn.execute(
+      'SELECT id FROM check_in_records WHERE booking_id = :1 FETCH FIRST 1 ROWS ONLY',
+      [bookingId]
+    );
     if (existingChk.length > 0) throw new AppError(409, 'Check-in already completed for this booking.');
 
     const [activeBeds] = await conn.execute(
-      "SELECT bed_number FROM room_memberships WHERE room_id = ? AND status IN ('Active', 'LeavingPending')",
+      "SELECT bed_number FROM room_memberships WHERE room_id = :1 AND status IN ('Active', 'LeavingPending')",
       [b.room_id]
     );
     const usedBeds = new Set(activeBeds.map((m) => m.bed_number));
-    const [roomRows] = await conn.execute('SELECT total_beds FROM rooms WHERE id = ? LIMIT 1', [b.room_id]);
+    const [roomRows] = await conn.execute('SELECT total_beds FROM rooms WHERE id = :1 FETCH FIRST 1 ROWS ONLY', [
+      b.room_id,
+    ]);
     let assignedBed = null;
     for (let i = 1; i <= roomRows[0].total_beds; i += 1) {
       const candidate = `Bed-${i}`;
@@ -45,14 +50,14 @@ export async function performCheckIn(req, res) {
 
     await conn.execute(
       `INSERT INTO check_in_records (id, booking_id, user_id, room_id, bed_number, early_checkin_approved, agreement_accepted, agreement_accepted_at, condition_photos_json, checked_in_at)
-       VALUES (?, ?, ?, ?, ?, ?, TRUE, NOW(), ?, NOW())`,
-      [checkInId, bookingId, req.user.id, b.room_id, assignedBed, Boolean(earlyCheckinApproved), JSON.stringify(photoUrls)]
+       VALUES (:1, :2, :3, :4, :5, :6, 1, CURRENT_TIMESTAMP, :7, CURRENT_TIMESTAMP)`,
+      [checkInId, bookingId, req.user.id, b.room_id, assignedBed, earlyCheckinApproved ? 1 : 0, JSON.stringify(photoUrls)]
     );
 
     const membershipId = `MEM-${uuidv4().slice(0, 8).toUpperCase()}`;
     await conn.execute(
       `INSERT INTO room_memberships (id, user_id, room_id, booking_id, bed_number, status, joined_at)
-       VALUES (?, ?, ?, ?, ?, 'Active', NOW())`,
+       VALUES (:1, :2, :3, :4, :5, 'Active', CURRENT_TIMESTAMP)`,
       [membershipId, req.user.id, b.room_id, bookingId, assignedBed]
     );
 
@@ -78,7 +83,7 @@ export async function requestCheckOut(req, res) {
   }
 
   const memberships = await query(
-    "SELECT * FROM room_memberships WHERE booking_id = ? AND user_id = ? AND status IN ('Active', 'LeavingPending') LIMIT 1",
+    "SELECT * FROM room_memberships WHERE booking_id = :1 AND user_id = :2 AND status IN ('Active', 'LeavingPending') FETCH FIRST 1 ROWS ONLY",
     [bookingId, req.user.id]
   );
   if (memberships.length === 0) {
@@ -90,7 +95,7 @@ export async function requestCheckOut(req, res) {
 
   await query(
     `INSERT INTO check_out_records (id, booking_id, user_id, room_id, requested_leaving_date, reason, final_photos_json, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending')`,
+     VALUES (:1, :2, :3, :4, TO_DATE(:5, 'YYYY-MM-DD'), :6, :7, 'Pending')`,
     [checkOutId, bookingId, req.user.id, memberships[0].room_id, requestedLeavingDate, reason || null, JSON.stringify(finalPhotos)]
   );
 
@@ -113,18 +118,18 @@ export async function adminCompleteCheckOut(req, res) {
     `SELECT c.*, b.joining_date, b.security_deposit
      FROM check_out_records c
      JOIN bookings b ON c.booking_id = b.id
-     WHERE c.id = ? LIMIT 1`,
+     WHERE c.id = :1 FETCH FIRST 1 ROWS ONLY`,
     [checkOutId]
   );
   if (outRows.length === 0) throw new AppError(404, 'Check-out record not found.');
   const rec = outRows[0];
 
-  const actualDate = actualLeavingDate || rec.requested_leaving_date;
+  const actualDateStr = actualLeavingDate || new Date(rec.requested_leaving_date).toISOString().slice(0, 10);
   const totalDeductions = Number(pendingRent) + Number(damageCharges) + Number(otherCharges);
   const refundable = Math.max(0, Number(rec.security_deposit) - totalDeductions);
 
   const joinMs = new Date(rec.joining_date).getTime();
-  const leaveMs = new Date(actualDate).getTime();
+  const leaveMs = new Date(actualDateStr).getTime();
   const days = Math.max(0, Math.round((leaveMs - joinMs) / (1000 * 60 * 60 * 24)));
   const months = Math.floor(days / 30);
   const remDays = days % 30;
@@ -133,17 +138,30 @@ export async function adminCompleteCheckOut(req, res) {
   await withTransaction(async (conn) => {
     await conn.execute(
       `UPDATE check_out_records
-       SET actual_leaving_date = ?, stay_duration_summary = ?, pending_rent = ?, damage_charges = ?,
-           other_charges = ?, refundable_deposit = ?, inspection_remarks = ?, status = ?, reviewed_by = ?, completed_at = NOW()
-       WHERE id = ?`,
-      [actualDate, durationSummary, Number(pendingRent), Number(damageCharges), Number(otherCharges), refundable, inspectionRemarks || null, decision, req.user.id, checkOutId]
+       SET actual_leaving_date = TO_DATE(:1, 'YYYY-MM-DD'), stay_duration_summary = :2, pending_rent = :3, damage_charges = :4,
+           other_charges = :5, refundable_deposit = :6, inspection_remarks = :7, status = :8, reviewed_by = :9, completed_at = CURRENT_TIMESTAMP
+       WHERE id = :10`,
+      [
+        actualDateStr,
+        durationSummary,
+        Number(pendingRent),
+        Number(damageCharges),
+        Number(otherCharges),
+        refundable,
+        inspectionRemarks || null,
+        decision,
+        req.user.id,
+        checkOutId,
+      ]
     );
 
     if (decision === 'Completed') {
-      await conn.execute("UPDATE bookings SET status = 'Completed' WHERE id = ?", [rec.booking_id]);
-      await conn.execute("UPDATE room_memberships SET status = 'CheckedOut', left_at = NOW() WHERE booking_id = ?", [rec.booking_id]);
+      await conn.execute("UPDATE bookings SET status = 'Completed' WHERE id = :1", [rec.booking_id]);
+      await conn.execute("UPDATE room_memberships SET status = 'CheckedOut', left_at = CURRENT_TIMESTAMP WHERE booking_id = :1", [
+        rec.booking_id,
+      ]);
       await conn.execute(
-        "UPDATE rooms SET available_beds = LEAST(total_beds, available_beds + 1), availability_status = 'Available' WHERE id = ?",
+        "UPDATE rooms SET available_beds = LEAST(total_beds, available_beds + 1), availability_status = 'Available' WHERE id = :1",
         [rec.room_id]
       );
     }
@@ -181,7 +199,7 @@ export async function submitEmergencyLeave(req, res) {
   }
 
   const memberships = await query(
-    "SELECT room_id FROM room_memberships WHERE booking_id = ? AND user_id = ? AND status IN ('Active', 'LeavingPending') LIMIT 1",
+    "SELECT room_id FROM room_memberships WHERE booking_id = :1 AND user_id = :2 AND status IN ('Active', 'LeavingPending') FETCH FIRST 1 ROWS ONLY",
     [bookingId, req.user.id]
   );
   if (memberships.length === 0) throw new AppError(400, 'Active checked-in membership required.');
@@ -189,7 +207,7 @@ export async function submitEmergencyLeave(req, res) {
   const id = `EMG-${uuidv4().slice(0, 8).toUpperCase()}`;
   await query(
     `INSERT INTO emergency_requests (id, user_id, booking_id, room_id, emergency_reason, expected_leaving_date, additional_details)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (:1, :2, :3, :4, :5, TO_DATE(:6, 'YYYY-MM-DD'), :7)`,
     [id, req.user.id, bookingId, memberships[0].room_id, emergencyReason, expectedLeavingDate, additionalDetails || null]
   );
 

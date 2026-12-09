@@ -21,7 +21,7 @@ export async function authenticate(req, res, next) {
               r.name AS role
        FROM users u
        JOIN roles r ON u.role_id = r.id
-       WHERE u.id = ? LIMIT 1`,
+       WHERE u.id = :1 FETCH FIRST 1 ROWS ONLY`,
       [decoded.sub]
     );
 
@@ -36,13 +36,24 @@ export async function authenticate(req, res, next) {
 
     if (decoded.sessionId) {
       const sessions = await query(
-        `SELECT id, is_active, expires_at FROM user_sessions WHERE id = ? AND user_id = ? LIMIT 1`,
+        `SELECT id, is_active, expires_at FROM user_sessions WHERE id = :1 AND user_id = :2 FETCH FIRST 1 ROWS ONLY`,
         [decoded.sessionId, user.id]
       );
       if (sessions.length === 0 || !sessions[0].is_active || new Date(sessions[0].expires_at) < new Date()) {
         return sendError(res, 401, 'Session has expired or been revoked. Please log in again.');
       }
-      query('UPDATE user_sessions SET last_active_at = NOW() WHERE id = ?', [decoded.sessionId]).catch(() => {});
+      query('UPDATE user_sessions SET last_active_at = CURRENT_TIMESTAMP WHERE id = :1', [decoded.sessionId]).catch(() => {});
+    }
+
+    let parsedPerms = [];
+    if (typeof user.admin_permissions_json === 'string') {
+      try {
+        parsedPerms = JSON.parse(user.admin_permissions_json);
+      } catch {
+        parsedPerms = [];
+      }
+    } else if (Array.isArray(user.admin_permissions_json)) {
+      parsedPerms = user.admin_permissions_json;
     }
 
     req.user = {
@@ -55,7 +66,7 @@ export async function authenticate(req, res, next) {
       mobileVerified: Boolean(user.mobile_verified),
       verificationStatus: user.verification_status,
       accountStatus: user.account_status,
-      adminPermissions: user.admin_permissions_json || [],
+      adminPermissions: parsedPerms,
       sessionId: decoded.sessionId || null,
     };
 

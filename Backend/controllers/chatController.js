@@ -6,7 +6,7 @@ import { createNotification } from '../services/notificationService.js';
 async function verifyActiveMatch(matchId, userId) {
   const rows = await query(
     `SELECT * FROM roommate_matches
-     WHERE id = ? AND status = 'Active' AND (user_one_id = ? OR user_two_id = ?) LIMIT 1`,
+     WHERE id = :1 AND status = 'Active' AND (user_one_id = :2 OR user_two_id = :3) FETCH FIRST 1 ROWS ONLY`,
     [matchId, userId, userId]
   );
   if (rows.length === 0) {
@@ -18,14 +18,14 @@ async function verifyActiveMatch(matchId, userId) {
 export async function listConversations(req, res) {
   const rows = await query(
     `SELECT m.id AS match_id, m.compatibility_score, m.confirmed_at,
-            CASE WHEN m.user_one_id = ? THEN u2.id ELSE u1.id END AS partner_id,
-            CASE WHEN m.user_one_id = ? THEN u2.full_name ELSE u1.full_name END AS partner_name,
-            CASE WHEN m.user_one_id = ? THEN u2.profile_photo_path ELSE u1.profile_photo_path END AS partner_photo,
-            (SELECT message_text FROM roommate_chats c WHERE c.match_id = m.id ORDER BY c.created_at DESC LIMIT 1) AS last_message
+            CASE WHEN m.user_one_id = :1 THEN u2.id ELSE u1.id END AS partner_id,
+            CASE WHEN m.user_one_id = :2 THEN u2.full_name ELSE u1.full_name END AS partner_name,
+            CASE WHEN m.user_one_id = :3 THEN u2.profile_photo_path ELSE u1.profile_photo_path END AS partner_photo,
+            (SELECT message_text FROM roommate_chats c WHERE c.match_id = m.id ORDER BY c.created_at DESC FETCH FIRST 1 ROWS ONLY) AS last_message
      FROM roommate_matches m
      JOIN users u1 ON m.user_one_id = u1.id
      JOIN users u2 ON m.user_two_id = u2.id
-     WHERE m.status = 'Active' AND (m.user_one_id = ? OR m.user_two_id = ?)
+     WHERE m.status = 'Active' AND (m.user_one_id = :4 OR m.user_two_id = :5)
      ORDER BY m.confirmed_at DESC`,
     [req.user.id, req.user.id, req.user.id, req.user.id, req.user.id]
   );
@@ -36,13 +36,13 @@ export async function getMessages(req, res) {
   const { matchId } = req.params;
   await verifyActiveMatch(matchId, req.user.id);
 
-  await query('UPDATE roommate_chats SET is_read = TRUE WHERE match_id = ? AND receiver_id = ? AND is_read = FALSE', [
+  await query('UPDATE roommate_chats SET is_read = 1 WHERE match_id = :1 AND receiver_id = :2 AND is_read = 0', [
     matchId,
     req.user.id,
   ]);
 
   const messages = await query(
-    'SELECT * FROM roommate_chats WHERE match_id = ? ORDER BY created_at ASC',
+    'SELECT * FROM roommate_chats WHERE match_id = :1 ORDER BY created_at ASC',
     [matchId]
   );
   return sendSuccess(res, 200, 'Messages retrieved.', messages);
@@ -63,7 +63,7 @@ export async function sendMessage(req, res) {
   const msgId = `MSG-${uuidv4().slice(0, 8).toUpperCase()}`;
   await query(
     `INSERT INTO roommate_chats (id, match_id, sender_id, receiver_id, message_type, message_text, attachment_url)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (:1, :2, :3, :4, :5, :6, :7)`,
     [msgId, matchId, req.user.id, receiverId, messageType, messageText || null, attachmentUrl]
   );
 

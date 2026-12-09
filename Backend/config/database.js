@@ -1,20 +1,41 @@
-import mysql from 'mysql2/promise';
+import oracledb from 'oracledb';
 import { env } from './environment.js';
 
-let pool = null;
+oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
+oracledb.fetchAsString = [oracledb.CLOB];
 
-export function getPool() {
+let pool = null;
+let customExecutor = null;
+
+if (env.oracle.clientLibDir) {
+  try {
+    oracledb.initOracleClient({ libDir: env.oracle.clientLibDir });
+  } catch (err) {
+    console.warn('Oracle Thick client init skipped/failed (using Thin mode):', err.message);
+  }
+}
+
+function normalizeRows(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => {
+    if (!row || typeof row !== 'object') return row;
+    const normalized = {};
+    for (const [k, v] of Object.entries(row)) {
+      normalized[k.toLowerCase()] = v;
+    }
+    return normalized;
+  });
+}
+
+export async function getPool() {
   if (!pool) {
-    pool = mysql.createPool({
-      host: env.db.host,
-      port: env.db.port,
-      user: env.db.user,
-      password: env.db.password,
-      database: env.db.database,
-      waitForConnections: true,
-      connectionLimit: 15,
-      queueLimit: 0,
-      timezone: 'Z',
+    pool = await oracledb.createPool({
+      user: env.oracle.user,
+      password: env.oracle.password,
+      connectString: env.oracle.connectString,
+      poolMin: env.oracle.poolMin,
+      poolMax: env.oracle.poolMax,
+      poolIncrement: env.oracle.poolIncrement,
     });
   }
   return pool;
@@ -23,36 +44,89 @@ export function getPool() {
 /**
  * Allows injecting a mock/test DB executor in unit tests.
  */
-export function setCustomPool(customPool) {
-  pool = customPool;
+export function setCustomPool(mockExecutor) {
+  customExecutor = mockExecutor;
 }
 
-export async function query(sql, params = []) {
-  const activePool = getPool();
-  const [rows] = await activePool.execute(sql, params);
-  return rows;
+export async function query(sql, binds = []) {
+  if (customExecutor) {
+    const res = await customExecutor.execute(sql, binds);
+    return normalizeRows(res.rows || res);
+  }
+
+  const activePool = await getPool();
+  const connection = await activePool.getConnection();
+  try {
+    const result = await connection.execute(sql, binds, {
+      autoCommit: true,
+      outFormat: oracledb.OUT_FORMAT_OBJECT,
+    });
+    return normalizeRows(result.rows || []);
+  } finally {
+    await connection.close();
+  }
 }
 
 export async function withTransaction(callback) {
-  const activePool = getPool();
+  if (customExecutor) {
+    const conn = await customExecutor.getConnection();
+    const wrapped = {
+      execute: async (sql, binds = []) => {
+        const res = await conn.execute(sql, binds);
+        return [normalizeRows(res.rows || res)];
+      },
+    };
+    try {
+      await conn.beginTransaction?.();
+      const out = await callback(wrapped);
+      await conn.commit?.();
+      return out;
+    } catch (err) {
+      await conn.rollback?.();
+      throw err;
+    } finally {
+      await conn.release?.();
+    }
+  }
+
+  const activePool = await getPool();
   const connection = await activePool.getConnection();
+  const txWrapper = {
+    execute: async (sql, binds = []) => {
+      const result = await connection.execute(sql, binds, {
+        autoCommit: false,
+        outFormat: oracledb.OUT_FORMAT_OBJECT,
+      });
+      return [normalizeRows(result.rows || [])];
+    },
+  };
+
   try {
-    await connection.beginTransaction();
-    const result = await callback(connection);
+    const result = await callback(txWrapper);
     await connection.commit();
     return result;
   } catch (err) {
     await connection.rollback();
     throw err;
   } finally {
-    connection.release();
+    await connection.close();
   }
 }
 
 export async function testConnection() {
-  const activePool = getPool();
+  const activePool = await getPool();
   const conn = await activePool.getConnection();
-  await conn.ping();
-  conn.release();
-  return true;
+  try {
+    await conn.execute('SELECT 1 FROM DUAL');
+    return true;
+  } finally {
+    await conn.close();
+  }
+}
+
+export async function closePool() {
+  if (pool) {
+    await pool.close(10);
+    pool = null;
+  }
 }

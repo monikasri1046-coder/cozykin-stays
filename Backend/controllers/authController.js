@@ -114,7 +114,7 @@ export async function register(req, res) {
   const normMobile = normalizeIndianMobile(body.mobile);
 
   const existing = await query(
-    'SELECT id, normalized_email, normalized_mobile FROM users WHERE normalized_email = ? OR normalized_mobile = ? LIMIT 1',
+    'SELECT id, normalized_email, normalized_mobile FROM users WHERE normalized_email = :1 OR normalized_mobile = :2 FETCH FIRST 1 ROWS ONLY',
     [normEmail, normMobile]
   );
   if (existing.length > 0) {
@@ -133,7 +133,7 @@ export async function register(req, res) {
       `INSERT INTO users
         (id, role_id, full_name, dob, email, normalized_email, mobile, normalized_mobile, password_hash,
          user_category, occupation_details, gender, account_status, verification_status)
-       VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PendingVerification', 'Pending')`,
+       VALUES (:1, (SELECT id FROM roles WHERE name = 'user'), :2, TO_DATE(:3, 'YYYY-MM-DD'), :4, :5, :6, :7, :8, :9, :10, :11, 'PendingVerification', 'Pending')`,
       [
         userId,
         body.fullName,
@@ -151,9 +151,13 @@ export async function register(req, res) {
 
     await conn.execute(
       `INSERT INTO user_consents (user_id, purpose_id, policy_version, granted, granted_at)
-       VALUES (?, 'core_platform', 'DPDP-v2025.1', TRUE, NOW()),
-              (?, 'identity_verification', 'DPDP-v2025.1', TRUE, NOW())`,
-      [userId, userId]
+       VALUES (:1, 'core_platform', 'DPDP-v2025.1', 1, CURRENT_TIMESTAMP)`,
+      [userId]
+    );
+    await conn.execute(
+      `INSERT INTO user_consents (user_id, purpose_id, policy_version, granted, granted_at)
+       VALUES (:1, 'identity_verification', 'DPDP-v2025.1', 1, CURRENT_TIMESTAMP)`,
+      [userId]
     );
   });
 
@@ -178,14 +182,14 @@ async function createAndSendOtp({ channel, target, purpose, userId = null }) {
   const otpHash = sha256(otp);
 
   await query(
-    `UPDATE otp_verifications SET invalidated = TRUE
-     WHERE target_identifier = ? AND channel = ? AND purpose = ? AND verified_at IS NULL`,
+    `UPDATE otp_verifications SET invalidated = 1
+     WHERE target_identifier = :1 AND channel = :2 AND purpose = :3 AND verified_at IS NULL`,
     [normalizedTarget, channel, purpose]
   );
 
   await query(
     `INSERT INTO otp_verifications (user_id, channel, target_identifier, purpose, otp_hash, expires_at)
-     VALUES (?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? MINUTE))`,
+     VALUES (:1, :2, :3, :4, :5, CURRENT_TIMESTAMP + NUMTODSINTERVAL(:6, 'MINUTE'))`,
     [userId, channel, normalizedTarget, purpose, otpHash, OTP_EXPIRY_MINUTES]
   );
 
@@ -208,7 +212,9 @@ async function createAndSendOtp({ channel, target, purpose, userId = null }) {
 
 export async function sendEmailOtp(req, res) {
   const { target, purpose } = req.validatedBody;
-  const users = await query('SELECT id FROM users WHERE normalized_email = ? LIMIT 1', [normalizeEmail(target)]);
+  const users = await query('SELECT id FROM users WHERE normalized_email = :1 FETCH FIRST 1 ROWS ONLY', [
+    normalizeEmail(target),
+  ]);
   const result = await createAndSendOtp({
     channel: 'email',
     target,
@@ -226,7 +232,9 @@ export async function sendEmailOtp(req, res) {
 
 export async function sendMobileOtp(req, res) {
   const { target, purpose } = req.validatedBody;
-  const users = await query('SELECT id FROM users WHERE normalized_mobile = ? LIMIT 1', [normalizeIndianMobile(target)]);
+  const users = await query('SELECT id FROM users WHERE normalized_mobile = :1 FETCH FIRST 1 ROWS ONLY', [
+    normalizeIndianMobile(target),
+  ]);
   const result = await createAndSendOtp({
     channel: 'mobile',
     target,
@@ -246,8 +254,8 @@ async function verifyChannelOtp({ channel, target, otp, purpose }) {
   const normalizedTarget = channel === 'email' ? normalizeEmail(target) : normalizeIndianMobile(target);
   const rows = await query(
     `SELECT * FROM otp_verifications
-     WHERE target_identifier = ? AND channel = ? AND purpose = ? AND invalidated = FALSE
-     ORDER BY id DESC LIMIT 1`,
+     WHERE target_identifier = :1 AND channel = :2 AND purpose = :3 AND invalidated = 0
+     ORDER BY id DESC FETCH FIRST 1 ROWS ONLY`,
     [normalizedTarget, channel, purpose]
   );
 
@@ -260,26 +268,26 @@ async function verifyChannelOtp({ channel, target, otp, purpose }) {
     throw new AppError(400, 'OTP has already been used.');
   }
   if (new Date(record.expires_at) < new Date()) {
-    await query('UPDATE otp_verifications SET invalidated = TRUE WHERE id = ?', [record.id]);
+    await query('UPDATE otp_verifications SET invalidated = 1 WHERE id = :1', [record.id]);
     throw new AppError(400, 'OTP has expired. Please request a new OTP.');
   }
   if (record.attempts_used >= MAX_OTP_ATTEMPTS) {
-    await query('UPDATE otp_verifications SET invalidated = TRUE WHERE id = ?', [record.id]);
+    await query('UPDATE otp_verifications SET invalidated = 1 WHERE id = :1', [record.id]);
     throw new AppError(429, 'Maximum OTP verification attempts exceeded. Please request a new OTP.');
   }
 
   if (sha256(otp) !== record.otp_hash) {
-    await query('UPDATE otp_verifications SET attempts_used = attempts_used + 1 WHERE id = ?', [record.id]);
+    await query('UPDATE otp_verifications SET attempts_used = attempts_used + 1 WHERE id = :1', [record.id]);
     throw new AppError(400, 'Invalid OTP. Please enter the correct OTP.');
   }
 
-  await query('UPDATE otp_verifications SET verified_at = NOW(), invalidated = TRUE WHERE id = ?', [record.id]);
+  await query('UPDATE otp_verifications SET verified_at = CURRENT_TIMESTAMP, invalidated = 1 WHERE id = :1', [record.id]);
 
   if (purpose === 'registration') {
     if (channel === 'email') {
-      await query('UPDATE users SET email_verified = TRUE WHERE normalized_email = ?', [normalizedTarget]);
+      await query('UPDATE users SET email_verified = 1 WHERE normalized_email = :1', [normalizedTarget]);
     } else {
-      await query('UPDATE users SET mobile_verified = TRUE WHERE normalized_mobile = ?', [normalizedTarget]);
+      await query('UPDATE users SET mobile_verified = 1 WHERE normalized_mobile = :1', [normalizedTarget]);
     }
   }
 
@@ -303,7 +311,7 @@ export async function completeRegistration(req, res) {
   if (!email) throw new AppError(400, 'Email is required.');
   const normEmail = normalizeEmail(email);
   const users = await query(
-    'SELECT id, full_name, email, email_verified, mobile_verified FROM users WHERE normalized_email = ? LIMIT 1',
+    'SELECT id, full_name, email, email_verified, mobile_verified FROM users WHERE normalized_email = :1 FETCH FIRST 1 ROWS ONLY',
     [normEmail]
   );
   if (users.length === 0) throw new AppError(404, 'Registration record not found.');
@@ -313,7 +321,7 @@ export async function completeRegistration(req, res) {
     throw new AppError(400, 'Both email and mobile OTP verifications must be completed.');
   }
 
-  await query("UPDATE users SET account_status = 'Active' WHERE id = ?", [u.id]);
+  await query("UPDATE users SET account_status = 'Active' WHERE id = :1", [u.id]);
   await createNotification({
     userId: u.id,
     targetRole: 'user',
@@ -336,7 +344,7 @@ export async function login(req, res) {
     `SELECT u.*, r.name AS role
      FROM users u
      JOIN roles r ON u.role_id = r.id
-     WHERE u.normalized_email = ? OR u.normalized_mobile = ? LIMIT 1`,
+     WHERE u.normalized_email = :1 OR u.normalized_mobile = :2 FETCH FIRST 1 ROWS ONLY`,
     [normEmail, normMobile]
   );
 
@@ -353,11 +361,17 @@ export async function login(req, res) {
   const passwordValid = await bcrypt.compare(password, user.password_hash);
   if (!passwordValid) {
     const nextAttempts = (user.failed_login_attempts || 0) + 1;
-    const lockSql = nextAttempts >= MAX_FAILED_LOGINS ? `DATE_ADD(NOW(), INTERVAL ${LOCKOUT_MINUTES} MINUTE)` : 'NULL';
-    await query(
-      `UPDATE users SET failed_login_attempts = ?, lockout_until = ${lockSql} WHERE id = ?`,
-      [nextAttempts, user.id]
-    );
+    if (nextAttempts >= MAX_FAILED_LOGINS) {
+      await query(
+        "UPDATE users SET failed_login_attempts = :1, lockout_until = CURRENT_TIMESTAMP + NUMTODSINTERVAL(:2, 'MINUTE') WHERE id = :3",
+        [nextAttempts, LOCKOUT_MINUTES, user.id]
+      );
+    } else {
+      await query('UPDATE users SET failed_login_attempts = :1, lockout_until = NULL WHERE id = :2', [
+        nextAttempts,
+        user.id,
+      ]);
+    }
     throw new AppError(401, 'Invalid email/mobile number or password.');
   }
 
@@ -372,10 +386,10 @@ export async function login(req, res) {
   const { accessToken, refreshToken } = issueTokens(user, sessionId);
 
   await withTransaction(async (conn) => {
-    await conn.execute('UPDATE users SET failed_login_attempts = 0, lockout_until = NULL WHERE id = ?', [user.id]);
+    await conn.execute('UPDATE users SET failed_login_attempts = 0, lockout_until = NULL WHERE id = :1', [user.id]);
     await conn.execute(
       `INSERT INTO user_sessions (id, user_id, refresh_token_hash, device_name, browser, ip_address, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))`,
+       VALUES (:1, :2, :3, :4, :5, :6, CURRENT_TIMESTAMP + NUMTODSINTERVAL(7, 'DAY'))`,
       [sessionId, user.id, sha256(refreshToken), deviceName, browser, req.ip]
     );
   });
@@ -412,7 +426,7 @@ export async function refreshSession(req, res) {
      FROM user_sessions s
      JOIN users u ON s.user_id = u.id
      JOIN roles r ON u.role_id = r.id
-     WHERE s.id = ? AND s.is_active = TRUE AND s.refresh_token_hash = ? LIMIT 1`,
+     WHERE s.id = :1 AND s.is_active = 1 AND s.refresh_token_hash = :2 FETCH FIRST 1 ROWS ONLY`,
     [decoded.sessionId, sha256(token)]
   );
 
@@ -422,7 +436,7 @@ export async function refreshSession(req, res) {
 
   const row = sessions[0];
   const { accessToken, refreshToken } = issueTokens({ id: row.user_id, role: row.role }, row.id);
-  await query('UPDATE user_sessions SET refresh_token_hash = ?, last_active_at = NOW() WHERE id = ?', [
+  await query('UPDATE user_sessions SET refresh_token_hash = :1, last_active_at = CURRENT_TIMESTAMP WHERE id = :2', [
     sha256(refreshToken),
     row.id,
   ]);
@@ -433,7 +447,9 @@ export async function refreshSession(req, res) {
 
 export async function logout(req, res) {
   if (req.user?.sessionId) {
-    await query('UPDATE user_sessions SET is_active = FALSE, revoked_at = NOW() WHERE id = ?', [req.user.sessionId]);
+    await query('UPDATE user_sessions SET is_active = 0, revoked_at = CURRENT_TIMESTAMP WHERE id = :1', [
+      req.user.sessionId,
+    ]);
   }
   res.clearCookie('cozykin_access_token');
   res.clearCookie('cozykin_refresh_token');
@@ -444,7 +460,7 @@ export async function forgotPassword(req, res) {
   const { identifier } = req.body;
   if (!identifier) throw new AppError(400, 'Email or mobile number is required.');
   const users = await query(
-    'SELECT id, email FROM users WHERE normalized_email = ? OR normalized_mobile = ? LIMIT 1',
+    'SELECT id, email FROM users WHERE normalized_email = :1 OR normalized_mobile = :2 FETCH FIRST 1 ROWS ONLY',
     [normalizeEmail(identifier), normalizeIndianMobile(identifier)]
   );
   if (users.length > 0) {
@@ -465,10 +481,10 @@ export async function resetPassword(req, res) {
   }
   await verifyChannelOtp({ channel: 'email', target: email, otp, purpose: 'password_reset' });
   const hash = await bcrypt.hash(newPassword, 12);
-  await query('UPDATE users SET password_hash = ?, failed_login_attempts = 0, lockout_until = NULL WHERE normalized_email = ?', [
-    hash,
-    normalizeEmail(email),
-  ]);
+  await query(
+    'UPDATE users SET password_hash = :1, failed_login_attempts = 0, lockout_until = NULL WHERE normalized_email = :2',
+    [hash, normalizeEmail(email)]
+  );
   return sendSuccess(res, 200, 'Password reset successfully. Please log in.');
 }
 
@@ -477,19 +493,19 @@ export async function changePassword(req, res) {
   if (!currentPassword || !newPassword || newPassword.length < 8) {
     throw new AppError(400, 'Current password and new password (min 8 chars) are required.');
   }
-  const rows = await query('SELECT password_hash FROM users WHERE id = ? LIMIT 1', [req.user.id]);
+  const rows = await query('SELECT password_hash FROM users WHERE id = :1 FETCH FIRST 1 ROWS ONLY', [req.user.id]);
   const valid = await bcrypt.compare(currentPassword, rows[0].password_hash);
   if (!valid) throw new AppError(401, 'Current password is incorrect.');
 
   const hash = await bcrypt.hash(newPassword, 12);
-  await query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.user.id]);
+  await query('UPDATE users SET password_hash = :1 WHERE id = :2', [hash, req.user.id]);
   return sendSuccess(res, 200, 'Password updated successfully.');
 }
 
 export async function listSessions(req, res) {
   const sessions = await query(
     `SELECT id, device_name, browser, ip_address, is_active, last_active_at, created_at
-     FROM user_sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT 30`,
+     FROM user_sessions WHERE user_id = :1 ORDER BY created_at DESC FETCH FIRST 30 ROWS ONLY`,
     [req.user.id]
   );
   return sendSuccess(res, 200, 'Device sessions retrieved.', {
@@ -500,7 +516,7 @@ export async function listSessions(req, res) {
 
 export async function revokeSession(req, res) {
   const { sessionId } = req.params;
-  await query('UPDATE user_sessions SET is_active = FALSE, revoked_at = NOW() WHERE id = ? AND user_id = ?', [
+  await query('UPDATE user_sessions SET is_active = 0, revoked_at = CURRENT_TIMESTAMP WHERE id = :1 AND user_id = :2', [
     sessionId,
     req.user.id,
   ]);

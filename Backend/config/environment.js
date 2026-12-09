@@ -11,12 +11,14 @@ export const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
-  db: {
-    host: process.env.DB_HOST || 'localhost',
-    port: Number(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'cozykin_stays',
+  oracle: {
+    user: process.env.ORACLE_USER || 'cozykin_stays',
+    password: process.env.ORACLE_PASSWORD || '',
+    connectString: process.env.ORACLE_CONNECT_STRING || 'localhost:1521/XEPDB1',
+    poolMin: Number(process.env.ORACLE_POOL_MIN) || 2,
+    poolMax: Number(process.env.ORACLE_POOL_MAX) || 10,
+    poolIncrement: Number(process.env.ORACLE_POOL_INCREMENT) || 1,
+    clientLibDir: process.env.ORACLE_CLIENT_LIB_DIR || '',
   },
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || 'dev_only_change_access_secret_32chars',

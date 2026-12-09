@@ -11,7 +11,7 @@ export async function recordAuditLog({
   try {
     await query(
       `INSERT INTO audit_logs (actor_id, actor_role, action, target, details, ip_address)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       VALUES (:1, :2, :3, :4, :5, :6)`,
       [actorId, actorRole, action, target, details, ipAddress]
     );
   } catch (err) {
@@ -29,7 +29,7 @@ export async function recordAdminAction({
   try {
     await query(
       `INSERT INTO admin_actions (admin_id, action_type, target_type, target_id, details)
-       VALUES (?, ?, ?, ?, ?)`,
+       VALUES (:1, :2, :3, :4, :5)`,
       [adminId, actionType, targetType, targetId, details]
     );
   } catch (err) {

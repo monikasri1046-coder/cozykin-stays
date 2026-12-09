@@ -19,7 +19,7 @@ export async function submitVerification(req, res) {
 
   const refHash = hashIdentityReference(documentType, documentReference);
   const existingDup = await query(
-    'SELECT user_id FROM user_verifications WHERE identity_ref_hash = ? AND user_id != ? LIMIT 1',
+    'SELECT user_id FROM user_verifications WHERE identity_ref_hash = :1 AND user_id != :2 FETCH FIRST 1 ROWS ONLY',
     [refHash, req.user.id]
   );
   if (existingDup.length > 0) {
@@ -34,16 +34,16 @@ export async function submitVerification(req, res) {
 
   await withTransaction(async (conn) => {
     await conn.execute(
-      `INSERT INTO user_verifications
-        (id, user_id, document_type, identity_ref_hash, masked_ref, liveness_provider, status)
-       VALUES (?, ?, ?, ?, ?, 'ManualAdminReview', 'Under Review')
-       ON DUPLICATE KEY UPDATE
-         document_type = VALUES(document_type),
-         identity_ref_hash = VALUES(identity_ref_hash),
-         masked_ref = VALUES(masked_ref),
-         status = 'Under Review',
-         review_notes = NULL`,
-      [verificationId, req.user.id, documentType, refHash, maskedRef]
+      `MERGE INTO user_verifications v
+       USING (SELECT :1 AS user_id FROM DUAL) src
+       ON (v.user_id = src.user_id)
+       WHEN MATCHED THEN
+         UPDATE SET document_type = :2, identity_ref_hash = :3, masked_ref = :4,
+                    status = 'Under Review', review_notes = NULL
+       WHEN NOT MATCHED THEN
+         INSERT (id, user_id, document_type, identity_ref_hash, masked_ref, liveness_provider, status)
+         VALUES (:5, :6, :7, :8, :9, 'ManualAdminReview', 'Under Review')`,
+      [req.user.id, documentType, refHash, maskedRef, verificationId, req.user.id, documentType, refHash, maskedRef]
     );
 
     const fileEntries = [
@@ -60,14 +60,14 @@ export async function submitVerification(req, res) {
         const { ivHex, authTagHex } = encryptBufferToFile(file.buffer, encPath);
         await conn.execute(
           `INSERT INTO user_documents (id, user_id, verification_id, doc_role, encrypted_file_path, iv_hex, auth_tag_hex, mime_type, file_size_bytes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (:1, :2, :3, :4, :5, :6, :7, :8, :9)`,
           [docId, req.user.id, verificationId, entry.role, encPath, ivHex, authTagHex, file.mimetype, file.size]
         );
         savedDocs.push({ docId, role: entry.role });
       }
     }
 
-    await conn.execute("UPDATE users SET verification_status = 'Under Review' WHERE id = ?", [req.user.id]);
+    await conn.execute("UPDATE users SET verification_status = 'Under Review' WHERE id = :1", [req.user.id]);
   });
 
   await createNotification({
@@ -89,7 +89,7 @@ export async function getVerificationStatus(req, res) {
   const rows = await query(
     `SELECT id, document_type, masked_ref, liveness_provider, liveness_passed, face_match_passed,
             status, review_notes, reviewed_at, created_at, updated_at
-     FROM user_verifications WHERE user_id = ? LIMIT 1`,
+     FROM user_verifications WHERE user_id = :1 FETCH FIRST 1 ROWS ONLY`,
     [req.user.id]
   );
   return sendSuccess(res, 200, 'Verification status retrieved.', rows[0] || { status: req.user.verificationStatus });
@@ -101,7 +101,12 @@ export async function listPendingVerifications(_req, res) {
             v.liveness_provider, v.liveness_passed, v.face_match_passed, v.status, v.review_notes, v.created_at
      FROM user_verifications v
      JOIN users u ON v.user_id = u.id
-     ORDER BY FIELD(v.status, 'Under Review', 'Pending', 'Rejected', 'Verified', 'Suspended'), v.created_at DESC`
+     ORDER BY CASE v.status
+       WHEN 'Under Review' THEN 1
+       WHEN 'Pending' THEN 2
+       WHEN 'Rejected' THEN 3
+       WHEN 'Verified' THEN 4
+       ELSE 5 END, v.created_at DESC`
   );
   return sendSuccess(res, 200, 'Verification queue retrieved.', rows);
 }
@@ -117,13 +122,20 @@ export async function reviewVerification(req, res) {
   await withTransaction(async (conn) => {
     await conn.execute(
       `UPDATE user_verifications
-       SET status = ?, review_notes = ?, reviewer_id = ?, reviewed_at = NOW(),
-           liveness_passed = COALESCE(?, liveness_passed),
-           face_match_passed = COALESCE(?, face_match_passed)
-       WHERE user_id = ?`,
-      [decision, notes || null, req.user.id, livenessPassed ?? null, faceMatchPassed ?? null, userId]
+       SET status = :1, review_notes = :2, reviewer_id = :3, reviewed_at = CURRENT_TIMESTAMP,
+           liveness_passed = COALESCE(:4, liveness_passed),
+           face_match_passed = COALESCE(:5, face_match_passed)
+       WHERE user_id = :6`,
+      [
+        decision,
+        notes || null,
+        req.user.id,
+        livenessPassed === undefined ? null : livenessPassed ? 1 : 0,
+        faceMatchPassed === undefined ? null : faceMatchPassed ? 1 : 0,
+        userId,
+      ]
     );
-    await conn.execute('UPDATE users SET verification_status = ? WHERE id = ?', [decision, userId]);
+    await conn.execute('UPDATE users SET verification_status = :1 WHERE id = :2', [decision, userId]);
   });
 
   await recordAdminAction({
@@ -159,7 +171,7 @@ export async function reviewVerification(req, res) {
 
 export async function streamPrivateDocument(req, res) {
   const { docId } = req.params;
-  const docs = await query('SELECT * FROM user_documents WHERE id = ? LIMIT 1', [docId]);
+  const docs = await query('SELECT * FROM user_documents WHERE id = :1 FETCH FIRST 1 ROWS ONLY', [docId]);
   if (docs.length === 0) throw new AppError(404, 'Document not found.');
 
   const doc = docs[0];
@@ -167,7 +179,7 @@ export async function streamPrivateDocument(req, res) {
     throw new AppError(403, 'Forbidden: cannot access another user’s private document.');
   }
 
-  const plainBuffer = decryptFileToBuffer(doc.encrypted_file_path, doc.iv_hex, doc.authTagHex || doc.auth_tag_hex);
+  const plainBuffer = decryptFileToBuffer(doc.encrypted_file_path, doc.iv_hex, doc.auth_tag_hex);
   res.setHeader('Content-Type', doc.mime_type);
   res.setHeader('Cache-Control', 'no-store');
   return res.send(plainBuffer);

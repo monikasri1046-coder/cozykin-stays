@@ -1,5 +1,8 @@
 // Rule-Based Weighted Roommate Compatibility Calculation Service
 // Uses pure JavaScript conditions and mathematical weighted calculations (no AI/ML).
+// Syncs with /api/preferences when VITE_API_URL is configured.
+
+import { isApiEnabled, apiRequest } from './apiClient';
 
 const PREFS_STORAGE_PREFIX = 'cozykin_roommate_prefs_';
 
@@ -65,7 +68,67 @@ export function saveUserPreferences(userId, prefs) {
     updatedAt: new Date().toISOString(),
   };
   localStorage.setItem(getStorageKey(userId), JSON.stringify(payload));
+  if (isApiEnabled()) {
+    apiRequest('/api/preferences', {
+      method: 'PUT',
+      body: {
+        minBudget: payload.budgetMin,
+        maxBudget: payload.budgetMax,
+        preferredLocation: payload.preferredLocation,
+        sleepingTime: payload.sleepingTime,
+        wakeUpTime: payload.wakeUpTime,
+        foodHabits: payload.foodHabits,
+        smokingPreference: payload.smokingPreference,
+        drinkingPreference: payload.drinkingPreference,
+        cleanliness: payload.cleanliness,
+        noisePreference: payload.noisePreference,
+        visitorsPreference: payload.visitors,
+        petsPreference: payload.pets,
+        acPreference: payload.acPreference,
+        bathroomPreference: payload.bathroomPreference,
+        workSchedule: payload.workSchedule,
+        roomSharingPreference: payload.roomSharingPreference,
+        dailyRoutine: payload.dailyRoutine,
+        socialHabits: payload.socialHabits,
+        additionalNotes: payload.additionalLifestyleRequirements,
+      },
+    }).catch(() => {});
+  }
   return payload;
+}
+
+export async function fetchUserPreferencesFromApi(userId) {
+  if (!isApiEnabled()) return getSavedUserPreferences(userId);
+  try {
+    const data = await apiRequest('/api/preferences');
+    if (!data) return getSavedUserPreferences(userId);
+    const mapped = {
+      ...DEFAULT_USER_PREFERENCES,
+      budgetMin: data.min_budget ?? '',
+      budgetMax: data.max_budget ?? '',
+      preferredLocation: data.preferred_location ?? '',
+      sleepingTime: data.sleeping_time ?? '',
+      wakeUpTime: data.wake_up_time ?? '',
+      foodHabits: data.food_habits ?? '',
+      smokingPreference: data.smoking_preference ?? '',
+      drinkingPreference: data.drinking_preference ?? '',
+      cleanliness: data.cleanliness ?? '',
+      noisePreference: data.noise_preference ?? '',
+      visitors: data.visitors_preference ?? '',
+      pets: data.pets_preference ?? '',
+      acPreference: data.ac_preference ?? '',
+      bathroomPreference: data.bathroom_preference ?? '',
+      workSchedule: data.work_schedule ?? '',
+      roomSharingPreference: data.room_sharing_preference ?? '',
+      dailyRoutine: data.daily_routine ?? '',
+      socialHabits: data.social_habits ?? '',
+      additionalLifestyleRequirements: data.additional_notes ?? '',
+    };
+    localStorage.setItem(getStorageKey(userId), JSON.stringify(mapped));
+    return mapped;
+  } catch {
+    return getSavedUserPreferences(userId);
+  }
 }
 
 export function getCompatibilityCategory(percentage) {

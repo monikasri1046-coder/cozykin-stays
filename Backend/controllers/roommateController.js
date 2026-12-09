@@ -6,19 +6,20 @@ import { createNotification } from '../services/notificationService.js';
 
 export async function findRoommates(req, res) {
   const [myPrefsRows, candidates] = await Promise.all([
-    query('SELECT * FROM user_preferences WHERE user_id = ? LIMIT 1', [req.user.id]),
+    query('SELECT * FROM user_preferences WHERE user_id = :1 FETCH FIRST 1 ROWS ONLY', [req.user.id]),
     query(
       `SELECT u.id, u.full_name, u.dob, u.user_category, u.occupation_details, u.gender,
-              u.city, u.locality, u.preferred_location, u.profile_photo_path, u.verification_status,
+              u.city, u.locality, u.preferred_location AS user_pref_loc, u.profile_photo_path, u.verification_status,
               p.*
        FROM users u
+       JOIN roles r ON u.role_id = r.id
        LEFT JOIN user_preferences p ON p.user_id = u.id
-       WHERE u.id != ?
+       WHERE u.id != :1
          AND u.verification_status = 'Verified'
          AND u.account_status = 'Active'
-         AND u.role_id = 1
-         AND u.id NOT IN (SELECT blocked_id FROM blocked_users WHERE blocker_id = ?)
-         AND u.id NOT IN (SELECT blocker_id FROM blocked_users WHERE blocked_id = ?)`,
+         AND r.name = 'user'
+         AND u.id NOT IN (SELECT blocked_id FROM blocked_users WHERE blocker_id = :2)
+         AND u.id NOT IN (SELECT blocker_id FROM blocked_users WHERE blocked_id = :3)`,
       [req.user.id, req.user.id, req.user.id]
     ),
   ]);
@@ -34,7 +35,7 @@ export async function findRoommates(req, res) {
         occupationDetails: c.occupation_details,
         gender: c.gender,
         city: c.city,
-        preferredLocation: c.preferred_location || c.preferred_location,
+        preferredLocation: c.preferred_location || c.user_pref_loc,
         profilePhotoPath: c.profile_photo_path,
         verified: c.verification_status === 'Verified',
         preferences: {
@@ -62,11 +63,11 @@ export async function sendMatchRequest(req, res) {
   }
 
   const [myPrefsRows, targetRows] = await Promise.all([
-    query('SELECT * FROM user_preferences WHERE user_id = ? LIMIT 1', [req.user.id]),
+    query('SELECT * FROM user_preferences WHERE user_id = :1 FETCH FIRST 1 ROWS ONLY', [req.user.id]),
     query(
       `SELECT u.id, u.full_name, u.verification_status, u.account_status, p.*
        FROM users u LEFT JOIN user_preferences p ON p.user_id = u.id
-       WHERE u.id = ? LIMIT 1`,
+       WHERE u.id = :1 FETCH FIRST 1 ROWS ONLY`,
       [receiverId]
     ),
   ]);
@@ -82,9 +83,9 @@ export async function sendMatchRequest(req, res) {
 
   const existing = await query(
     `SELECT id FROM match_requests
-     WHERE ((sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?))
+     WHERE ((sender_id = :1 AND receiver_id = :2) OR (sender_id = :3 AND receiver_id = :4))
        AND status NOT IN ('Rejected', 'Cancelled')
-     LIMIT 1`,
+     FETCH FIRST 1 ROWS ONLY`,
     [req.user.id, receiverId, receiverId, req.user.id]
   );
   if (existing.length > 0) {
@@ -93,7 +94,7 @@ export async function sendMatchRequest(req, res) {
 
   const reqId = `MRQ-${uuidv4().slice(0, 8).toUpperCase()}`;
   await query(
-    'INSERT INTO match_requests (id, sender_id, receiver_id, compatibility_score, status) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO match_requests (id, sender_id, receiver_id, compatibility_score, status) VALUES (:1, :2, :3, :4, :5)',
     [reqId, req.user.id, receiverId, report.compatibilityPercentage, 'Pending']
   );
 
@@ -121,7 +122,7 @@ export async function listMyMatchRequests(req, res) {
      FROM match_requests mr
      JOIN users s ON mr.sender_id = s.id
      JOIN users r ON mr.receiver_id = r.id
-     WHERE mr.sender_id = ? OR mr.receiver_id = ?
+     WHERE mr.sender_id = :1 OR mr.receiver_id = :2
      ORDER BY mr.created_at DESC`,
     [req.user.id, req.user.id]
   );
@@ -130,15 +131,15 @@ export async function listMyMatchRequests(req, res) {
 
 export async function respondToMatchRequest(req, res) {
   const { requestId } = req.params;
-  const { decision } = req.body; // 'Accept' | 'Reject' | 'Cancel'
+  const { decision } = req.body;
 
-  const rows = await query('SELECT * FROM match_requests WHERE id = ? LIMIT 1', [requestId]);
+  const rows = await query('SELECT * FROM match_requests WHERE id = :1 FETCH FIRST 1 ROWS ONLY', [requestId]);
   if (rows.length === 0) throw new AppError(404, 'Match request not found.');
   const mr = rows[0];
 
   if (decision === 'Cancel') {
     if (mr.sender_id !== req.user.id) throw new AppError(403, 'Only the sender can cancel a pending request.');
-    await query("UPDATE match_requests SET status = 'Cancelled' WHERE id = ?", [requestId]);
+    await query("UPDATE match_requests SET status = 'Cancelled' WHERE id = :1", [requestId]);
     return sendSuccess(res, 200, 'Match request cancelled.');
   }
 
@@ -146,7 +147,7 @@ export async function respondToMatchRequest(req, res) {
     if (mr.receiver_id !== req.user.id && mr.sender_id !== req.user.id) {
       throw new AppError(403, 'Unauthorized.');
     }
-    await query("UPDATE match_requests SET status = 'Rejected' WHERE id = ?", [requestId]);
+    await query("UPDATE match_requests SET status = 'Rejected' WHERE id = :1", [requestId]);
     await createNotification({
       userId: mr.sender_id === req.user.id ? mr.receiver_id : mr.sender_id,
       targetRole: 'user',
@@ -164,24 +165,29 @@ export async function respondToMatchRequest(req, res) {
 
     await withTransaction(async (conn) => {
       await conn.execute(
-        `INSERT INTO match_acceptances (match_request_id, user_id, decision)
-         VALUES (?, ?, 'Accepted')
-         ON DUPLICATE KEY UPDATE decision = 'Accepted', decided_at = NOW()`,
-        [requestId, req.user.id]
+        `MERGE INTO match_acceptances ma
+         USING (SELECT :1 AS match_request_id, :2 AS user_id FROM DUAL) src
+         ON (ma.match_request_id = src.match_request_id AND ma.user_id = src.user_id)
+         WHEN MATCHED THEN
+           UPDATE SET decision = 'Accepted', decided_at = CURRENT_TIMESTAMP
+         WHEN NOT MATCHED THEN
+           INSERT (match_request_id, user_id, decision, decided_at)
+           VALUES (:3, :4, 'Accepted', CURRENT_TIMESTAMP)`,
+        [requestId, req.user.id, requestId, req.user.id]
       );
 
       if (req.user.id === mr.receiver_id && mr.status === 'Pending') {
         nextStatus = 'ReceiverAccepted';
-        await conn.execute("UPDATE match_requests SET status = 'ReceiverAccepted' WHERE id = ?", [requestId]);
+        await conn.execute("UPDATE match_requests SET status = 'ReceiverAccepted' WHERE id = :1", [requestId]);
       } else if (
         (req.user.id === mr.sender_id && mr.status === 'ReceiverAccepted') ||
         (req.user.id === mr.receiver_id && mr.status === 'ReceiverAccepted')
       ) {
         nextStatus = 'MutualConfirmed';
-        await conn.execute("UPDATE match_requests SET status = 'MutualConfirmed' WHERE id = ?", [requestId]);
+        await conn.execute("UPDATE match_requests SET status = 'MutualConfirmed' WHERE id = :1", [requestId]);
         matchId = `MCH-${uuidv4().slice(0, 8).toUpperCase()}`;
         await conn.execute(
-          "INSERT INTO roommate_matches (id, user_one_id, user_two_id, compatibility_score, status) VALUES (?, ?, ?, ?, 'Active')",
+          "INSERT INTO roommate_matches (id, user_one_id, user_two_id, compatibility_score, status) VALUES (:1, :2, :3, :4, 'Active')",
           [matchId, mr.sender_id, mr.receiver_id, mr.compatibility_score]
         );
       }
@@ -212,12 +218,16 @@ export async function blockUser(req, res) {
 
   await withTransaction(async (conn) => {
     await conn.execute(
-      'INSERT IGNORE INTO blocked_users (blocker_id, blocked_id, reason) VALUES (?, ?, ?)',
-      [req.user.id, targetUserId, reason || null]
+      `MERGE INTO blocked_users bu
+       USING (SELECT :1 AS blocker_id, :2 AS blocked_id FROM DUAL) src
+       ON (bu.blocker_id = src.blocker_id AND bu.blocked_id = src.blocked_id)
+       WHEN NOT MATCHED THEN
+         INSERT (blocker_id, blocked_id, reason) VALUES (:3, :4, :5)`,
+      [req.user.id, targetUserId, req.user.id, targetUserId, reason || null]
     );
     await conn.execute(
       `UPDATE roommate_matches SET status = 'Blocked'
-       WHERE (user_one_id = ? AND user_two_id = ?) OR (user_one_id = ? AND user_two_id = ?)`,
+       WHERE (user_one_id = :1 AND user_two_id = :2) OR (user_one_id = :3 AND user_two_id = :4)`,
       [req.user.id, targetUserId, targetUserId, req.user.id]
     );
   });

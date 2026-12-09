@@ -2,6 +2,7 @@
 // Supports localStorage state for frontend testing and REST API hooks via VITE_API_URL.
 
 import { dispatchNotification } from './notificationService';
+import { isApiEnabled, apiRequest } from './apiClient';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 const MATCH_REQUESTS_KEY = 'cozykin_match_requests_v1';
@@ -159,6 +160,12 @@ export async function sendMatchInterest({
   };
 
   saveMatchRequests([newReq, ...list]);
+  if (isApiEnabled()) {
+    apiRequest('/api/roommates/requests', {
+      method: 'POST',
+      body: { receiverId: candidate.id },
+    }).catch(() => {});
+  }
   dispatchNotification({
     type: 'Match Request',
     targetRole: 'user',

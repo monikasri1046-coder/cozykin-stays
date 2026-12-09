@@ -9,10 +9,10 @@ import { env } from '../config/environment.js';
 
 function createMockPool(queryHandler) {
   return {
-    execute: async (sql, params) => [await queryHandler(sql, params)],
+    execute: async (sql, params) => ({ rows: await queryHandler(sql, params) }),
     getConnection: async () => ({
       beginTransaction: async () => {},
-      execute: async (sql, params) => [await queryHandler(sql, params)],
+      execute: async (sql, params) => ({ rows: await queryHandler(sql, params) }),
       commit: async () => {},
       rollback: async () => {},
       release: () => {},

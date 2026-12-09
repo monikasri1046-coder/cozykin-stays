@@ -35,7 +35,7 @@ io.on('connection', (socket) => {
 
   socket.on('chat:join', async (matchId) => {
     const rows = await query(
-      "SELECT id FROM roommate_matches WHERE id = ? AND status = 'Active' AND (user_one_id = ? OR user_two_id = ?) LIMIT 1",
+      "SELECT id FROM roommate_matches WHERE id = :1 AND status = 'Active' AND (user_one_id = :2 OR user_two_id = :3) FETCH FIRST 1 ROWS ONLY",
       [matchId, socket.user.id, socket.user.id]
     ).catch(() => []);
     if (rows.length > 0) {
@@ -65,9 +65,9 @@ io.on('connection', (socket) => {
 async function startServer() {
   try {
     await testConnection();
-    console.log(`Connected to MySQL database (${env.db.database}).`);
+    console.log(`Connected to Oracle Database (${env.oracle.connectString}).`);
   } catch (err) {
-    console.warn(`MySQL connection warning: ${err.message}. Ensure MySQL is running and migrations are applied.`);
+    console.warn(`Oracle connection warning: ${err.message}. Ensure Oracle DB is running and schema scripts are applied.`);
   }
 
   server.listen(env.port, () => {

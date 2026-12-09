@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import mysql from 'mysql2/promise';
+import oracledb from 'oracledb';
 import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
 import { env } from '../config/environment.js';
@@ -10,55 +10,80 @@ import { normalizeEmail, normalizeIndianMobile } from '../utils/encryption.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-async function runMigrations() {
-  const schemaPath = path.join(__dirname, '001_initial_schema.sql');
-  const sql = fs.readFileSync(schemaPath, 'utf8');
+async function executeSqlStatements(connection, filePath) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  // Strip SQL*Plus line comments and split by semicolon outside PL/SQL blocks
+  const statements = raw
+    .split(/;\s*(?:\r?\n|$)/)
+    .map((s) => s.replace(/--.*$/gm, '').trim())
+    .filter((s) => s && s.toUpperCase() !== 'COMMIT');
 
-  const connection = await mysql.createConnection({
-    host: env.db.host,
-    port: env.db.port,
-    user: env.db.user,
-    password: env.db.password,
-    multipleStatements: true,
+  for (const stmt of statements) {
+    try {
+      await connection.execute(stmt, [], { autoCommit: true });
+    } catch (err) {
+      // Ignore ORA-00955 (name is already used by an existing object) so re-runs are safe
+      if (err.errorNum !== 955) {
+        throw err;
+      }
+    }
+  }
+}
+
+async function runMigrations() {
+  if (env.oracle.clientLibDir) {
+    oracledb.initOracleClient({ libDir: env.oracle.clientLibDir });
+  }
+
+  const connection = await oracledb.getConnection({
+    user: env.oracle.user,
+    password: env.oracle.password,
+    connectString: env.oracle.connectString,
   });
 
   try {
-    console.log('Running Cozykin Stays database migrations...');
-    await connection.query(sql);
-    console.log('Schema cozykin_stays applied successfully.');
+    console.log('Running Cozykin Stays Oracle schema migration...');
+    await executeSqlStatements(connection, path.join(__dirname, '001_initial_schema_oracle.sql'));
+    console.log('Oracle schema applied successfully.');
 
     // One-time environment-controlled Super Admin bootstrap
     if (env.superAdminBootstrap.email && env.superAdminBootstrap.password && env.superAdminBootstrap.mobile) {
-      const [existing] = await connection.query(
-        'SELECT id FROM cozykin_stays.users WHERE role_id = 3 LIMIT 1'
+      const existing = await connection.execute(
+        "SELECT u.id FROM users u JOIN roles r ON u.role_id = r.id WHERE r.name = 'superadmin' FETCH FIRST 1 ROWS ONLY"
       );
-      if (existing.length === 0) {
+      if (existing.rows.length === 0) {
+        const roleRes = await connection.execute("SELECT id FROM roles WHERE name = 'superadmin'");
+        const superRoleId = roleRes.rows[0][0];
         const hash = await bcrypt.hash(env.superAdminBootstrap.password, 12);
         const normEmail = normalizeEmail(env.superAdminBootstrap.email);
         const normMobile = normalizeIndianMobile(env.superAdminBootstrap.mobile);
-        await connection.query(
-          `INSERT INTO cozykin_stays.users
-            (id, role_id, full_name, email, normalized_email, mobile, normalized_mobile, password_hash, email_verified, mobile_verified, verification_status, account_status)
-           VALUES (?, 3, ?, ?, ?, ?, ?, ?, TRUE, TRUE, 'Verified', 'Active')`,
+
+        await connection.execute(
+          `INSERT INTO users
+            (id, role_id, full_name, email, normalized_email, mobile, normalized_mobile, password_hash,
+             email_verified, mobile_verified, verification_status, account_status)
+           VALUES (:1, :2, :3, :4, :5, :6, :7, :8, 1, 1, 'Verified', 'Active')`,
           [
             `SA-${uuidv4().slice(0, 8).toUpperCase()}`,
+            superRoleId,
             env.superAdminBootstrap.name,
             env.superAdminBootstrap.email.trim(),
             normEmail,
             env.superAdminBootstrap.mobile.trim(),
             normMobile,
             hash,
-          ]
+          ],
+          { autoCommit: true }
         );
         console.log('Initial Super Admin provisioned from environment variables.');
       }
     }
   } finally {
-    await connection.end();
+    await connection.close();
   }
 }
 
 runMigrations().catch((err) => {
-  console.error('Migration failed:', err.message);
+  console.error('Oracle migration failed:', err.message);
   process.exit(1);
 });

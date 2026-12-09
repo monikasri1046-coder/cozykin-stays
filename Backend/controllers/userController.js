@@ -12,7 +12,7 @@ export async function getProfile(req, res) {
             r.name AS role
      FROM users u
      JOIN roles r ON u.role_id = r.id
-     WHERE u.id = ? LIMIT 1`,
+     WHERE u.id = :1 FETCH FIRST 1 ROWS ONLY`,
     [req.user.id]
   );
   if (rows.length === 0) throw new AppError(404, 'User profile not found.');
@@ -32,14 +32,14 @@ export async function updateProfile(req, res) {
 
   await query(
     `UPDATE users
-     SET full_name = COALESCE(?, full_name),
-         user_category = COALESCE(?, user_category),
-         occupation_details = COALESCE(?, occupation_details),
-         gender = COALESCE(?, gender),
-         city = COALESCE(?, city),
-         locality = COALESCE(?, locality),
-         preferred_location = COALESCE(?, preferred_location)
-     WHERE id = ?`,
+     SET full_name = COALESCE(:1, full_name),
+         user_category = COALESCE(:2, user_category),
+         occupation_details = COALESCE(:3, occupation_details),
+         gender = COALESCE(:4, gender),
+         city = COALESCE(:5, city),
+         locality = COALESCE(:6, locality),
+         preferred_location = COALESCE(:7, preferred_location)
+     WHERE id = :8`,
     [
       fullName || null,
       userCategory || null,
@@ -58,7 +58,7 @@ export async function updateProfile(req, res) {
 export async function uploadProfilePhoto(req, res) {
   if (!req.file) throw new AppError(400, 'Profile image file is required.');
   const relativePath = `/uploads/public/${req.file.filename}`;
-  await query('UPDATE users SET profile_photo_path = ? WHERE id = ?', [relativePath, req.user.id]);
+  await query('UPDATE users SET profile_photo_path = :1 WHERE id = :2', [relativePath, req.user.id]);
   return sendSuccess(res, 200, 'Profile photo uploaded.', { profilePhotoPath: relativePath });
 }
 
@@ -66,12 +66,12 @@ export async function updateContact(req, res) {
   const { email, mobile } = req.body;
   if (email) {
     const normEmail = normalizeEmail(email);
-    const dup = await query('SELECT id FROM users WHERE normalized_email = ? AND id != ? LIMIT 1', [
-      normEmail,
-      req.user.id,
-    ]);
+    const dup = await query(
+      'SELECT id FROM users WHERE normalized_email = :1 AND id != :2 FETCH FIRST 1 ROWS ONLY',
+      [normEmail, req.user.id]
+    );
     if (dup.length > 0) throw new AppError(409, 'Email address is already in use.');
-    await query('UPDATE users SET email = ?, normalized_email = ?, email_verified = FALSE WHERE id = ?', [
+    await query('UPDATE users SET email = :1, normalized_email = :2, email_verified = 0 WHERE id = :3', [
       email.trim(),
       normEmail,
       req.user.id,
@@ -79,12 +79,12 @@ export async function updateContact(req, res) {
   }
   if (mobile) {
     const normMobile = normalizeIndianMobile(mobile);
-    const dup = await query('SELECT id FROM users WHERE normalized_mobile = ? AND id != ? LIMIT 1', [
-      normMobile,
-      req.user.id,
-    ]);
+    const dup = await query(
+      'SELECT id FROM users WHERE normalized_mobile = :1 AND id != :2 FETCH FIRST 1 ROWS ONLY',
+      [normMobile, req.user.id]
+    );
     if (dup.length > 0) throw new AppError(409, 'Mobile number is already in use.');
-    await query('UPDATE users SET mobile = ?, normalized_mobile = ?, mobile_verified = FALSE WHERE id = ?', [
+    await query('UPDATE users SET mobile = :1, normalized_mobile = :2, mobile_verified = 0 WHERE id = :3', [
       mobile.trim(),
       normMobile,
       req.user.id,
@@ -98,7 +98,7 @@ export async function getUserHistory(req, res) {
     query(
       `SELECT b.*, r.room_number, r.room_name, r.location
        FROM bookings b JOIN rooms r ON b.room_id = r.id
-       WHERE b.user_id = ? ORDER BY b.created_at DESC`,
+       WHERE b.user_id = :1 ORDER BY b.created_at DESC`,
       [req.user.id]
     ),
     query(
@@ -106,17 +106,17 @@ export async function getUserHistory(req, res) {
        FROM roommate_matches m
        JOIN users u1 ON m.user_one_id = u1.id
        JOIN users u2 ON m.user_two_id = u2.id
-       WHERE m.user_one_id = ? OR m.user_two_id = ? ORDER BY m.created_at DESC`,
+       WHERE m.user_one_id = :1 OR m.user_two_id = :2 ORDER BY m.created_at DESC`,
       [req.user.id, req.user.id]
     ),
-    query('SELECT * FROM payments WHERE user_id = ? ORDER BY created_at DESC', [req.user.id]),
+    query('SELECT * FROM payments WHERE user_id = :1 ORDER BY created_at DESC', [req.user.id]),
   ]);
 
   return sendSuccess(res, 200, 'User history retrieved.', { bookings, matches, payments });
 }
 
 export async function getConsents(req, res) {
-  const rows = await query('SELECT * FROM user_consents WHERE user_id = ?', [req.user.id]);
+  const rows = await query('SELECT * FROM user_consents WHERE user_id = :1', [req.user.id]);
   return sendSuccess(res, 200, 'Consents retrieved.', rows);
 }
 
@@ -128,11 +128,22 @@ export async function updateConsent(req, res) {
   if (['core_platform', 'identity_verification'].includes(purposeId) && !granted) {
     throw new AppError(400, 'Core service consents cannot be disabled while account is active. Submit a deletion request instead.');
   }
+
+  const flag = granted ? 1 : 0;
   await query(
-    `INSERT INTO user_consents (user_id, purpose_id, policy_version, granted, granted_at, withdrawn_at)
-     VALUES (?, ?, 'DPDP-v2025.1', ?, IF(?, NOW(), NULL), IF(?, NULL, NOW()))
-     ON DUPLICATE KEY UPDATE granted = VALUES(granted), granted_at = VALUES(granted_at), withdrawn_at = VALUES(withdrawn_at)`,
-    [req.user.id, purposeId, granted, granted, granted]
+    `MERGE INTO user_consents c
+     USING (SELECT :1 AS user_id, :2 AS purpose_id FROM DUAL) src
+     ON (c.user_id = src.user_id AND c.purpose_id = src.purpose_id)
+     WHEN MATCHED THEN
+       UPDATE SET granted = :3,
+                  granted_at = CASE WHEN :4 = 1 THEN CURRENT_TIMESTAMP ELSE c.granted_at END,
+                  withdrawn_at = CASE WHEN :5 = 0 THEN CURRENT_TIMESTAMP ELSE NULL END
+     WHEN NOT MATCHED THEN
+       INSERT (user_id, purpose_id, policy_version, granted, granted_at, withdrawn_at)
+       VALUES (:6, :7, 'DPDP-v2025.1', :8,
+               CASE WHEN :9 = 1 THEN CURRENT_TIMESTAMP ELSE NULL END,
+               CASE WHEN :10 = 0 THEN CURRENT_TIMESTAMP ELSE NULL END)`,
+    [req.user.id, purposeId, flag, flag, flag, req.user.id, purposeId, flag, flag, flag]
   );
   return sendSuccess(res, 200, 'Consent preference updated.');
 }
@@ -145,7 +156,7 @@ export async function submitDataRequest(req, res) {
   const id = `DPDP-${uuidv4().slice(0, 8).toUpperCase()}`;
   const status = requestType === 'Data Access' ? 'Ready for Download' : 'Pending Compliance Review';
   await query(
-    'INSERT INTO data_requests (id, user_id, request_type, details, status) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO data_requests (id, user_id, request_type, details, status) VALUES (:1, :2, :3, :4, :5)',
     [id, req.user.id, requestType, details || '', status]
   );
 
@@ -165,7 +176,7 @@ export async function submitAppeal(req, res) {
   if (!reason || !details) throw new AppError(400, 'Appeal reason and details are required.');
   const id = `APL-${uuidv4().slice(0, 8).toUpperCase()}`;
   await query(
-    'INSERT INTO appeals (id, user_id, reason, details) VALUES (?, ?, ?, ?)',
+    'INSERT INTO appeals (id, user_id, reason, details) VALUES (:1, :2, :3, :4)',
     [id, req.user.id, reason, details]
   );
   await createNotification({

@@ -14,7 +14,8 @@ export function errorHandler(err, _req, res, _next) {
     return sendError(res, 400, 'Uploaded file exceeds the maximum allowed size (5 MB).');
   }
 
-  if (err?.code === 'ER_DUP_ENTRY') {
+  // Oracle ORA-00001: unique constraint violated
+  if (err?.errorNum === 1) {
     return sendError(res, 409, 'A record with these unique details already exists.');
   }
 

@@ -21,7 +21,10 @@ export async function createNotification({
   const id = `NTF-${uuidv4().slice(0, 8).toUpperCase()}`;
 
   if (eventKey) {
-    const existing = await query('SELECT id FROM notifications WHERE event_key = ? LIMIT 1', [eventKey]);
+    const existing = await query(
+      'SELECT id FROM notifications WHERE event_key = :1 FETCH FIRST 1 ROWS ONLY',
+      [eventKey]
+    );
     if (existing.length > 0) {
       return { deduplicated: true, id: existing[0].id };
     }
@@ -29,7 +32,7 @@ export async function createNotification({
 
   await query(
     `INSERT INTO notifications (id, user_id, target_role, category, title, message, action_tab, event_key)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (:1, :2, :3, :4, :5, :6, :7, :8)`,
     [id, userId, targetRole, category, title, message, actionTab, eventKey]
   );
 

@@ -1,4 +1,4 @@
-# Cozykin Stays – Backend API & Database Documentation
+# Cozykin Stays – Backend API & Oracle Database Documentation
 
 ## 1. Installation & Setup
 
@@ -8,15 +8,47 @@ npm install
 cp .env.example .env
 ```
 
-Configure `Backend/.env` with your MySQL credentials (`DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=cozykin_stays`), JWT secrets, `FILE_ENCRYPTION_KEY`, and optional `SUPER_ADMIN_*` bootstrap credentials.
+Configure `Backend/.env` with your Oracle Database credentials (`ORACLE_USER`, `ORACLE_PASSWORD`, `ORACLE_CONNECT_STRING`, e.g., `localhost:1521/XEPDB1` or `localhost:1521/FREEPDB1`), JWT secrets, `FILE_ENCRYPTION_KEY`, and optional `SUPER_ADMIN_*` bootstrap credentials.
 
-## 2. Database Setup (MySQL)
+> **Thin vs Thick Mode:** `node-oracledb` runs in **Thin mode** out of the box (no Oracle Instant Client required). If your Oracle server requires Thick mode, set `ORACLE_CLIENT_LIB_DIR` in `.env`.
+
+---
+
+## 2. Oracle Database Setup (SQL*Plus)
+
+### Option A: Run directly in SQL*Plus (Recommended)
+
+1. Connect to Oracle as `SYSDBA` (or privileged user) and create the schema user:
+   ```sql
+   sqlplus sys/your_sys_password@localhost:1521/XEPDB1 as sysdba
+
+   CREATE USER cozykin_stays IDENTIFIED BY your_oracle_password;
+   GRANT CONNECT, RESOURCE, CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE TRIGGER, CREATE PROCEDURE, UNLIMITED TABLESPACE TO cozykin_stays;
+   EXIT;
+   ```
+2. Connect as `cozykin_stays` in SQL*Plus and execute both schema & PL/SQL scripts:
+   ```sql
+   cd d:\mini_project\Backend
+   sqlplus cozykin_stays/your_oracle_password@localhost:1521/XEPDB1
+
+   @migrations/001_initial_schema_oracle.sql
+   @migrations/002_plsql_triggers_and_procs.sql
+   EXIT;
+   ```
+3. *(Optional)* Bootstrap your initial Super Admin account from `Backend/.env` (`SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_MOBILE`, `SUPER_ADMIN_PASSWORD`):
+   ```bash
+   npm run migrate
+   ```
+
+### Option B: Run via Node.js Migration Runner
 
 ```bash
 npm run migrate
 ```
 
-This executes `migrations/001_initial_schema.sql` to create `cozykin_stays` (34 normalized tables including `users`, `roles`, `user_verifications`, `user_documents`, `user_sessions`, `user_preferences`, `rooms`, `bookings`, `room_memberships`, `check_in_records`, `check_out_records`, `match_requests`, `match_acceptances`, `roommate_matches`, `roommate_chats`, `replacement_requests`, `replacement_candidates`, `replacement_approvals`, `replacement_confirmations`, `payments`, `refunds`, `notifications`, `reviews`, `complaints`, `blocked_users`, `appeals`, `admin_actions`, `audit_logs`, `otp_verifications`, `emergency_requests`, `user_consents`, `data_requests`) and seeds `roles` + initial Super Admin (when `SUPER_ADMIN_*` env vars are set).
+This applies `migrations/001_initial_schema_oracle.sql` (34 normalized tables, `GENERATED ALWAYS AS IDENTITY` primary keys, foreign keys, `CHECK` constraints, indexes, and `MERGE` role seeding) and seeds the Super Admin if configured.
+
+---
 
 ## 3. Running Backend & Tests
 
@@ -31,9 +63,13 @@ npm start
 npm test
 ```
 
+---
+
 ## 4. Frontend Integration
 
 Copy `Frontend/.env.example` to `Frontend/.env` and set `VITE_API_URL=http://localhost:5000`, then run `npm run dev` inside `Frontend/`.
+
+---
 
 ## 5. REST API Endpoints
 
@@ -52,10 +88,3 @@ Copy `Frontend/.env.example` to `Frontend/.env` and set `VITE_API_URL=http://loc
 - **Reviews & Complaints (`/api/reviews`)**: `GET /room/:roomId`, `POST /`, `GET /my`, `POST /:reviewId/report`, `PATCH /admin/:reviewId/moderate`, `POST /complaints`, `GET /complaints/my`
 - **Admin (`/api/admin`)**: `GET /overview`, `GET /users`, `PATCH /users/:userId/status`, `GET /appeals`, `PATCH /appeals/:appealId/review`, `GET /bookings`, `GET /replacements`, `GET /emergency-requests`, `GET /complaints`
 - **Super Admin (`/api/super-admin`)**: `GET /admins`, `POST /admins`, `PATCH /admins/:adminId`, `GET /audit-logs`
-
-## 6. External Credentials Required for Live Providers
-
-- **SMTP Email Delivery**: Configure `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASSWORD` in `Backend/.env`.
-- **SMS OTP Delivery**: Integrate an authorized SMS provider (e.g., MSG91 / Twilio) in `authController.js` (`createAndSendOtp`).
-- **Razorpay Payments**: Configure `PAYMENT_GATEWAY_KEY`, `PAYMENT_GATEWAY_SECRET`, and `PAYMENT_WEBHOOK_SECRET` in `Backend/.env`.
-- **Face Liveness Provider**: Integrate an authorized liveness API in `verificationController.js` (`submitVerification`); currently routes to human Admin review (`ManualAdminReview`).

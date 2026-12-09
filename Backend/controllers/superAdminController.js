@@ -24,7 +24,7 @@ export async function createAdminAccount(req, res) {
   const normEmail = normalizeEmail(email);
   const normMobile = normalizeIndianMobile(mobile);
   const existing = await query(
-    'SELECT id FROM users WHERE normalized_email = ? OR normalized_mobile = ? LIMIT 1',
+    'SELECT id FROM users WHERE normalized_email = :1 OR normalized_mobile = :2 FETCH FIRST 1 ROWS ONLY',
     [normEmail, normMobile]
   );
   if (existing.length > 0) throw new AppError(409, 'Email or mobile already exists.');
@@ -36,7 +36,7 @@ export async function createAdminAccount(req, res) {
     `INSERT INTO users
        (id, role_id, full_name, email, normalized_email, mobile, normalized_mobile, password_hash,
         email_verified, mobile_verified, verification_status, account_status, admin_permissions_json)
-     VALUES (?, 2, ?, ?, ?, ?, ?, ?, TRUE, TRUE, 'Verified', 'Active', ?)`,
+     VALUES (:1, (SELECT id FROM roles WHERE name = 'admin'), :2, :3, :4, :5, :6, :7, 1, 1, 'Verified', 'Active', :8)`,
     [adminId, fullName.trim(), email.trim(), normEmail, mobile.trim(), normMobile, hash, JSON.stringify(permissions)]
   );
 
@@ -58,9 +58,9 @@ export async function updateAdminAccount(req, res) {
 
   await query(
     `UPDATE users
-     SET account_status = COALESCE(?, account_status),
-         admin_permissions_json = COALESCE(?, admin_permissions_json)
-     WHERE id = ? AND role_id = 2`,
+     SET account_status = COALESCE(:1, account_status),
+         admin_permissions_json = COALESCE(:2, admin_permissions_json)
+     WHERE id = :3 AND role_id = (SELECT id FROM roles WHERE name = 'admin')`,
     [accountStatus || null, permissions ? JSON.stringify(permissions) : null, adminId]
   );
 
@@ -77,6 +77,6 @@ export async function updateAdminAccount(req, res) {
 }
 
 export async function getAuditLogs(_req, res) {
-  const rows = await query('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 200');
+  const rows = await query('SELECT * FROM audit_logs ORDER BY created_at DESC FETCH FIRST 200 ROWS ONLY');
   return sendSuccess(res, 200, 'Audit logs retrieved.', rows);
 }
