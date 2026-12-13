@@ -1,8 +1,9 @@
-import bcrypt from 'bcryptjs';
+import { disconnectSessions } from '../services/realtimeService.js';
+import { hashPassword, verifyPassword, validatePassword } from '../utils/password.js';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
-import { query, withTransaction } from '../config/database.js';
+import { query, withTransaction, executeWrite } from '../config/database.js';
 import { env } from '../config/environment.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 import {
@@ -64,23 +65,23 @@ export const otpVerifySchema = z.object({
 });
 
 function calculateAge(dobStr) {
-  const dob = new Date(dobStr);
-  if (Number.isNaN(dob.getTime())) return -1;
+  const [year, month, day] = dobStr.split('-').map(Number);
+  const dob = new Date(year, month - 1, day);
+  if (dob.getFullYear() !== year || dob.getMonth() !== month - 1 || dob.getDate() !== day) return -1;
   const today = new Date();
-  let age = today.getFullYear() - dob.getFullYear();
-  const m = today.getMonth() - dob.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age -= 1;
-  return age;
+  const beforeBirthday = today.getMonth() < month - 1 ||
+    (today.getMonth() === month - 1 && today.getDate() < day);
+  return today.getFullYear() - year - Number(beforeBirthday);
 }
 
-function issueTokens(user, sessionId) {
+function issueTokens(user, sessionId, rememberMe) {
   const accessToken = jwt.sign(
     { sub: user.id, role: user.role, sessionId },
     env.jwt.accessSecret,
     { expiresIn: env.jwt.accessExpiresIn }
   );
   const refreshToken = jwt.sign(
-    { sub: user.id, sessionId, type: 'refresh' },
+    { sub: user.id, sessionId, type: 'refresh', rememberMe, jti: uuidv4() },
     env.jwt.refreshSecret,
     { expiresIn: env.jwt.refreshExpiresIn }
   );
@@ -88,26 +89,26 @@ function issueTokens(user, sessionId) {
 }
 
 function setAuthCookies(res, accessToken, refreshToken, rememberMe) {
-  const maxAgeRefresh = rememberMe ? 7 * 24 * 60 * 60 * 1000 : undefined;
+  const lifetime = token => Math.max(0, jwt.decode(token).exp * 1000 - Date.now());
   res.cookie('cozykin_access_token', accessToken, {
     httpOnly: true,
     sameSite: 'lax',
     secure: env.isProd,
-    maxAge: 15 * 60 * 1000,
+    ...(rememberMe ? { maxAge: lifetime(accessToken) } : {}),
   });
   res.cookie('cozykin_refresh_token', refreshToken, {
     httpOnly: true,
     sameSite: 'lax',
     secure: env.isProd,
-    ...(maxAgeRefresh ? { maxAge: maxAgeRefresh } : {}),
+    ...(rememberMe ? { maxAge: lifetime(refreshToken) } : {}),
   });
 }
 
 export async function register(req, res) {
   const body = req.validatedBody;
   const age = calculateAge(body.dob);
-  if (age < 18 || age > 30) {
-    throw new AppError(400, 'Age eligibility requirement: residents must be between 18 and 30 years old.');
+  if (age < 18 || age > 40) {
+    throw new AppError(400, 'Age eligibility requirement: residents must be between 18 and 40 years old.');
   }
 
   const normEmail = normalizeEmail(body.email);
@@ -125,7 +126,7 @@ export async function register(req, res) {
     throw new AppError(409, 'An account with this mobile number already exists.');
   }
 
-  const passwordHash = await bcrypt.hash(body.password, 12);
+  const passwordHash = await hashPassword(body.password);
   const userId = `USR-${uuidv4().slice(0, 8).toUpperCase()}`;
 
   await withTransaction(async (conn) => {
@@ -177,6 +178,8 @@ export async function register(req, res) {
 }
 
 async function createAndSendOtp({ channel, target, purpose, userId = null }) {
+  if (channel === 'email' ? !z.string().email().max(191).safeParse(target).success :
+      !/^(?:\+91)?[6-9]\d{9}$/.test(target)) throw new AppError(400, 'Invalid contact.');
   const normalizedTarget = channel === 'email' ? normalizeEmail(target) : normalizeIndianMobile(target);
   const otp = generateNumericOtp(6);
   const otpHash = sha256(otp);
@@ -195,18 +198,34 @@ async function createAndSendOtp({ channel, target, purpose, userId = null }) {
 
   let deliveryStatus = { delivered: false, reason: '' };
   if (channel === 'email') {
-    deliveryStatus = await sendEmail({
-      to: target,
-      subject: 'Cozykin Stays – Your 6-Digit Verification OTP',
-      text: `Your Cozykin Stays OTP is ${otp}. It is valid for ${OTP_EXPIRY_MINUTES} minutes. Never share this code.`,
-    });
+    try {
+      deliveryStatus = await sendEmail({
+        to: target,
+        subject: 'Cozykin Stays – Your 6-Digit Verification OTP',
+        text: `Your Cozykin Stays OTP is ${otp}. It is valid for ${OTP_EXPIRY_MINUTES} minutes. Never share this code.`,
+      });
+    } catch {
+      deliveryStatus = { delivered:false, reason:'Email delivery is unavailable.' };
+    }
   } else {
-    deliveryStatus = {
-      delivered: false,
-      reason: 'SMS gateway provider is not configured. Configure an authorized SMS provider for live SMS delivery.',
-    };
+    deliveryStatus = { delivered: false, reason: 'SMS delivery is unavailable.' };
+    if (process.env.SMS_ENDPOINT?.startsWith('https://') && process.env.SMS_TOKEN) {
+      try {
+        const response = await fetch(process.env.SMS_ENDPOINT, {
+          method: 'POST', signal: AbortSignal.timeout(10000),
+          headers: { Authorization: 'Bearer ' + process.env.SMS_TOKEN, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: '+91' + normalizedTarget, otp, purpose }),
+        });
+        deliveryStatus.delivered = response.ok && (await response.json()).delivered === true;
+      } catch { /* Report delivery failure without exposing provider or OTP details. */ }
+    }
   }
 
+  if (!deliveryStatus.delivered) {
+    await query(`UPDATE otp_verifications SET invalidated=1
+      WHERE target_identifier=:1 AND channel=:2 AND purpose=:3 AND otp_hash=:4`,
+      [normalizedTarget,channel,purpose,otpHash]);
+  }
   return { deliveryStatus, expiresInSeconds: OTP_EXPIRY_MINUTES * 60 };
 }
 
@@ -246,11 +265,11 @@ export async function sendMobileOtp(req, res) {
     mobileMasked: maskMobile(target),
     expiresInSeconds: result.expiresInSeconds,
     delivered: result.deliveryStatus.delivered,
-    providerNotice: result.deliveryStatus.reason,
+    providerNotice: result.deliveryStatus.delivered ? undefined : result.deliveryStatus.reason,
   });
 }
 
-async function verifyChannelOtp({ channel, target, otp, purpose }) {
+export async function verifyChannelOtp({ channel, target, otp, purpose }) {
   const normalizedTarget = channel === 'email' ? normalizeEmail(target) : normalizeIndianMobile(target);
   const rows = await query(
     `SELECT * FROM otp_verifications
@@ -281,7 +300,9 @@ async function verifyChannelOtp({ channel, target, otp, purpose }) {
     throw new AppError(400, 'Invalid OTP. Please enter the correct OTP.');
   }
 
-  await query('UPDATE otp_verifications SET verified_at = CURRENT_TIMESTAMP, invalidated = 1 WHERE id = :1', [record.id]);
+  const consumed = await executeWrite(`UPDATE otp_verifications SET verified_at=CURRENT_TIMESTAMP, invalidated=1
+    WHERE id=:1 AND invalidated=0 AND verified_at IS NULL AND expires_at>CURRENT_TIMESTAMP AND attempts_used<:2`, [record.id, MAX_OTP_ATTEMPTS]);
+  if (!consumed) throw new AppError(400, 'This verification code is no longer valid.');
 
   if (purpose === 'registration') {
     if (channel === 'email') {
@@ -311,17 +332,18 @@ export async function completeRegistration(req, res) {
   if (!email) throw new AppError(400, 'Email is required.');
   const normEmail = normalizeEmail(email);
   const users = await query(
-    'SELECT id, full_name, email, email_verified, mobile_verified FROM users WHERE normalized_email = :1 FETCH FIRST 1 ROWS ONLY',
+    'SELECT id, full_name, email, email_verified, mobile_verified, account_status FROM users WHERE normalized_email = :1 FETCH FIRST 1 ROWS ONLY',
     [normEmail]
   );
   if (users.length === 0) throw new AppError(404, 'Registration record not found.');
 
   const u = users[0];
+  if (u.account_status !== 'PendingVerification') throw new AppError(409, 'Registration is not pending.');
   if (!u.email_verified || !u.mobile_verified) {
     throw new AppError(400, 'Both email and mobile OTP verifications must be completed.');
   }
 
-  await query("UPDATE users SET account_status = 'Active' WHERE id = :1", [u.id]);
+  await query("UPDATE users SET account_status = 'Active' WHERE id = :1 AND account_status='PendingVerification'", [u.id]);
   await createNotification({
     userId: u.id,
     targetRole: 'user',
@@ -358,7 +380,7 @@ export async function login(req, res) {
     throw new AppError(429, `Too many failed login attempts. Account locked for ${mins} minute(s).`);
   }
 
-  const passwordValid = await bcrypt.compare(password, user.password_hash);
+  const passwordValid = await verifyPassword(password, user.password_hash);
   if (!passwordValid) {
     const nextAttempts = (user.failed_login_attempts || 0) + 1;
     if (nextAttempts >= MAX_FAILED_LOGINS) {
@@ -383,14 +405,14 @@ export async function login(req, res) {
   }
 
   const sessionId = `SES-${uuidv4().slice(0, 12).toUpperCase()}`;
-  const { accessToken, refreshToken } = issueTokens(user, sessionId);
+  const { accessToken, refreshToken } = issueTokens(user, sessionId, rememberMe);
 
   await withTransaction(async (conn) => {
     await conn.execute('UPDATE users SET failed_login_attempts = 0, lockout_until = NULL WHERE id = :1', [user.id]);
     await conn.execute(
       `INSERT INTO user_sessions (id, user_id, refresh_token_hash, device_name, browser, ip_address, expires_at)
-       VALUES (:1, :2, :3, :4, :5, :6, CURRENT_TIMESTAMP + NUMTODSINTERVAL(7, 'DAY'))`,
-      [sessionId, user.id, sha256(refreshToken), deviceName, browser, req.ip]
+       VALUES (:1, :2, :3, :4, :5, :6, CURRENT_TIMESTAMP + NUMTODSINTERVAL(:7, 'SECOND'))`,
+      [sessionId, user.id, sha256(refreshToken), deviceName, browser, req.ip, jwt.decode(refreshToken).exp - Math.floor(Date.now()/1000)]
     );
   });
 
@@ -435,12 +457,15 @@ export async function refreshSession(req, res) {
   }
 
   const row = sessions[0];
-  const { accessToken, refreshToken } = issueTokens({ id: row.user_id, role: row.role }, row.id);
-  await query('UPDATE user_sessions SET refresh_token_hash = :1, last_active_at = CURRENT_TIMESTAMP WHERE id = :2', [
-    sha256(refreshToken),
-    row.id,
-  ]);
-  setAuthCookies(res, accessToken, refreshToken, true);
+  if (row.account_status !== 'Active') throw new AppError(403, 'Account unavailable.');
+  const rememberMe = decoded.rememberMe === true;
+  const { accessToken, refreshToken } = issueTokens({ id: row.user_id, role: row.role }, row.id, rememberMe);
+  const rotated = await executeWrite(
+    'UPDATE user_sessions SET refresh_token_hash=:1, last_active_at=CURRENT_TIMESTAMP WHERE id=:2 AND is_active=1 AND refresh_token_hash=:3',
+    [sha256(refreshToken), row.id, sha256(token)]
+  );
+  if (!rotated) throw new AppError(401, 'Session expired or revoked.');
+  setAuthCookies(res, accessToken, refreshToken, rememberMe);
 
   return sendSuccess(res, 200, 'Session refreshed.', { accessToken });
 }
@@ -451,6 +476,7 @@ export async function logout(req, res) {
       req.user.sessionId,
     ]);
   }
+  disconnectSessions(req.user.id, { only:req.user.sessionId });
   res.clearCookie('cozykin_access_token');
   res.clearCookie('cozykin_refresh_token');
   return sendSuccess(res, 200, 'Logged out successfully.');
@@ -479,12 +505,16 @@ export async function resetPassword(req, res) {
   if (!email || !otp || !newPassword || newPassword.length < 8) {
     throw new AppError(400, 'Valid email, 6-digit OTP, and password (min 8 chars) are required.');
   }
+  validatePassword(newPassword);
   await verifyChannelOtp({ channel: 'email', target: email, otp, purpose: 'password_reset' });
-  const hash = await bcrypt.hash(newPassword, 12);
+  const hash = await hashPassword(newPassword);
   await query(
     'UPDATE users SET password_hash = :1, failed_login_attempts = 0, lockout_until = NULL WHERE normalized_email = :2',
     [hash, normalizeEmail(email)]
   );
+  await query("UPDATE user_sessions SET is_active=0, revoked_at=CURRENT_TIMESTAMP WHERE user_id=(SELECT id FROM users WHERE normalized_email=:1)", [normalizeEmail(email)]);
+  const [resetUser] = await query('SELECT id FROM users WHERE normalized_email=:1',[normalizeEmail(email)]);
+  if (resetUser) disconnectSessions(resetUser.id);
   return sendSuccess(res, 200, 'Password reset successfully. Please log in.');
 }
 
@@ -494,10 +524,10 @@ export async function changePassword(req, res) {
     throw new AppError(400, 'Current password and new password (min 8 chars) are required.');
   }
   const rows = await query('SELECT password_hash FROM users WHERE id = :1 FETCH FIRST 1 ROWS ONLY', [req.user.id]);
-  const valid = await bcrypt.compare(currentPassword, rows[0].password_hash);
+  const valid = await verifyPassword(currentPassword, rows[0].password_hash);
   if (!valid) throw new AppError(401, 'Current password is incorrect.');
 
-  const hash = await bcrypt.hash(newPassword, 12);
+  const hash = await hashPassword(newPassword);
   await query('UPDATE users SET password_hash = :1 WHERE id = :2', [hash, req.user.id]);
   return sendSuccess(res, 200, 'Password updated successfully.');
 }
@@ -520,5 +550,14 @@ export async function revokeSession(req, res) {
     sessionId,
     req.user.id,
   ]);
+  disconnectSessions(req.user.id, { only:sessionId });
   return sendSuccess(res, 200, 'Device session revoked.');
+}
+
+export async function revokeOtherSessions(req, res) {
+  if (!req.user.sessionId) throw new AppError(401, 'Session required.');
+  await query('UPDATE user_sessions SET is_active=0, revoked_at=CURRENT_TIMESTAMP WHERE user_id=:1 AND id<>:2',
+    [req.user.id,req.user.sessionId]);
+  disconnectSessions(req.user.id, { except:req.user.sessionId });
+  return sendSuccess(res, 200, 'Other sessions closed.');
 }

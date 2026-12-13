@@ -223,7 +223,7 @@ function LoginPage() {
           Don&apos;t have an account? <Link to="/register">Create New Account</Link>
         </p>
 
-        <div className="demo-auth-box">
+        {import.meta.env.VITE_DEMO_MODE === 'true' && <div className="demo-auth-box">
           <button
             type="button"
             className="demo-auth-toggle"
@@ -253,7 +253,7 @@ function LoginPage() {
               </ul>
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </section>
   );

@@ -14,6 +14,10 @@ import {
   listAllComplaints,
 } from '../controllers/adminController.js';
 
+import { listCheckoutsRecords, listReviewsRecords, updateComplaintsResolveRecords, updateEmergencyRequestsReviewRecords } from '../controllers/adminController.js';
+
+import { securityOverview, revokeDevice } from '../controllers/adminController.js';
+
 const router = Router();
 
 router.use(authenticate, requireRoles('admin', 'superadmin'));
@@ -26,5 +30,13 @@ router.get('/bookings', requirePermission('bookings'), asyncHandler(listAllBooki
 router.get('/replacements', requirePermission('replacements'), asyncHandler(listAllReplacements));
 router.get('/emergency-requests', requirePermission('checkout'), asyncHandler(listEmergencyRequests));
 router.get('/complaints', requirePermission('complaints'), asyncHandler(listAllComplaints));
+
+router.get('/checkouts', requirePermission('checkout'), asyncHandler(listCheckoutsRecords));
+router.get('/reviews', requirePermission('reviews'), asyncHandler(listReviewsRecords));
+router.patch('/complaints/:id/resolve', requirePermission('complaints'), asyncHandler(updateComplaintsResolveRecords));
+router.patch('/emergency-requests/:id/review', requirePermission('checkout'), asyncHandler(updateEmergencyRequestsReviewRecords));
+
+router.get('/security', requirePermission('security'), asyncHandler(securityOverview));
+router.delete('/security/sessions/:id', requirePermission('security'), asyncHandler(revokeDevice));
 
 export default router;

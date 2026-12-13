@@ -136,7 +136,7 @@ function IdentityVerificationPage() {
     setSubmitError('');
 
     if (!ageCheck.eligible) {
-      setSubmitError('Sorry, you are not eligible. Age must be between 18 and 30 years.');
+      setSubmitError('Sorry, you are not eligible. Age must be between 18 and 40 years.');
       return;
     }
 
@@ -237,7 +237,7 @@ function IdentityVerificationPage() {
             <span>
               {ageCheck.eligible
                 ? 'You are eligible for verification.'
-                : 'Sorry, you are not eligible. Age must be between 18 and 30 years.'}
+                : 'Sorry, you are not eligible. Age must be between 18 and 40 years.'}
             </span>
           </div>
         </div>

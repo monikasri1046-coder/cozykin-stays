@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import oracledb from 'oracledb';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../utils/password.js';
 import { v4 as uuidv4 } from 'uuid';
 import { env } from '../config/environment.js';
 import { normalizeEmail, normalizeIndianMobile } from '../utils/encryption.js';
@@ -42,8 +42,26 @@ async function runMigrations() {
   });
 
   try {
+    if (process.argv.includes('--payments-only')) {
+      await executeSqlStatements(connection, path.join(__dirname, '005_payment_events.sql'));
+      console.log('Payment event and refund dispatch tables ready.');
+      return;
+    }
+    if (process.argv.includes('--notifications-only')) {
+      await executeSqlStatements(connection, path.join(__dirname, '004_notification_state.sql'));
+      console.log('Recipient notification state ready.');
+      return;
+    }
+    if (process.argv.includes('--workflows-only')) {
+      await executeSqlStatements(connection, path.join(__dirname, '003_workflows.sql'));
+      console.log('Contact and leave tables ready.');
+      return;
+    }
     console.log('Running Cozykin Stays Oracle schema migration...');
     await executeSqlStatements(connection, path.join(__dirname, '001_initial_schema_oracle.sql'));
+    await executeSqlStatements(connection, path.join(__dirname, '003_workflows.sql'));
+    await executeSqlStatements(connection, path.join(__dirname, '004_notification_state.sql'));
+    await executeSqlStatements(connection, path.join(__dirname, '005_payment_events.sql'));
     console.log('Oracle schema applied successfully.');
 
     // One-time environment-controlled Super Admin bootstrap
@@ -54,7 +72,7 @@ async function runMigrations() {
       if (existing.rows.length === 0) {
         const roleRes = await connection.execute("SELECT id FROM roles WHERE name = 'superadmin'");
         const superRoleId = roleRes.rows[0][0];
-        const hash = await bcrypt.hash(env.superAdminBootstrap.password, 12);
+        const hash = await hashPassword(env.superAdminBootstrap.password);
         const normEmail = normalizeEmail(env.superAdminBootstrap.email);
         const normMobile = normalizeIndianMobile(env.superAdminBootstrap.mobile);
 

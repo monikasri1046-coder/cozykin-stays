@@ -1,3 +1,4 @@
+import { isApiEnabled } from '../services/apiClient';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -366,7 +367,7 @@ function OTPVerificationPage() {
       await completeRegistration();
       setFinalSuccess('Your email and mobile number have been verified successfully!');
       setTimeout(() => {
-        navigate('/identity-verification', { replace: true });
+        navigate(isApiEnabled() ? '/login' : '/identity-verification', { replace: true });
       }, 600);
     } catch (err) {
       setFinalError(err.message || 'Unable to complete verification.');

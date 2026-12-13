@@ -14,6 +14,8 @@ import {
   submitAppeal,
 } from '../controllers/userController.js';
 
+import { listMeDataRequestsRecords, listMeAppealsRecords } from '../controllers/userController.js';
+
 const router = Router();
 
 router.use(authenticate);
@@ -26,5 +28,8 @@ router.get('/me/consents', asyncHandler(getConsents));
 router.put('/me/consents', asyncHandler(updateConsent));
 router.post('/me/data-requests', asyncHandler(submitDataRequest));
 router.post('/me/appeals', asyncHandler(submitAppeal));
+
+router.get('/me/data-requests', asyncHandler(listMeDataRequestsRecords));
+router.get('/me/appeals', asyncHandler(listMeAppealsRecords));
 
 export default router;

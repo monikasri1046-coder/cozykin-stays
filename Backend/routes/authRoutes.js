@@ -22,6 +22,7 @@ import {
   changePassword,
   listSessions,
   revokeSession,
+  revokeOtherSessions,
 } from '../controllers/authController.js';
 
 const router = Router();
@@ -40,5 +41,7 @@ router.post('/reset-password', asyncHandler(resetPassword));
 router.post('/change-password', authenticate, asyncHandler(changePassword));
 router.get('/sessions', authenticate, asyncHandler(listSessions));
 router.delete('/sessions/:sessionId', authenticate, asyncHandler(revokeSession));
+
+router.delete('/sessions', authenticate, asyncHandler(revokeOtherSessions));
 
 export default router;

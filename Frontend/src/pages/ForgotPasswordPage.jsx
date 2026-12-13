@@ -1,3 +1,5 @@
+import { Action, Field } from '../live/shared';
+import { isApiEnabled } from '../services/apiClient';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, ArrowLeft, Send, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -80,6 +82,11 @@ function ForgotPasswordPage() {
           </div>
         )}
 
+        {statusMessage && isApiEnabled() && <Action path="/auth/reset-password" label="Set password" done={() => window.location.assign('/login')}>
+          <Field type="email" name="email" value={identifier.includes('@') ? identifier : ''} />
+          <Field name="otp" label="Email code" pattern="[0-9]{6}" />
+          <Field name="newPassword" type="password" minLength="8" />
+        </Action>}
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label htmlFor="forgot-identifier">Registered Email Address / Mobile Number</label>

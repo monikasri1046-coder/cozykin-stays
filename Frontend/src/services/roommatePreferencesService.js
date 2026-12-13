@@ -1,3 +1,4 @@
+import { isEligibleAge } from './ageEligibility';
 // Rule-Based Weighted Roommate Compatibility Calculation Service
 // Uses pure JavaScript conditions and mathematical weighted calculations (no AI/ML).
 // Syncs with /api/preferences when VITE_API_URL is configured.
@@ -359,8 +360,8 @@ export function validateCandidateEligibility(userPrefs, candidate, currentUserId
   if (currentUserId && candidate.id === currentUserId) {
     return { eligible: false, reason: 'Cannot match with yourself.' };
   }
-  if (typeof candidate.age !== 'number' || candidate.age < 18 || candidate.age > 30) {
-    return { eligible: false, reason: 'Candidate age must be between 18 and 30 years.' };
+  if (!isEligibleAge(candidate.age)) {
+    return { eligible: false, reason: 'Candidate age must be between 18 and 40 years.' };
   }
   if (candidate.verifiedStatus !== 'Profile Verified') {
     return { eligible: false, reason: 'Candidate verification is not completed.' };

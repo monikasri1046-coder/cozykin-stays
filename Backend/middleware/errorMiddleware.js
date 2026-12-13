@@ -14,6 +14,9 @@ export function errorHandler(err, _req, res, _next) {
     return sendError(res, 400, 'Uploaded file exceeds the maximum allowed size (5 MB).');
   }
 
+  if ([1400, 1438, 1722, 1841, 1843, 1847, 1861, 2290, 12899].includes(err.errorNum)) {
+    return sendError(res, 400, 'A field is missing, too long or outside its allowed range.');
+  }
   // Oracle ORA-00001: unique constraint violated
   if (err?.errorNum === 1) {
     return sendError(res, 409, 'A record with these unique details already exists.');

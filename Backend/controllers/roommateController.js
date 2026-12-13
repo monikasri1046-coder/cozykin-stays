@@ -1,5 +1,6 @@
+import { endConversation } from '../services/realtimeService.js';
 import { v4 as uuidv4 } from 'uuid';
-import { query, withTransaction } from '../config/database.js';
+import { query, withTransaction, executeWrite } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 import { calculateCompatibilityReport } from '../utils/compatibility.js';
 import { createNotification } from '../services/notificationService.js';
@@ -8,7 +9,7 @@ export async function findRoommates(req, res) {
   const [myPrefsRows, candidates] = await Promise.all([
     query('SELECT * FROM user_preferences WHERE user_id = :1 FETCH FIRST 1 ROWS ONLY', [req.user.id]),
     query(
-      `SELECT u.id, u.full_name, u.dob, u.user_category, u.occupation_details, u.gender,
+      `SELECT u.id AS profile_id, u.full_name, u.dob, u.user_category, u.occupation_details, u.gender,
               u.city, u.locality, u.preferred_location AS user_pref_loc, u.profile_photo_path, u.verification_status,
               p.*
        FROM users u
@@ -19,8 +20,12 @@ export async function findRoommates(req, res) {
          AND u.account_status = 'Active'
          AND r.name = 'user'
          AND u.id NOT IN (SELECT blocked_id FROM blocked_users WHERE blocker_id = :2)
-         AND u.id NOT IN (SELECT blocker_id FROM blocked_users WHERE blocked_id = :3)`,
-      [req.user.id, req.user.id, req.user.id]
+         AND u.id NOT IN (SELECT blocker_id FROM blocked_users WHERE blocked_id = :3)
+         AND NOT EXISTS (SELECT 1 FROM roommate_matches m WHERE m.status='Active'
+           AND ((m.user_one_id=u.id AND m.user_two_id=:4) OR (m.user_two_id=u.id AND m.user_one_id=:5)))
+         AND NOT EXISTS (SELECT 1 FROM match_requests mr WHERE mr.status IN ('Pending','ReceiverAccepted','MutualConfirmed')
+           AND ((mr.sender_id=u.id AND mr.receiver_id=:6) OR (mr.receiver_id=u.id AND mr.sender_id=:7)))`,
+      Array(7).fill(req.user.id)
     ),
   ]);
 
@@ -29,7 +34,7 @@ export async function findRoommates(req, res) {
     .map((c) => {
       const compatibility = calculateCompatibilityReport(myPrefs, c);
       return {
-        id: c.id,
+        id: c.profile_id,
         fullName: c.full_name,
         userCategory: c.user_category,
         occupationDetails: c.occupation_details,
@@ -56,6 +61,14 @@ export async function findRoommates(req, res) {
   return sendSuccess(res, 200, 'Compatible roommates retrieved.', results);
 }
 
+async function lockParticipants(conn, first, second) {
+  // Serialize opposite-direction requests and blocks in the same order.
+  for (const id of [first, second].sort()) {
+    const [users] = await conn.execute('SELECT id FROM users WHERE id=:1 FOR UPDATE',[id]);
+    if (!users.length) throw new AppError(404, 'Profile unavailable.');
+  }
+}
+
 export async function sendMatchRequest(req, res) {
   const { receiverId } = req.body;
   if (!receiverId || receiverId === req.user.id) {
@@ -66,7 +79,8 @@ export async function sendMatchRequest(req, res) {
     query('SELECT * FROM user_preferences WHERE user_id = :1 FETCH FIRST 1 ROWS ONLY', [req.user.id]),
     query(
       `SELECT u.id, u.full_name, u.verification_status, u.account_status, p.*
-       FROM users u LEFT JOIN user_preferences p ON p.user_id = u.id
+       FROM users u JOIN roles r ON r.id=u.role_id AND r.name='user'
+       LEFT JOIN user_preferences p ON p.user_id = u.id
        WHERE u.id = :1 FETCH FIRST 1 ROWS ONLY`,
       [receiverId]
     ),
@@ -81,22 +95,24 @@ export async function sendMatchRequest(req, res) {
     throw new AppError(400, 'Profiles do not meet the minimum compatibility eligibility criteria.');
   }
 
-  const existing = await query(
-    `SELECT id FROM match_requests
-     WHERE ((sender_id = :1 AND receiver_id = :2) OR (sender_id = :3 AND receiver_id = :4))
-       AND status NOT IN ('Rejected', 'Cancelled')
-     FETCH FIRST 1 ROWS ONLY`,
-    [req.user.id, receiverId, receiverId, req.user.id]
-  );
-  if (existing.length > 0) {
-    throw new AppError(409, 'A roommate match request already exists between these users.');
-  }
-
-  const reqId = `MRQ-${uuidv4().slice(0, 8).toUpperCase()}`;
-  await query(
-    'INSERT INTO match_requests (id, sender_id, receiver_id, compatibility_score, status) VALUES (:1, :2, :3, :4, :5)',
-    [reqId, req.user.id, receiverId, report.compatibilityPercentage, 'Pending']
-  );
+  const reqId = 'MRQ-' + uuidv4().slice(0, 8).toUpperCase();
+  await withTransaction(async conn => {
+    await lockParticipants(conn, req.user.id, receiverId);
+    const pair = [req.user.id, receiverId, receiverId, req.user.id];
+    const [blocks] = await conn.execute('SELECT id FROM blocked_users WHERE (blocker_id=:1 AND blocked_id=:2) OR (blocker_id=:3 AND blocked_id=:4)', pair);
+    if (blocks.length) throw new AppError(403, 'Profile unavailable.');
+    const [matches] = await conn.execute(`SELECT id FROM roommate_matches WHERE status='Active'
+      AND ((user_one_id=:1 AND user_two_id=:2) OR (user_one_id=:3 AND user_two_id=:4))`,pair);
+    if (matches.length) throw new AppError(409,'Already matched. Open Messages to chat.');
+    const [existing] = await conn.execute(`SELECT id FROM match_requests
+      WHERE ((sender_id=:1 AND receiver_id=:2) OR (sender_id=:3 AND receiver_id=:4))
+      AND status NOT IN ('Rejected','Cancelled')`, pair);
+    if (existing.length) throw new AppError(409, 'A roommate match request already exists between these users.');
+    await conn.execute(
+      'INSERT INTO match_requests (id, sender_id, receiver_id, compatibility_score, status) VALUES (:1, :2, :3, :4, :5)',
+      [reqId, req.user.id, receiverId, report.compatibilityPercentage, 'Pending']
+    );
+  });
 
   await createNotification({
     userId: receiverId,
@@ -137,9 +153,11 @@ export async function respondToMatchRequest(req, res) {
   if (rows.length === 0) throw new AppError(404, 'Match request not found.');
   const mr = rows[0];
 
+  if (!['Pending','ReceiverAccepted'].includes(mr.status)) throw new AppError(409, 'Request already closed.');
   if (decision === 'Cancel') {
     if (mr.sender_id !== req.user.id) throw new AppError(403, 'Only the sender can cancel a pending request.');
-    await query("UPDATE match_requests SET status = 'Cancelled' WHERE id = :1", [requestId]);
+    const changed = await executeWrite("UPDATE match_requests SET status = 'Cancelled' WHERE id = :1 AND status = :2", [requestId,mr.status]);
+    if (!changed) throw new AppError(409, 'Request changed. Refresh and try again.');
     return sendSuccess(res, 200, 'Match request cancelled.');
   }
 
@@ -147,7 +165,8 @@ export async function respondToMatchRequest(req, res) {
     if (mr.receiver_id !== req.user.id && mr.sender_id !== req.user.id) {
       throw new AppError(403, 'Unauthorized.');
     }
-    await query("UPDATE match_requests SET status = 'Rejected' WHERE id = :1", [requestId]);
+    const changed = await executeWrite("UPDATE match_requests SET status = 'Rejected' WHERE id = :1 AND status = :2", [requestId,mr.status]);
+    if (!changed) throw new AppError(409, 'Request changed. Refresh and try again.');
     await createNotification({
       userId: mr.sender_id === req.user.id ? mr.receiver_id : mr.sender_id,
       targetRole: 'user',
@@ -160,10 +179,16 @@ export async function respondToMatchRequest(req, res) {
   }
 
   if (decision === 'Accept') {
+    if (!((mr.status === 'Pending' && mr.receiver_id === req.user.id) ||
+          (mr.status === 'ReceiverAccepted' && mr.sender_id === req.user.id))) {
+      throw new AppError(409, 'The other participant must accept next.');
+    }
     let nextStatus = mr.status;
     let matchId = null;
 
     await withTransaction(async (conn) => {
+      const [locked] = await conn.execute('SELECT status FROM match_requests WHERE id=:1 FOR UPDATE', [requestId]);
+      if (locked[0]?.status !== mr.status) throw new AppError(409, 'Request changed. Refresh and try again.');
       await conn.execute(
         `MERGE INTO match_acceptances ma
          USING (SELECT :1 AS match_request_id, :2 AS user_id FROM DUAL) src
@@ -217,6 +242,7 @@ export async function blockUser(req, res) {
   if (!targetUserId || targetUserId === req.user.id) throw new AppError(400, 'Valid targetUserId required.');
 
   await withTransaction(async (conn) => {
+    await lockParticipants(conn, req.user.id, targetUserId);
     await conn.execute(
       `MERGE INTO blocked_users bu
        USING (SELECT :1 AS blocker_id, :2 AS blocked_id FROM DUAL) src
@@ -226,11 +252,17 @@ export async function blockUser(req, res) {
       [req.user.id, targetUserId, req.user.id, targetUserId, reason || null]
     );
     await conn.execute(
+      `UPDATE match_requests SET status='Cancelled' WHERE status IN ('Pending','ReceiverAccepted')
+       AND ((sender_id=:1 AND receiver_id=:2) OR (sender_id=:3 AND receiver_id=:4))`,
+      [req.user.id,targetUserId,targetUserId,req.user.id]
+    );
+    await conn.execute(
       `UPDATE roommate_matches SET status = 'Blocked'
        WHERE (user_one_id = :1 AND user_two_id = :2) OR (user_one_id = :3 AND user_two_id = :4)`,
       [req.user.id, targetUserId, targetUserId, req.user.id]
     );
   });
 
+  endConversation(req.user.id,targetUserId);
   return sendSuccess(res, 200, 'User blocked and active chat access revoked.');
 }

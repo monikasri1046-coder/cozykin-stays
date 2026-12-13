@@ -1,3 +1,5 @@
+import { disconnectSessions } from '../services/realtimeService.js';
+import { executeWrite } from '../config/database.js';
 import { query } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 import { recordAdminAction, recordAuditLog } from '../services/auditService.js';
@@ -18,7 +20,7 @@ export async function getOverviewStats(_req, res) {
     query("SELECT COUNT(*) AS total FROM users u JOIN roles r ON u.role_id = r.id WHERE r.name = 'user'"),
     query("SELECT COUNT(*) AS total FROM users u JOIN roles r ON u.role_id = r.id WHERE r.name = 'user' AND u.verification_status = 'Verified'"),
     query("SELECT COUNT(*) AS total FROM user_verifications WHERE status = 'Under Review'"),
-    query("SELECT COUNT(*) AS total, SUM(CASE WHEN available_beds > 0 THEN 1 ELSE 0 END) AS available FROM rooms WHERE availability_status != 'Inactive'"),
+    query("SELECT COUNT(*) AS total, SUM(CASE WHEN availability_status = 'Available' AND available_beds > 0 THEN 1 ELSE 0 END) AS available FROM rooms WHERE availability_status != 'Inactive'"),
     query('SELECT COUNT(*) AS total FROM bookings'),
     query("SELECT COUNT(*) AS total FROM replacement_requests WHERE status IN ('Pending', 'Under Review')"),
     query("SELECT COUNT(*) AS total FROM emergency_requests WHERE status = 'Pending Emergency Admin Review'"),
@@ -46,9 +48,8 @@ export async function listUsers(req, res) {
   const params = [];
 
   if (search) {
-    params.push(`%${search}%`);
-    const p = `:${params.length}`;
-    conditions.push(`(LOWER(u.full_name) LIKE LOWER(${p}) OR LOWER(u.email) LIKE LOWER(${p}) OR u.mobile LIKE ${p} OR u.id LIKE ${p})`);
+    params.push(...Array(4).fill(`%${search}%`));
+    conditions.push('(LOWER(u.full_name) LIKE LOWER(:1) OR LOWER(u.email) LIKE LOWER(:2) OR u.mobile LIKE :3 OR u.id LIKE :4)');
   }
   if (category) {
     params.push(category);
@@ -70,10 +71,12 @@ export async function updateUserAccountStatus(req, res) {
   const allowed = ['Active', 'Suspended', 'Blocked'];
   if (!allowed.includes(status)) throw new AppError(400, 'Invalid account status.');
 
-  await query(
+  const changed = await executeWrite(
     "UPDATE users SET account_status = :1, block_reason = :2 WHERE id = :3 AND role_id = (SELECT id FROM roles WHERE name = 'user')",
     [status, reason || null, userId]
   );
+  if (!changed) throw new AppError(404, 'Resident not found.');
+  if (status !== 'Active') disconnectSessions(userId);
   await recordAdminAction({
     adminId: req.user.id,
     actionType: `User ${status}`,
@@ -160,4 +163,53 @@ export async function listEmergencyRequests(_req, res) {
 export async function listAllComplaints(_req, res) {
   const rows = await query('SELECT * FROM complaints ORDER BY created_at DESC');
   return sendSuccess(res, 200, 'Complaints retrieved.', rows);
+}
+
+
+export async function listCheckoutsRecords(req, res) {
+  const rows = await query(`SELECT c.*, u.full_name, r.room_name FROM check_out_records c JOIN users u ON u.id=c.user_id JOIN rooms r ON r.id=c.room_id ORDER BY c.created_at DESC`);
+  return sendSuccess(res, 200, 'Records retrieved.', rows);
+}
+
+export async function listReviewsRecords(req, res) {
+  const rows = await query(`SELECT v.*, r.room_name FROM reviews v JOIN rooms r ON v.room_id=r.id ORDER BY v.created_at DESC`);
+  return sendSuccess(res, 200, 'Records retrieved.', rows);
+}
+
+export async function updateComplaintsResolveRecords(req, res) {
+  const { status, notes } = req.body;
+  if (!["Investigating","Resolved","Dismissed"].includes(status)) throw new AppError(400, 'Invalid decision.');
+  const changed = await executeWrite(`UPDATE complaints SET status=:1, resolution_notes=:2, resolved_by=:3 WHERE id=:4`, [status, notes || null, req.user.id, req.params.id]);
+  if (!changed) throw new AppError(404, 'No matching request to update.');
+  return sendSuccess(res, 200, 'Decision recorded.');
+}
+
+export async function updateEmergencyRequestsReviewRecords(req, res) {
+  const { status, notes } = req.body;
+  if (!["Approved","Rejected"].includes(status)) throw new AppError(400, 'Invalid decision.');
+  const changed = await executeWrite(`UPDATE emergency_requests SET status=:1, admin_notes=:2, reviewed_by=:3, reviewed_at=CURRENT_TIMESTAMP WHERE id=:4 AND status='Pending Emergency Admin Review'`, [status, notes || null, req.user.id, req.params.id]);
+  if (!changed) throw new AppError(404, 'No matching request to update.');
+  return sendSuccess(res, 200, 'Decision recorded.');
+}
+
+export async function securityOverview(_req, res) {
+  const [accounts, sessions] = await Promise.all([
+    query(`SELECT u.id, u.full_name, u.account_status, u.failed_login_attempts, u.lockout_until
+      FROM users u JOIN roles r ON r.id=u.role_id WHERE r.name='user'
+      AND (u.failed_login_attempts>0 OR u.account_status IN ('Blocked','Suspended'))
+      ORDER BY u.failed_login_attempts DESC`),
+    query(`SELECT s.id, u.full_name, s.device_name, s.last_active_at FROM user_sessions s
+      JOIN users u ON u.id=s.user_id JOIN roles r ON r.id=u.role_id
+      WHERE r.name='user' AND s.is_active=1 AND s.expires_at>CURRENT_TIMESTAMP ORDER BY s.last_active_at DESC`),
+  ]);
+  return sendSuccess(res, 200, 'Security overview retrieved.', { accounts, sessions });
+}
+
+export async function revokeDevice(req, res) {
+  const changed = await executeWrite(`UPDATE user_sessions SET is_active=0, revoked_at=CURRENT_TIMESTAMP
+    WHERE id=:1 AND is_active=1 AND user_id IN (SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.name='user')`, [req.params.id]);
+  if (!changed) throw new AppError(404, 'Active resident session not found.');
+  disconnectSessions(null, {only:req.params.id});
+  await recordAdminAction({ adminId:req.user.id, actionType:'Revoke session', targetType:'user_sessions', targetId:req.params.id });
+  return sendSuccess(res, 200, 'Session revoked.');
 }

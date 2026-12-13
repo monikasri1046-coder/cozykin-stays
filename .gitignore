@@ -19,8 +19,7 @@ $RECYCLE.BIN/
 
 # Environment & secrets
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
 *.pem
 *.key
@@ -31,6 +30,12 @@ logs/
 tmp/
 temp/
 *.tmp
+
+# Shared dependency and output directories
+node_modules/
+dist/
+build/
+.vite/
 
 # Test coverage
 coverage/

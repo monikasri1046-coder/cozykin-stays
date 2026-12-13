@@ -27,6 +27,9 @@ export async function submitReview(req, res) {
     throw new AppError(403, 'Reviews are only permitted after completed check-out.');
   }
 
+  if (![cleanlinessRating, communicationRating, responsibilityRating, overallRating].every(n => Number.isInteger(n) && n >= 1 && n <= 5)) {
+    throw new AppError(400, 'All four ratings must be integers from 1 to 5.');
+  }
   const existing = await query('SELECT id FROM reviews WHERE booking_id = :1 FETCH FIRST 1 ROWS ONLY', [bookingId]);
   if (existing.length > 0) {
     throw new AppError(409, 'You have already submitted a review for this completed stay.');

@@ -5,6 +5,7 @@ oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
 oracledb.fetchAsString = [oracledb.CLOB];
 
 let pool = null;
+let connecting;
 let customExecutor = null;
 
 if (env.oracle.clientLibDir) {
@@ -28,17 +29,19 @@ function normalizeRows(rows) {
 }
 
 export async function getPool() {
-  if (!pool) {
-    pool = await oracledb.createPool({
-      user: env.oracle.user,
-      password: env.oracle.password,
-      connectString: env.oracle.connectString,
-      poolMin: env.oracle.poolMin,
-      poolMax: env.oracle.poolMax,
-      poolIncrement: env.oracle.poolIncrement,
-    });
-  }
-  return pool;
+  if (pool) return pool;
+  connecting ??= oracledb.createPool({
+    user: env.oracle.user,
+    password: env.oracle.password,
+    connectString: env.oracle.connectString,
+    poolMin: env.oracle.poolMin,
+    poolMax: env.oracle.poolMax,
+    poolIncrement: env.oracle.poolIncrement,
+  }).then(created => {
+    pool = created;
+    return created;
+  }).finally(() => { connecting = null; });
+  return connecting;
 }
 
 /**
@@ -46,6 +49,16 @@ export async function getPool() {
  */
 export function setCustomPool(mockExecutor) {
   customExecutor = mockExecutor;
+}
+
+export async function executeWrite(sql, binds = []) {
+  if (customExecutor) return (await customExecutor.execute(sql, binds)).rowsAffected;
+  const connection = await (await getPool()).getConnection();
+  try {
+    return (await connection.execute(sql, binds, { autoCommit: true })).rowsAffected;
+  } finally {
+    await connection.close();
+  }
 }
 
 export async function query(sql, binds = []) {
@@ -73,7 +86,7 @@ export async function withTransaction(callback) {
     const wrapped = {
       execute: async (sql, binds = []) => {
         const res = await conn.execute(sql, binds);
-        return [normalizeRows(res.rows || res)];
+        return [normalizeRows(res.rows || res), res.rowsAffected];
       },
     };
     try {
@@ -97,7 +110,7 @@ export async function withTransaction(callback) {
         autoCommit: false,
         outFormat: oracledb.OUT_FORMAT_OBJECT,
       });
-      return [normalizeRows(result.rows || [])];
+      return [normalizeRows(result.rows || []), result.rowsAffected];
     },
   };
 

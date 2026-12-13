@@ -92,6 +92,8 @@ export async function adminApproveReplacement(req, res) {
 
   const nextStatus = decision === 'Approved' ? 'Matching' : 'Rejected';
   await withTransaction(async (conn) => {
+    const [pending] = await conn.execute('SELECT status FROM replacement_requests WHERE id=:1 FOR UPDATE', [replacementId]);
+    if (pending[0]?.status !== 'Pending') throw new AppError(409, 'Already reviewed.');
     await conn.execute('UPDATE replacement_requests SET status = :1 WHERE id = :2', [nextStatus, replacementId]);
     await conn.execute(
       `INSERT INTO replacement_approvals (replacement_request_id, approver_id, approver_role, decision, notes)
@@ -137,6 +139,7 @@ export async function findReplacementCandidates(req, res) {
   if (rrRows.length === 0) throw new AppError(404, 'Replacement request not found.');
   const rr = rrRows[0];
 
+  await requireParticipant(req.user, rr);
   const remainingMembers = await query(
     "SELECT user_id FROM room_memberships WHERE room_id = :1 AND user_id != :2 AND status = 'Active' FETCH FIRST 1 ROWS ONLY",
     [rr.room_id, rr.leaving_user_id]
@@ -148,7 +151,7 @@ export async function findReplacementCandidates(req, res) {
   const anchorPrefs = anchorPrefsRows[0] || { min_budget: 0, max_budget: rr.monthly_rent * 1.5 };
 
   const eligibleUsers = await query(
-    `SELECT u.id, u.full_name, u.user_category, u.preferred_location AS user_pref_loc, u.profile_photo_path, p.*
+    `SELECT u.id AS profile_id, u.full_name, u.user_category, u.preferred_location AS user_pref_loc, u.profile_photo_path, p.*
      FROM users u
      JOIN roles r ON u.role_id = r.id
      LEFT JOIN user_preferences p ON p.user_id = u.id
@@ -164,7 +167,7 @@ export async function findReplacementCandidates(req, res) {
     .map((u) => {
       const comp = calculateCompatibilityReport(anchorPrefs, u);
       return {
-        userId: u.id,
+        userId: u.profile_id,
         fullName: u.full_name,
         userCategory: u.user_category,
         preferredLocation: u.preferred_location || u.user_pref_loc,
@@ -177,13 +180,27 @@ export async function findReplacementCandidates(req, res) {
   return sendSuccess(res, 200, 'Replacement candidates retrieved.', ranked);
 }
 
+async function requireParticipant(user, rr) {
+  if (rr.leaving_user_id === user.id || user.role === 'superadmin' ||
+      (user.role === 'admin' && (!user.adminPermissions.length || user.adminPermissions.some(p => ['*', 'replacements'].includes(p))))) return;
+  const rows = await query("SELECT id FROM room_memberships WHERE room_id=:1 AND user_id=:2 AND status='Active'", [rr.room_id, user.id]);
+  if (!rows.length) throw new AppError(403, 'Only participants may manage a replacement.');
+}
+
 export async function inviteReplacementCandidate(req, res) {
   const { replacementId } = req.params;
   const { candidateUserId, compatibilityScore } = req.body;
   if (!candidateUserId) throw new AppError(400, 'candidateUserId is required.');
 
+  const [workflow] = await query('SELECT * FROM replacement_requests WHERE id=:1', [replacementId]);
+  if (!workflow) throw new AppError(404, 'Replacement not found.');
+  await requireParticipant(req.user, workflow);
   const candId = `RPC-${uuidv4().slice(0, 8).toUpperCase()}`;
   await withTransaction(async (conn) => {
+    await conn.execute(
+      "SELECT id FROM replacement_requests WHERE id=:1 FOR UPDATE", [replacementId]);
+    const [current] = await conn.execute('SELECT status FROM replacement_requests WHERE id=:1', [replacementId]);
+    if (current[0]?.status !== 'Matching') throw new AppError(409, 'Replacement is not accepting invitations.');
     await conn.execute(
       `MERGE INTO replacement_candidates rc
        USING (SELECT :1 AS replacement_request_id, :2 AS candidate_user_id FROM DUAL) src
@@ -227,6 +244,11 @@ export async function candidateRespondReplacement(req, res) {
 
   await withTransaction(async (conn) => {
     await conn.execute(
+      "SELECT id FROM replacement_requests WHERE id=:1 FOR UPDATE", [replacementId]);
+    const [invites] = await conn.execute(`SELECT c.id FROM replacement_candidates c JOIN replacement_requests r ON r.id=c.replacement_request_id
+      WHERE r.id=:1 AND c.candidate_user_id=:2 AND c.invitation_status='Invited' AND r.status='Awaiting Acceptance'`, [replacementId, req.user.id]);
+    if (!invites.length) throw new AppError(409, 'No pending invitation.');
+    await conn.execute(
       `UPDATE replacement_candidates
        SET invitation_status = :1, responded_at = CURRENT_TIMESTAMP
        WHERE replacement_request_id = :2 AND candidate_user_id = :3`,
@@ -262,20 +284,25 @@ export async function finalizeReplacement(req, res) {
     if (rrRows.length === 0) throw new AppError(404, 'Replacement request not found.');
     const rr = rrRows[0];
 
-    if (!rr.selected_candidate_id) {
+    if (rr.status !== 'Awaiting Admin Approval' || !rr.selected_candidate_id) {
       throw new AppError(400, 'No accepted replacement candidate selected.');
     }
 
     const [candRows] = await conn.execute(
-      'SELECT id, verification_status, account_status FROM users WHERE id = :1 FETCH FIRST 1 ROWS ONLY',
+      'SELECT id, verification_status, account_status FROM users WHERE id = :1 FOR UPDATE',
       [rr.selected_candidate_id]
     );
-    if (candRows.length === 0 || candRows[0].verification_status !== 'Verified') {
+    if (!candRows.length || candRows[0].account_status !== 'Active' || candRows[0].verification_status !== 'Verified') {
       throw new AppError(400, 'Replacement candidate must be verified.');
     }
 
+    const [bookings] = await conn.execute("SELECT id FROM bookings WHERE user_id=:1 AND status IN ('Pending','Approved','Confirmed','Payment Pending')", [rr.selected_candidate_id]);
+    if (bookings.length) throw new AppError(409, 'The candidate already has a booking.');
+    const [previous] = await conn.execute('SELECT status FROM bookings WHERE id=:1 FOR UPDATE', [rr.booking_id]);
+    if (previous[0]?.status !== 'Confirmed') throw new AppError(409, 'The previous stay is no longer active.');
     const [oldMemRows] = await conn.execute('SELECT * FROM room_memberships WHERE id = :1 FOR UPDATE', [rr.membership_id]);
     const oldMem = oldMemRows[0];
+    if (oldMem?.status !== 'LeavingPending') throw new AppError(409, 'This membership has already changed.');
 
     const [roomRows] = await conn.execute('SELECT * FROM rooms WHERE id = :1 FOR UPDATE', [rr.room_id]);
     const room = roomRows[0];
@@ -345,4 +372,10 @@ export async function finalizeReplacement(req, res) {
   });
 
   return sendSuccess(res, 200, 'Replacement finalized atomically.', result);
+}
+
+
+export async function listInvitationsRecords(req, res) {
+  const rows = await query(`SELECT c.*,r.room_name FROM replacement_candidates c JOIN replacement_requests rr ON rr.id=c.replacement_request_id JOIN rooms r ON r.id=rr.room_id WHERE c.candidate_user_id=:1 ORDER BY c.created_at DESC`, [req.user.id]);
+  return sendSuccess(res, 200, 'Records retrieved.', rows);
 }

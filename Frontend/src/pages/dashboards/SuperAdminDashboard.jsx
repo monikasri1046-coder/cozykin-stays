@@ -242,7 +242,7 @@ function SuperAdminDashboard() {
               <div className="dashboard-panel-header">
                 <h2>System Settings</h2>
               </div>
-              <p>Manage age-eligibility rules (18–30), session policies, and platform defaults.</p>
+              <p>Manage age-eligibility rules (18–40), session policies, and platform defaults.</p>
             </>
           )}
 

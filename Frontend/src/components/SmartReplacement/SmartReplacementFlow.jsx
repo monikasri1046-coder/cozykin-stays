@@ -284,7 +284,7 @@ function SmartReplacementFlow({ user, activeCheckIn }) {
             </div>
             <div className="form-group">
               <label>Age Eligibility</label>
-              <input type="text" value="18–30 Years (Policy)" disabled />
+              <input type="text" value="18–40 Years (Policy)" disabled />
             </div>
           </div>
           <button

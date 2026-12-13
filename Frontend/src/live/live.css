@@ -1,0 +1,30 @@
+.live { color: var(--navy-900); padding-block: 2rem; overflow-wrap: anywhere; }
+.live-dashboard { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 2rem; padding-top: 7rem; min-height: 75vh; }
+.live-dashboard aside { background: #f1f6f8; border-radius: 18px; padding: 18px; align-self: start; }
+.live-dashboard nav { display: grid; gap: 3px; margin-top: 14px; }
+.live h2, .live h3, .live p, .live details { margin: .45rem 0 .9rem; }
+.live h2 { font-size: 1.7rem; }
+.live h3 { font-size: 1.08rem; }
+.live p { color: #475569; }
+.live small, .live a { color: #0f766e; font-weight: 600; }
+.live button, .live summary { cursor: pointer; font: inherit; font-weight: 600; font-size: .9rem; }
+.live button { background: #0f766e; color: white; border: none; border-radius: 9px; padding: 10px 16px; }
+.live nav button, .live button.secondary { background: transparent; color: #194360; text-align: left; }
+.live button[aria-current], .live button:hover { background: #123954; color: white; }
+.live button:disabled { opacity: .55; cursor: wait; }
+.live-action, .live-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-block: 14px; }
+.live-actions .live-action { margin: 0; }
+.live-action label { display: grid; gap: 5px; font-weight: 600; font-size: .85rem; flex: 1 1 160px; min-width: 0; }
+.live-action input, .live-action select { min-width: 0; width: 100%; background: white; font: inherit; font-weight: 400; padding: 10px; border: 1px solid #b9ccd5; border-radius: 8px; }
+.live-action input[type=checkbox] { width: 20px; height: 20px; accent-color: #0f766e; }
+.live [role=alert], .live-action [role=alert] { color: #a12323; }
+.live-grid, .live-list { display: grid; gap: 18px; margin-top: 1rem; }
+.live-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); align-items: start; }
+.live article { min-width: 0; background: white; border: 1px solid #dbe5eb; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px #12395408; }
+.live img, .room-placeholder { display: flex; width: 100%; height: 175px; border-radius: 10px; object-fit: cover; margin-bottom: 1rem; }
+.room-placeholder { background: linear-gradient(120deg,#e4f5f2,#e8eef6); color: #14535b; gap: 10px; align-items: center; justify-content: center; }
+.live video { max-width: 46%; }
+@media (max-width: 760px) {
+  .live-dashboard { grid-template-columns: 100%; gap: 1rem; }
+  .live-dashboard nav { display: flex; overflow-x: auto; white-space: nowrap; }
+}

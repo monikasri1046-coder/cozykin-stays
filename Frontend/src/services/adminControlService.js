@@ -113,13 +113,16 @@ export function updateManagedUser(userId, updates, adminActor) {
 
 export function getCategories() {
   const stored = readJson(CATEGORIES_KEY, null);
-  if (stored) return stored;
+  if (stored) return stored.map(category => {
+    if (category.minAge !== 18 || category.maxAge !== 30 || !/^CAT-[1-5]$/.test(category.id)) return category;
+    return { ...category, maxAge: 40, rules: category.rules?.replace(/Standard 18–\d+ eligibility/, 'Standard 18–40 eligibility') };
+  });
   const seed = [
-    { id: 'CAT-1', name: 'Student', minAge: 18, maxAge: 30, eligible: true, rules: 'Valid student ID required' },
-    { id: 'CAT-2', name: 'Employee', minAge: 18, maxAge: 30, eligible: true, rules: 'Employment verification recommended' },
-    { id: 'CAT-3', name: 'Fresh Graduate', minAge: 18, maxAge: 30, eligible: true, rules: 'Standard 18–30 eligibility' },
-    { id: 'CAT-4', name: 'Self-Employed', minAge: 18, maxAge: 30, eligible: true, rules: 'Standard 18–30 eligibility' },
-    { id: 'CAT-5', name: 'Other', minAge: 18, maxAge: 30, eligible: true, rules: 'Case-by-case verification' },
+    { id: 'CAT-1', name: 'Student', minAge: 18, maxAge: 40, eligible: true, rules: 'Valid student ID required' },
+    { id: 'CAT-2', name: 'Employee', minAge: 18, maxAge: 40, eligible: true, rules: 'Employment verification recommended' },
+    { id: 'CAT-3', name: 'Fresh Graduate', minAge: 18, maxAge: 40, eligible: true, rules: 'Standard 18–40 eligibility' },
+    { id: 'CAT-4', name: 'Self-Employed', minAge: 18, maxAge: 40, eligible: true, rules: 'Standard 18–40 eligibility' },
+    { id: 'CAT-5', name: 'Other', minAge: 18, maxAge: 40, eligible: true, rules: 'Case-by-case verification' },
   ];
   localStorage.setItem(CATEGORIES_KEY, JSON.stringify(seed));
   return seed;
@@ -260,18 +263,22 @@ export function updateComplaint(id, updates, adminActor) {
 export function getSystemSettings() {
   const defaults = {
     minAgeEligibility: 18,
-    maxAgeEligibility: 30,
+    maxAgeEligibility: 40,
     noticePeriodDays: 30,
     maxFaceRetries: 3,
     requireCompletedStayForReview: true,
     rentReminderDaysBefore: 5,
     replacementRequiresMutualConfirm: true,
   };
-  return { ...defaults, ...readJson(SETTINGS_KEY, {}) };
+  const settings = { ...defaults, ...readJson(SETTINGS_KEY, {}) };
+  if (settings.minAgeEligibility === 18 && settings.maxAgeEligibility === 30 && !settings.agePolicyVersion) {
+    settings.maxAgeEligibility = 40;
+  }
+  return { ...settings, agePolicyVersion: 2 };
 }
 
 export function saveSystemSettings(settings, adminActor) {
-  if (Number(settings.minAgeEligibility) < 18 || Number(settings.maxAgeEligibility) > 35) {
+  if (Number(settings.minAgeEligibility) < 18 || Number(settings.maxAgeEligibility) > 40) {
     throw new Error('Invalid age eligibility bounds.');
   }
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));

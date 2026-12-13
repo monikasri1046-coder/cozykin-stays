@@ -20,7 +20,7 @@ export const uploadPublicImage = multer({
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, PUBLIC_UPLOADS_DIR),
     filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
+      const ext = file.mimetype === 'image/png' ? '.png' : '.jpg';
       cb(null, `${uuidv4()}${ext}`);
     },
   }),

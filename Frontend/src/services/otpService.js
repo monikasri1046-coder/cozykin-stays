@@ -2,7 +2,7 @@
 // Integrates with backend OTP APIs when VITE_API_URL is configured.
 // Falls back to a clearly labeled Development Testing Mode when no backend/provider is configured.
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+import { API_BASE_URL } from './apiClient';
 const PENDING_REG_KEY = 'cozykin_pending_registration';
 const OTP_STATE_KEY = 'cozykin_otp_challenge_state';
 const COMPLETED_REG_KEY = 'cozykin_completed_registration';
@@ -143,12 +143,13 @@ export async function sendOtp(channel, targetValue) {
       throw new Error(data.message || `Failed to send ${channel} OTP.`);
     }
 
+    if (data.data?.delivered === false) throw new Error(data.data.providerNotice || 'Delivery failed.');
     const current = getStoredOtpState();
     const now = Date.now();
     current[channel] = {
       ...createInitialChannelState(),
       sent: true,
-      expiresAt: now + OTP_EXPIRY_SECONDS * 1000,
+      expiresAt: now + (data.data?.expiresInSeconds ?? OTP_EXPIRY_SECONDS) * 1000,
       cooldownUntil: now + RESEND_COOLDOWN_SECONDS * 1000,
     };
     saveOtpState(current);

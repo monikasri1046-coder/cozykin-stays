@@ -1,6 +1,6 @@
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../utils/password.js';
 import { v4 as uuidv4 } from 'uuid';
-import { query } from '../config/database.js';
+import { query, executeWrite } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 import { normalizeEmail, normalizeIndianMobile } from '../utils/encryption.js';
 import { recordAuditLog } from '../services/auditService.js';
@@ -21,6 +21,9 @@ export async function createAdminAccount(req, res) {
     throw new AppError(400, 'fullName, email, mobile, and password (min 8 chars) are required.');
   }
 
+  if (!Array.isArray(permissions) || !permissions.length || permissions.some(p => typeof p !== 'string' || !p.trim())) {
+    throw new AppError(400, 'Specify permissions or explicit wildcard access.');
+  }
   const normEmail = normalizeEmail(email);
   const normMobile = normalizeIndianMobile(mobile);
   const existing = await query(
@@ -30,7 +33,7 @@ export async function createAdminAccount(req, res) {
   if (existing.length > 0) throw new AppError(409, 'Email or mobile already exists.');
 
   const adminId = `ADM-${uuidv4().slice(0, 8).toUpperCase()}`;
-  const hash = await bcrypt.hash(password, 12);
+  const hash = await hashPassword(password);
 
   await query(
     `INSERT INTO users
@@ -56,14 +59,19 @@ export async function updateAdminAccount(req, res) {
   const { adminId } = req.params;
   const { accountStatus, permissions } = req.body;
 
-  await query(
+  if ((accountStatus && !['Active','Suspended','Blocked'].includes(accountStatus)) ||
+      (permissions && (!Array.isArray(permissions) || !permissions.length || permissions.some(p => typeof p !== 'string' || !p.trim())))) {
+    throw new AppError(400, 'Invalid administrator settings.');
+  }
+  const count = await executeWrite(
     `UPDATE users
      SET account_status = COALESCE(:1, account_status),
-         admin_permissions_json = COALESCE(:2, admin_permissions_json)
+         admin_permissions_json = COALESCE(TO_CLOB(:2), admin_permissions_json)
      WHERE id = :3 AND role_id = (SELECT id FROM roles WHERE name = 'admin')`,
     [accountStatus || null, permissions ? JSON.stringify(permissions) : null, adminId]
   );
 
+  if (!count) throw new AppError(404, 'Administrator not found.');
   await recordAuditLog({
     actorId: req.user.id,
     actorRole: 'superadmin',

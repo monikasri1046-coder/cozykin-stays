@@ -1,8 +1,9 @@
+import { calculateExactAge, isEligibleAge } from './ageEligibility';
 // Identity & Face Verification Service for Cozykin Stays
 // Supports DEMO MODE (clearly labelled simulated verification) when VITE_API_URL is unset,
 // and backend REST API integration when VITE_API_URL is configured.
 
-import { calculateExactAge } from '../pages/RegisterPage';
+
 import { getCompletedRegistration, getPendingRegistration } from './otpService';
 import { getStoredSession } from './authService';
 
@@ -266,7 +267,7 @@ export function checkAgeEligibilityFromDob(dob) {
     return { eligible: false, age: null };
   }
   return {
-    eligible: result.age >= 18 && result.age <= 30,
+    eligible: isEligibleAge(result.age),
     age: result.age,
   };
 }
@@ -284,7 +285,7 @@ export async function submitIdentityVerification({
 
   const ageCheck = checkAgeEligibilityFromDob(userCtx.dob);
   if (!ageCheck.eligible) {
-    throw new Error('Sorry, you are not eligible. Age must be between 18 and 30 years.');
+    throw new Error('Sorry, you are not eligible. Age must be between 18 and 40 years.');
   }
 
   if (API_BASE_URL) {

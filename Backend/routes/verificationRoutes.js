@@ -11,6 +11,8 @@ import {
   streamPrivateDocument,
 } from '../controllers/verificationController.js';
 
+import { listAdminDocumentsRecords } from '../controllers/verificationController.js';
+
 const router = Router();
 
 router.use(authenticate);
@@ -27,5 +29,7 @@ router.get('/status', asyncHandler(getVerificationStatus));
 router.get('/documents/:docId', asyncHandler(streamPrivateDocument));
 router.get('/admin/queue', requirePermission('verifications'), asyncHandler(listPendingVerifications));
 router.patch('/admin/:userId/review', requirePermission('verifications'), asyncHandler(reviewVerification));
+
+router.get('/admin/:userId/documents', requirePermission('verifications'), asyncHandler(listAdminDocumentsRecords));
 
 export default router;

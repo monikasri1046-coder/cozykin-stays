@@ -12,6 +12,8 @@ import {
   finalizeReplacement,
 } from '../controllers/replacementController.js';
 
+import { listInvitationsRecords } from '../controllers/replacementController.js';
+
 const router = Router();
 
 router.use(authenticate);
@@ -22,5 +24,7 @@ router.get('/:replacementId/candidates', asyncHandler(findReplacementCandidates)
 router.post('/:replacementId/invite', asyncHandler(inviteReplacementCandidate));
 router.patch('/:replacementId/candidate-respond', asyncHandler(candidateRespondReplacement));
 router.post('/admin/:replacementId/finalize', requirePermission('replacements'), asyncHandler(finalizeReplacement));
+
+router.get('/invitations', asyncHandler(listInvitationsRecords));
 
 export default router;

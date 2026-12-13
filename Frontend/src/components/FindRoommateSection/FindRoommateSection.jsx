@@ -1,3 +1,5 @@
+import { isApiEnabled } from '../../services/apiClient';
+import { Roommates as LiveSection } from '../../live/Connections';
 import React, { useState } from 'react';
 import {
   MapPin,
@@ -192,7 +194,7 @@ function FindRoommateSection({ embedded = false }) {
               value={filters.occupation}
               onChange={handleFilterChange}
             >
-              <option value="All">All (18–30)</option>
+              <option value="All">All (18–40)</option>
               <option value="Working Professional">Working Professional</option>
               <option value="Student">Student</option>
               <option value="Other">Other</option>
@@ -796,4 +798,4 @@ function FindRoommateSection({ embedded = false }) {
   );
 }
 
-export default FindRoommateSection;
+export default isApiEnabled() ? LiveSection : FindRoommateSection;

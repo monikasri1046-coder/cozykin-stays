@@ -19,7 +19,7 @@ function LegalPage({ title, subtitle, type }) {
                 <h2>1. Information We Collect</h2>
                 <p>
                   Cozykin Stays collects basic profile details you provide during
-                  registration—such as your name, email address, age group (18–30),
+                  registration—such as your name, email address, age group (18–40),
                   occupation, budget range, and lifestyle preferences—to help match
                   you with compatible accommodations and roommates.
                 </p>
@@ -40,7 +40,7 @@ function LegalPage({ title, subtitle, type }) {
               <>
                 <h2>1. Eligibility</h2>
                 <p>
-                  Cozykin Stays is designed for individuals aged 18–30, including
+                  Cozykin Stays is designed for individuals aged 18–40, including
                   working professionals, students, fresh graduates, and young
                   adults seeking shared or private accommodation.
                 </p>

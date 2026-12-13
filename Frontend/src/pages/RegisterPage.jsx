@@ -1,3 +1,5 @@
+import { calculateExactAge, isEligibleAge } from '../services/ageEligibility';
+import { apiRequest, isApiEnabled } from '../services/apiClient';
 import React, { useState, useRef, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { savePendingRegistration } from '../services/otpService';
@@ -57,51 +59,6 @@ function getTodayDateString() {
   return `${year}-${month}-${day}`;
 }
 
-export function calculateExactAge(dobString, referenceDate = new Date()) {
-  if (!dobString) {
-    return { valid: false, isFuture: false, age: null };
-  }
-
-  const parts = dobString.split('-');
-  if (parts.length !== 3) {
-    return { valid: false, isFuture: false, age: null };
-  }
-
-  const birthYear = Number(parts[0]);
-  const birthMonth = Number(parts[1]);
-  const birthDay = Number(parts[2]);
-
-  if (!birthYear || !birthMonth || !birthDay) {
-    return { valid: false, isFuture: false, age: null };
-  }
-
-  const birthDate = new Date(birthYear, birthMonth - 1, birthDay);
-  if (
-    birthDate.getFullYear() !== birthYear ||
-    birthDate.getMonth() !== birthMonth - 1 ||
-    birthDate.getDate() !== birthDay
-  ) {
-    return { valid: false, isFuture: false, age: null };
-  }
-
-  const today = new Date(
-    referenceDate.getFullYear(),
-    referenceDate.getMonth(),
-    referenceDate.getDate()
-  );
-
-  if (birthDate > today) {
-    return { valid: false, isFuture: true, age: null };
-  }
-
-  let age = today.getFullYear() - birthYear;
-  const monthDiff = today.getMonth() - (birthMonth - 1);
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDay)) {
-    age -= 1;
-  }
-
-  return { valid: true, isFuture: false, age };
-}
 
 function validatePassword(password) {
   if (!password) return 'Password is required.';
@@ -238,7 +195,7 @@ function RegisterPage() {
         const result = calculateExactAge(value);
         if (result.valid) {
           setCalculatedAge(result.age);
-          setIsAgeEligible(result.age >= 18 && result.age <= 30);
+          setIsAgeEligible(isEligibleAge(result.age));
         } else {
           setCalculatedAge(null);
           setIsAgeEligible(false);
@@ -303,7 +260,7 @@ function RegisterPage() {
     calculatedAge !== null &&
     isAgeEligible;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const allTouched = Object.keys(INITIAL_FORM_DATA).reduce((acc, key) => {
@@ -316,7 +273,7 @@ function RegisterPage() {
     const validationErrors = syncValidation(formData);
     const dobCheck = calculateExactAge(formData.dob);
     const eligibleNow =
-      dobCheck.valid && dobCheck.age >= 18 && dobCheck.age <= 30;
+      dobCheck.valid && isEligibleAge(dobCheck.age);
 
     setCalculatedAge(dobCheck.valid ? dobCheck.age : null);
     setIsAgeEligible(eligibleNow);
@@ -324,6 +281,15 @@ function RegisterPage() {
     if (Object.keys(validationErrors).length > 0 || !eligibleNow) {
       setSubmitSuccess('');
       setSubmitError('Please fix the highlighted fields before registering.');
+      return;
+    }
+
+    if (isApiEnabled()) {
+      try {
+        await apiRequest('/api/auth/register', { method: 'POST', body: { ...formData, userCategory: formData.userCategory === 'Working Professional' ? 'Employee' : formData.userCategory, gender: formData.gender || 'Prefer not to say' } });
+        savePendingRegistration(formData);
+        navigate('/otp-verification');
+      } catch (error) { setSubmitError(error.message); }
       return;
     }
 
@@ -385,7 +351,7 @@ function RegisterPage() {
             <span className="brand-name">Cozykin Stays</span>
           </Link>
 
-          <span className="section-badge">Ages 18–30 Eligible</span>
+          <span className="section-badge">Ages 18–40 Eligible</span>
           <h1>Create Your Account</h1>
           <p>
             Join Cozykin Stays and discover comfortable accommodation while connecting with the
@@ -462,7 +428,7 @@ function RegisterPage() {
                     <p className="age-status age-ineligible" role="alert">
                       <AlertCircle size={15} />
                       <span>
-                        Sorry, you are not eligible to register. Age must be between 18 and 30
+                        Sorry, you are not eligible to register. Age must be between 18 and 40
                         years.
                       </span>
                     </p>
@@ -662,7 +628,7 @@ function RegisterPage() {
             )}
           </div>
 
-          {/* Profile Photo */}
+          {isApiEnabled() ? <p>Upload a profile photo after signing in.</p> : (
           <div className="form-group">
             <label htmlFor="reg-photo">Profile Photo (JPG, JPEG, PNG)</label>
             <div className="photo-upload-box">
@@ -719,6 +685,7 @@ function RegisterPage() {
             )}
           </div>
 
+          )}
           {/* Consent Checkboxes */}
           <div className="consent-group">
             <div className="consent-item">

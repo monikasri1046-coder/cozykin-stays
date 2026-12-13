@@ -13,7 +13,7 @@ function Navbar() {
 
   const handleLogout = async () => {
     closeMenu();
-    await logout();
+    try { await logout(); } catch (error) { window.alert(error.message); return; }
     navigate('/login', { replace: true });
   };
 

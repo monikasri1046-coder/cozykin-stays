@@ -31,7 +31,7 @@ function Hero() {
     <section className="hero-section">
       <div className="hero-overlay" />
       <div className="container hero-content">
-        <span className="hero-pill">For Young Adults Aged 18–30</span>
+        <span className="hero-pill">For Young Adults Aged 18–40</span>
         <h1 className="hero-title">
           Find Your Perfect Space. Connect With the Right Roommate.
         </h1>
@@ -60,7 +60,7 @@ function Hero() {
 
         <div className="hero-highlights">
           <div className="highlight-item">
-            <strong>18–30</strong>
+            <strong>18–40</strong>
             <span>Tailored Community</span>
           </div>
           <div className="highlight-divider" />

@@ -1,3 +1,5 @@
+import { useResource, money } from '../../live/shared';
+import { isApiEnabled } from '../../services/apiClient';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Search, Navigation } from 'lucide-react';
@@ -8,6 +10,17 @@ function LocationSection() {
   const [cityArea, setCityArea] = useState('');
   const [referencePoint, setReferencePoint] = useState('');
   const navigate = useNavigate();
+  const { data, pending } = useResource(isApiEnabled() ? '/rooms' : null);
+  const counts = new Map();
+  for (const room of data || []) {
+    const city = room.location;
+    const group = counts.get(city) || { id: city, city, listingsCount: 0, total: 0 };
+    group.listingsCount++;
+    group.total += room.monthly_rent;
+    group.avgRent = money(group.total / group.listingsCount);
+    counts.set(city, group);
+  }
+  const locations = isApiEnabled() ? [...counts.values()] : popularLocations;
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -67,7 +80,8 @@ function LocationSection() {
         <div className="popular-locations-wrap">
           <h3 className="popular-heading">Popular Locations</h3>
           <div className="popular-grid">
-            {popularLocations.map((loc) => (
+            {isApiEnabled() && (pending || (!locations.length && <p>No listings yet.</p>))}
+            {locations.map((loc) => (
               <button
                 type="button"
                 key={loc.id}
@@ -76,7 +90,7 @@ function LocationSection() {
               >
                 <div className="popular-card-top">
                   <span className="popular-city">{loc.city}</span>
-                  <span className="popular-count">{loc.listingsCount}+ spaces</span>
+                  <span className="popular-count">{loc.listingsCount} spaces</span>
                 </div>
                 <p className="popular-areas">{loc.areas}</p>
                 <span className="popular-rent">Avg: {loc.avgRent}/mo</span>

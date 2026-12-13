@@ -1,5 +1,6 @@
+import { isApiEnabled } from './services/apiClient';
 import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar/Navbar';
 import Footer from './components/Footer/Footer';
 import HomePage from './pages/HomePage';
@@ -19,9 +20,10 @@ import VerificationStatusPage from './pages/VerificationStatusPage';
 import RegistrationSuccessPage from './pages/RegistrationSuccessPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LegalPage from './pages/LegalPage';
-import UserDashboard from './pages/dashboards/UserDashboard';
-import AdminDashboard from './pages/dashboards/AdminDashboard';
-import SuperAdminDashboard from './pages/dashboards/SuperAdminDashboard';
+const LiveDashboard = React.lazy(() => import('./live/Dashboard'));
+const UserDashboard = React.lazy(() => import('./pages/dashboards/UserDashboard'));
+const AdminDashboard = React.lazy(() => import('./pages/dashboards/AdminDashboard'));
+const SuperAdminDashboard = React.lazy(() => import('./pages/dashboards/SuperAdminDashboard'));
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 
@@ -40,6 +42,7 @@ function App() {
         <ScrollToTop />
         <Navbar />
         <main>
+          <React.Suspense fallback={<p className="container section">Loading…</p>}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
@@ -52,16 +55,16 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/otp-verification" element={<OTPVerificationPage />} />
-            <Route path="/identity-verification" element={<IdentityVerificationPage />} />
-            <Route path="/face-verification" element={<FaceVerificationPage />} />
-            <Route path="/verification-status" element={<VerificationStatusPage />} />
+            <Route path="/identity-verification" element={isApiEnabled() ? <Navigate to="/user-dashboard?tab=Verification" replace /> : <IdentityVerificationPage />} />
+            <Route path="/face-verification" element={isApiEnabled() ? <Navigate to="/user-dashboard?tab=Verification" replace /> : <FaceVerificationPage />} />
+            <Route path="/verification-status" element={isApiEnabled() ? <Navigate to="/user-dashboard?tab=Verification" replace /> : <VerificationStatusPage />} />
             <Route path="/registration-success" element={<RegistrationSuccessPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route
               path="/user-dashboard"
               element={
                 <ProtectedRoute allowedRoles={['user']}>
-                  <UserDashboard />
+                  {isApiEnabled() ? <LiveDashboard /> : <UserDashboard />}
                 </ProtectedRoute>
               }
             />
@@ -69,7 +72,7 @@ function App() {
               path="/admin-dashboard"
               element={
                 <ProtectedRoute allowedRoles={['admin']}>
-                  <AdminDashboard />
+                  {isApiEnabled() ? <LiveDashboard /> : <AdminDashboard />}
                 </ProtectedRoute>
               }
             />
@@ -77,7 +80,7 @@ function App() {
               path="/super-admin-dashboard"
               element={
                 <ProtectedRoute allowedRoles={['superadmin']}>
-                  <SuperAdminDashboard />
+                  {isApiEnabled() ? <LiveDashboard /> : <SuperAdminDashboard />}
                 </ProtectedRoute>
               }
             />
@@ -102,6 +105,7 @@ function App() {
               }
             />
           </Routes>
+          </React.Suspense>
         </main>
         <Footer />
       </BrowserRouter>

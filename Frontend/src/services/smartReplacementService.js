@@ -1,3 +1,4 @@
+import { isEligibleAge } from './ageEligibility';
 // Module 19: Smart Replacement Matching Service
 // Continuous 16-step replacement workflow persisted in localStorage (resumes across logout/login)
 // with VITE_API_URL REST API hooks ready for MySQL backend integration.
@@ -119,7 +120,7 @@ export function initiateReplacementWorkflow({
       budgetMax: savedPrefs.budgetMax || String(room?.rent || 15000),
       expectedMoveInDate: expectedLeavingDate,
       genderEligibility: 'Any',
-      ageEligibility: '18-30',
+      ageEligibility: '18-40',
     },
     selectedCandidate: null,
     compatibilityDetails: null,
@@ -321,7 +322,7 @@ export function searchEligibleReplacementCandidates(workflow) {
   return roommatesData
     .filter((cand) => {
       if (cand.verifiedStatus !== 'Profile Verified') return false;
-      if (cand.age < 18 || cand.age > 30) return false;
+      if (!isEligibleAge(cand.age)) return false;
       if (cand.isActive === false || cand.alreadyBooked === true) return false;
       if (
         prefs.genderEligibility &&

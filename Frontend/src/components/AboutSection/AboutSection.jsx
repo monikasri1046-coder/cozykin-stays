@@ -16,7 +16,7 @@ function AboutSection() {
     },
     {
       icon: <Compass size={24} />,
-      title: 'City Relocators (18–30)',
+      title: 'City Relocators (18–40)',
       text: 'Settle into a new city faster by connecting with compatible young adults.',
     },
     {
@@ -34,7 +34,7 @@ function AboutSection() {
           <h2 className="section-title">About Cozykin Stays</h2>
           <p className="about-description">
             Cozykin Stays is a smart accommodation search and roommate connectivity
-            platform designed for individuals aged 18–30. Whether you are a
+            platform designed for individuals aged 18–40. Whether you are a
             student, working professional, fresh graduate, or young individual
             relocating to a new city, Cozykin Stays helps you find suitable
             accommodation and compatible roommates. Our goal is to make

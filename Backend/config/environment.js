@@ -47,3 +47,12 @@ export const env = {
     password: process.env.SUPER_ADMIN_PASSWORD || '',
   },
 };
+
+if (env.isProd) {
+  for (const name of ['JWT_ACCESS_SECRET','JWT_REFRESH_SECRET','FILE_ENCRYPTION_KEY']) {
+    if (!process.env[name] || process.env[name].length < 32 || /dev_only|cozykin_dev|change_me|replace_with/i.test(process.env[name])) {
+      throw Error('Configure a unique production secret for ' + name);
+    }
+  }
+  if (env.jwt.accessSecret === env.jwt.refreshSecret) throw Error('Use distinct access and refresh secrets.');
+}

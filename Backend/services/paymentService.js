@@ -1,3 +1,4 @@
+import { AppError } from '../utils/apiResponse.js';
 import crypto from 'crypto';
 import { env } from '../config/environment.js';
 
@@ -49,7 +50,7 @@ export function verifyGatewaySignature({ orderId, paymentId, signature }) {
     .createHmac('sha256', env.payment.keySecret)
     .update(`${orderId}|${paymentId}`)
     .digest('hex');
-  return expected === signature;
+  return matchesSignature(expected, signature);
 }
 
 export function verifyWebhookSignature(rawBody, signatureHeader) {
@@ -58,5 +59,42 @@ export function verifyWebhookSignature(rawBody, signatureHeader) {
     .createHmac('sha256', env.payment.webhookSecret)
     .update(rawBody)
     .digest('hex');
-  return expected === signatureHeader;
+  return matchesSignature(expected, signatureHeader);
+}
+
+function matchesSignature(expected, actual) {
+  return typeof actual === 'string' && /^[a-f0-9]{64}$/i.test(actual) &&
+    crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'));
+}
+
+async function gatewayRequest(path, options = {}) {
+  if (!isPaymentGatewayConfigured()) throw new AppError(503, 'Payment provider unavailable.');
+  const auth = Buffer.from(env.payment.keyId + ':' + env.payment.keySecret).toString('base64');
+  const response = await fetch('https://api.razorpay.com/v1/' + path, {
+    ...options,
+    signal: AbortSignal.timeout(12000),
+    headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/json', ...options.headers },
+  });
+  if (!response.ok) throw new AppError(502, 'Payment provider returned HTTP ' + response.status);
+  return response.json();
+}
+
+export function fetchPayment(id) {
+  return gatewayRequest('payments/' + encodeURIComponent(id));
+}
+
+export function sandboxRefundsEnabled() {
+  return !env.isProd && isPaymentGatewayConfigured() && env.payment.keyId.startsWith('rzp_test_')
+    && process.env.ENABLE_SANDBOX_REFUNDS === 'true';
+}
+
+export function sendSandboxRefund(refund) {
+  if (!sandboxRefundsEnabled()) throw new AppError(503, 'Sandbox refunds are disabled.');
+  if (refund.gateway_refund_id) return gatewayRequest('refunds/' + encodeURIComponent(refund.gateway_refund_id));
+  return gatewayRequest('payments/' + encodeURIComponent(refund.gateway_payment_id) + '/refund', {
+    method: 'POST',
+    headers: { 'X-Refund-Idempotency': refund.id },
+    body: JSON.stringify({ amount: Math.round(refund.amount * 100), speed: 'normal', receipt: refund.id,
+      notes: { refundId: refund.id } }),
+  });
 }

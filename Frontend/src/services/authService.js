@@ -12,7 +12,7 @@ import {
 } from './securityPrivacyService';
 
 const SESSION_KEY = 'cozykin_auth_session';
-const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+import { API_BASE_URL } from './apiClient';
 
 export const ROLE_ROUTES = {
   user: '/user-dashboard',

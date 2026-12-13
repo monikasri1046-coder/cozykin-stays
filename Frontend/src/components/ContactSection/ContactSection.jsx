@@ -1,3 +1,4 @@
+import { apiRequest, isApiEnabled } from '../../services/apiClient';
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Clock, Send, CheckCircle2 } from 'lucide-react';
 import './ContactSection.css';
@@ -19,8 +20,18 @@ function ContactSection() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitted(false);
+    setError('');
+    if (isApiEnabled()) {
+      setBusy(true);
+      try { await apiRequest('/api/contact', { method: 'POST', body: formData }); }
+      catch (err) { setError(err.message); return; }
+      finally { setBusy(false); }
+    }
     setSubmitted(true);
     setFormData({
       name: '',
@@ -89,6 +100,7 @@ function ContactSection() {
 
           {/* Contact Form */}
           <form className="contact-form-card" onSubmit={handleSubmit}>
+            {error && <p role="alert">{error}</p>}
             {submitted && (
               <div className="contact-success">
                 <CheckCircle2 size={20} />
@@ -167,7 +179,7 @@ function ContactSection() {
               />
             </div>
 
-            <button type="submit" className="btn btn-primary contact-submit-btn">
+            <button disabled={busy} type="submit" className="btn btn-primary contact-submit-btn">
               <Send size={18} />
               Submit Message
             </button>

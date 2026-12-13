@@ -13,7 +13,7 @@ function FindRoommatePage() {
           <h1>Find Someone You Can Connect With</h1>
           <p>
             Browse profiles of working professionals, students, and young adults
-            aged 18–30 with compatible habits and budgets.
+            aged 18–40 with compatible habits and budgets.
           </p>
           <div style={{ marginTop: 14 }}>
             {isAuthenticated && user?.role === 'user' ? (

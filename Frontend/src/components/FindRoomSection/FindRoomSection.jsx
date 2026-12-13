@@ -1,3 +1,5 @@
+import { isApiEnabled } from '../../services/apiClient';
+import LiveSection from '../../live/Rooms';
 import React, { useState, useEffect } from 'react';
 import {
   MapPin,
@@ -538,4 +540,4 @@ function FindRoomSection({ initialLocation = '', embedded = false, onSelectRoom 
   );
 }
 
-export default FindRoomSection;
+export default isApiEnabled() ? LiveSection : FindRoomSection;

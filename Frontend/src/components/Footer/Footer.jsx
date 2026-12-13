@@ -23,7 +23,7 @@ function Footer() {
           </Link>
           <p className="footer-desc">
             A smart accommodation search and roommate connectivity platform built
-            for young adults aged 18–30—helping working professionals, students,
+            for young adults aged 18–40—helping working professionals, students,
             and fresh graduates find affordable spaces and compatible roommates.
           </p>
           <div className="footer-socials">
@@ -78,7 +78,7 @@ function Footer() {
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
           <p>&copy; {new Date().getFullYear()} Cozykin Stays. All rights reserved.</p>
-          <p>Designed for room seekers &amp; young adults aged 18–30.</p>
+          <p>Designed for room seekers &amp; young adults aged 18–40.</p>
         </div>
       </div>
     </footer>

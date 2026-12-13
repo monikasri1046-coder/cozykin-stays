@@ -1,4 +1,5 @@
 import path from 'path';
+import { unlink } from 'node:fs/promises';
 import { v4 as uuidv4 } from 'uuid';
 import { query, withTransaction } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
@@ -30,22 +31,31 @@ export async function submitVerification(req, res) {
   const verificationId = `VER-${uuidv4().slice(0, 8).toUpperCase()}`;
 
   const files = req.files || {};
+  if (!files.idFront?.length || !files.liveSelfie?.length) throw new AppError(400, 'ID front and selfie are required.');
+  if (!files.liveSelfie[0].mimetype.startsWith('image/')) throw new AppError(400, 'Selfie must be an image.');
   const savedDocs = [];
+  const createdFiles = [];
 
   await withTransaction(async (conn) => {
+    const [accounts] = await conn.execute('SELECT verification_status FROM users WHERE id=:1 FOR UPDATE', [req.user.id]);
+    if (!['Pending','Rejected'].includes(accounts[0]?.verification_status)) {
+      throw new AppError(409, 'This account is not awaiting a new submission.');
+    }
     await conn.execute(
       `MERGE INTO user_verifications v
        USING (SELECT :1 AS user_id FROM DUAL) src
        ON (v.user_id = src.user_id)
        WHEN MATCHED THEN
          UPDATE SET document_type = :2, identity_ref_hash = :3, masked_ref = :4,
-                    status = 'Under Review', review_notes = NULL
+                    status = 'Under Review', review_notes = NULL, reviewer_id = NULL, reviewed_at = NULL,
+                    liveness_passed = 0, face_match_passed = 0, liveness_score = NULL, updated_at = CURRENT_TIMESTAMP
        WHEN NOT MATCHED THEN
          INSERT (id, user_id, document_type, identity_ref_hash, masked_ref, liveness_provider, status)
          VALUES (:5, :6, :7, :8, :9, 'ManualAdminReview', 'Under Review')`,
       [req.user.id, documentType, refHash, maskedRef, verificationId, req.user.id, documentType, refHash, maskedRef]
     );
 
+    const [saved] = await conn.execute('SELECT id FROM user_verifications WHERE user_id=:1', [req.user.id]);
     const fileEntries = [
       { key: 'idFront', role: 'id_front' },
       { key: 'idBack', role: 'id_back' },
@@ -58,16 +68,20 @@ export async function submitVerification(req, res) {
         const docId = `DOC-${uuidv4().slice(0, 8).toUpperCase()}`;
         const encPath = path.join(PRIVATE_VAULT_DIR, `${docId}.enc`);
         const { ivHex, authTagHex } = encryptBufferToFile(file.buffer, encPath);
+        createdFiles.push(encPath);
         await conn.execute(
           `INSERT INTO user_documents (id, user_id, verification_id, doc_role, encrypted_file_path, iv_hex, auth_tag_hex, mime_type, file_size_bytes)
            VALUES (:1, :2, :3, :4, :5, :6, :7, :8, :9)`,
-          [docId, req.user.id, verificationId, entry.role, encPath, ivHex, authTagHex, file.mimetype, file.size]
+          [docId, req.user.id, saved[0].id, entry.role, encPath, ivHex, authTagHex, file.mimetype, file.size]
         );
         savedDocs.push({ docId, role: entry.role });
       }
     }
 
     await conn.execute("UPDATE users SET verification_status = 'Under Review' WHERE id = :1", [req.user.id]);
+  }).catch(async error => {
+    await Promise.allSettled(createdFiles.map(file => unlink(file)));
+    throw error;
   });
 
   await createNotification({
@@ -120,11 +134,14 @@ export async function reviewVerification(req, res) {
   }
 
   await withTransaction(async (conn) => {
+    await conn.execute('SELECT id FROM users WHERE id=:1 FOR UPDATE', [userId]);
+    const [records] = await conn.execute('SELECT id FROM user_verifications WHERE user_id=:1 FOR UPDATE', [userId]);
+    if (!records.length) throw new AppError(404, 'No submission to review.');
     await conn.execute(
       `UPDATE user_verifications
        SET status = :1, review_notes = :2, reviewer_id = :3, reviewed_at = CURRENT_TIMESTAMP,
-           liveness_passed = COALESCE(:4, liveness_passed),
-           face_match_passed = COALESCE(:5, face_match_passed)
+           liveness_passed = COALESCE(TO_NUMBER(:4), liveness_passed),
+           face_match_passed = COALESCE(TO_NUMBER(:5), face_match_passed)
        WHERE user_id = :6`,
       [
         decision,
@@ -175,7 +192,10 @@ export async function streamPrivateDocument(req, res) {
   if (docs.length === 0) throw new AppError(404, 'Document not found.');
 
   const doc = docs[0];
-  if (doc.user_id !== req.user.id && !['admin', 'superadmin'].includes(req.user.role)) {
+  const perms = req.user.adminPermissions;
+  const reviewer = req.user.role === 'superadmin' || (req.user.role === 'admin' &&
+    (!perms.length || perms.includes('*') || perms.includes('verifications')));
+  if (doc.user_id !== req.user.id && !reviewer) {
     throw new AppError(403, 'Forbidden: cannot access another user’s private document.');
   }
 
@@ -183,4 +203,10 @@ export async function streamPrivateDocument(req, res) {
   res.setHeader('Content-Type', doc.mime_type);
   res.setHeader('Cache-Control', 'no-store');
   return res.send(plainBuffer);
+}
+
+
+export async function listAdminDocumentsRecords(req, res) {
+  const rows = await query(`SELECT id,doc_role,mime_type,created_at FROM user_documents WHERE user_id=:1 ORDER BY created_at DESC`, [req.params.userId]);
+  return sendSuccess(res, 200, 'Records retrieved.', rows);
 }

@@ -72,6 +72,7 @@ export async function authenticate(req, res, next) {
 
     next();
   } catch (err) {
-    return sendError(res, 401, 'Invalid or expired authentication token.');
+    if (err instanceof jwt.JsonWebTokenError) return sendError(res, 401, 'Invalid or expired authentication token.');
+    return sendError(res, 503, 'Session validation temporarily unavailable.');
   }
 }

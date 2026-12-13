@@ -1,4 +1,4 @@
-// Sample roommate profiles (Ages 18-30, diverse occupations & complete 15-field preferences)
+// Sample roommate profiles (Ages 18-40, diverse occupations & complete 15-field preferences)
 
 export const roommatesData = [
   {

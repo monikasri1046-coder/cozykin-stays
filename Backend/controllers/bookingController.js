@@ -9,13 +9,19 @@ export async function createBooking(req, res) {
   if (!roomId || !joiningDate || !stayDurationMonths) {
     throw new AppError(400, 'roomId, joiningDate, and stayDurationMonths are required.');
   }
-  if (!agreementAccepted) {
+  if (!Number.isInteger(Number(stayDurationMonths)) || Number(stayDurationMonths) < 1 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(joiningDate) || !Number.isFinite(Date.parse(joiningDate)) ||
+      new Date(joiningDate).toISOString().slice(0, 10) !== joiningDate) {
+    throw new AppError(400, 'Enter a valid joining date and positive whole months.');
+  }
+  if (agreementAccepted !== true) {
     throw new AppError(400, 'You must accept the room booking agreement to proceed.');
   }
 
   const bookingId = `BKG-${uuidv4().slice(0, 8).toUpperCase()}`;
 
   const created = await withTransaction(async (conn) => {
+    await conn.execute('SELECT id FROM users WHERE id = :1 FOR UPDATE', [req.user.id]);
     const [existingActive] = await conn.execute(
       `SELECT id FROM bookings
        WHERE user_id = :1 AND status IN ('Pending', 'Approved', 'Payment Pending', 'Confirmed')
@@ -83,20 +89,28 @@ export async function adminReviewBooking(req, res) {
   }
 
   let targetUserId = null;
+  let confirmed = false;
   await withTransaction(async (conn) => {
     const [bookings] = await conn.execute('SELECT * FROM bookings WHERE id = :1 FOR UPDATE', [bookingId]);
     if (bookings.length === 0) throw new AppError(404, 'Booking not found.');
     const b = bookings[0];
+    if (b.status !== 'Pending') throw new AppError(409, 'Booking already reviewed.');
     targetUserId = b.user_id;
 
     if (decision === 'Approved') {
-      const [rooms] = await conn.execute('SELECT available_beds FROM rooms WHERE id = :1 FOR UPDATE', [b.room_id]);
-      if (rooms[0].available_beds < 1) {
+      const [rooms] = await conn.execute('SELECT available_beds, availability_status FROM rooms WHERE id = :1 FOR UPDATE', [b.room_id]);
+      if (rooms[0].availability_status !== 'Available' || rooms[0].available_beds < 1) {
         throw new AppError(409, 'Room no longer has available beds.');
       }
+      confirmed = b.security_deposit === 0;
+      if (confirmed) {
+        await conn.execute(`UPDATE rooms SET available_beds=available_beds-1,
+          availability_status=CASE WHEN available_beds=1 THEN 'Fully Occupied' ELSE 'Available' END
+          WHERE id=:1`, [b.room_id]);
+      }
       await conn.execute(
-        "UPDATE bookings SET status = 'Payment Pending', admin_notes = :1, approved_by = :2, approved_at = CURRENT_TIMESTAMP WHERE id = :3",
-        [notes || null, req.user.id, bookingId]
+        'UPDATE bookings SET status = :1, admin_notes = :2, approved_by = :3, approved_at = CURRENT_TIMESTAMP WHERE id = :4',
+        [confirmed ? 'Confirmed' : 'Payment Pending', notes || null, req.user.id, bookingId]
       );
     } else {
       await conn.execute(
@@ -119,7 +133,7 @@ export async function adminReviewBooking(req, res) {
     targetRole: 'user',
     category: 'Booking',
     title: `Booking ${decision}`,
-    message:
+    message: confirmed ? `Booking ${bookingId} is confirmed. No deposit is due.` :
       decision === 'Approved'
         ? `Your booking ${bookingId} is approved! Complete payment to confirm your room.`
         : `Your booking ${bookingId} was rejected. ${notes || ''}`,
@@ -138,14 +152,16 @@ export async function cancelBooking(req, res) {
     ]);
     if (rows.length === 0) throw new AppError(404, 'Booking not found.');
     const b = rows[0];
-    if (['Completed', 'Cancelled'].includes(b.status)) {
+    if (!['Pending','Payment Pending','Confirmed'].includes(b.status)) {
       throw new AppError(400, `Booking cannot be cancelled from ${b.status} status.`);
     }
 
+    const [active] = await conn.execute("SELECT id FROM room_memberships WHERE booking_id=:1 AND status IN ('Active','LeavingPending')", [bookingId]);
+    if (active.length) throw new AppError(409, 'Use checkout for an active stay.');
     await conn.execute("UPDATE bookings SET status = 'Cancelled' WHERE id = :1", [bookingId]);
     if (b.status === 'Confirmed') {
       await conn.execute(
-        "UPDATE rooms SET available_beds = LEAST(total_beds, available_beds + 1), availability_status = 'Available' WHERE id = :1",
+        "UPDATE rooms SET available_beds = LEAST(total_beds, available_beds + 1), availability_status = CASE WHEN availability_status='Fully Occupied' THEN 'Available' ELSE availability_status END WHERE id = :1",
         [b.room_id]
       );
       await conn.execute(
