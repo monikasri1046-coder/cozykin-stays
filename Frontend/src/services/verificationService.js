@@ -3,7 +3,6 @@ import { calculateExactAge, isEligibleAge } from './ageEligibility';
 // Supports DEMO MODE (clearly labelled simulated verification) when VITE_API_URL is unset,
 // and backend REST API integration when VITE_API_URL is configured.
 
-
 import { getCompletedRegistration, getPendingRegistration } from './otpService';
 import { getStoredSession } from './authService';
 

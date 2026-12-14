@@ -9,8 +9,8 @@ function AboutPage() {
         <div className="container">
           <h1>About Cozykin Stays</h1>
           <p>
-            Making accommodation search and roommate matching simple, affordable,
-            and inclusive for young adults aged 18–40.
+            Making accommodation search and roommate matching simple, affordable, and inclusive for
+            young adults aged 18–40.
           </p>
         </div>
       </div>

@@ -1,6 +1,10 @@
 # Cozykin Stays | Older ID photo and identity review
 
-**Proposed implementation** · [Project guide](README.md) · [React Native plan](MOBILE_IMPLEMENTATION_PLAN.md)
+**Review build and remaining roadmap** · [Project guide](README.md) · [React Native plan](MOBILE_IMPLEMENTATION_PLAN.md)
+
+## Implemented for the college review
+
+[Presentation mode](COLLEGE_REVIEW.md) uses an append-only verification_events table in migration 006. The latest event supplies the review stage and revision. Each resubmission gets a fresh reference. Staff request information, approve or reject with resident-visible notes. Private assistance requires contact consent. Document uploads require consent and a current alternative ID. Direct Aadhaar selection is disabled. This is manual review. Formal scheduling, private case notes, second-review enforcement, expiry jobs, approved Aadhaar mechanisms and case-linked appeals remain future work. The baseline and proposed design below describe the original gap and target architecture.
 
 ## Decision for the childhood-photo case
 
@@ -10,13 +14,13 @@ Keep the applicant's registration, OTP progress and account intact. Treat the vi
 
 ## Today and the change required
 
-| Existing behavior | Required change |
-|---|---|
-| [Registration and OTP](Backend/controllers/authController.js) create a pending account. Both contact checks allow activation. | Keep contact ownership, age eligibility and identity as separate checks. Resume incomplete onboarding after sign-in or interruption. |
-| [Live verification](Frontend/src/live/Account.jsx) asks for a reference, ID front, optional back and selfie. [App routing](Frontend/src/App.jsx) redirects demo face pages to manual review. | Add a choice before upload and contextual help. A selfie file alone establishes no liveness result. Keep demo scoring out of live decisions. |
-| [Controller](Backend/controllers/verificationController.js) merges a verification row, attaches files and accepts reviewer-provided biometric flags. | Stop treating unchecked flags as failures. Use versioned evidence and named decision methods. Only trusted provider results can populate biometric outcomes. |
-| [Admin queue](Frontend/src/live/Dashboard.jsx) allows a decision and notes. The resident can see review notes. | Separate private case notes from public instructions. Require reason codes and an evidence trail. Prevent stale decisions. |
-| [Role checks](Backend/middleware/roleMiddleware.js) protect verified workflows. | Enforce eligibility server-side for resident-only operations. Audit routes individually, including chat, matching, bookings, payments and replacements. Preserve support, existing stay records and refund access through appropriate ownership checks. |
+| Existing behavior                                                                                                                                                                            | Required change                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Registration and OTP](Backend/controllers/authController.js) create a pending account. Both contact checks allow activation.                                                                | Keep contact ownership, age eligibility and identity as separate checks. Resume incomplete onboarding after sign-in or interruption.                                                                                                                    |
+| [Live verification](Frontend/src/live/Account.jsx) asks for a reference, ID front, optional back and selfie. [App routing](Frontend/src/App.jsx) redirects demo face pages to manual review. | Add a choice before upload and contextual help. A selfie file alone establishes no liveness result. Keep demo scoring out of live decisions.                                                                                                            |
+| [Controller](Backend/controllers/verificationController.js) merges a verification row, attaches files and accepts reviewer-provided biometric flags.                                         | Stop treating unchecked flags as failures. Use versioned evidence and named decision methods. Only trusted provider results can populate biometric outcomes.                                                                                            |
+| [Admin queue](Frontend/src/live/Dashboard.jsx) allows a decision and notes. The resident can see review notes.                                                                               | Separate private case notes from public instructions. Require reason codes and an evidence trail. Prevent stale decisions.                                                                                                                              |
+| [Role checks](Backend/middleware/roleMiddleware.js) protect verified workflows.                                                                                                              | Enforce eligibility server-side for resident-only operations. Audit routes individually, including chat, matching, bookings, payments and replacements. Preserve support, existing stay records and refund access through appropriate ownership checks. |
 
 ## 1. Registration and return visits
 
@@ -33,15 +37,15 @@ Keep the applicant's registration, OTP progress and account intact. Treat the vi
 
 ## 2. Evidence and review decisions
 
-| Situation | Reviewer or system action | Resident result |
-|---|---|---|
-| Applicant reports an old photo, or reviewer cannot confidently compare it | Record `PHOTO_OUTDATED`. Offer a current accepted document or assisted review. | No fraud label or retry penalty |
-| Poor capture | Record `IMAGE_UNCLEAR` and identify the specific page or selfie needed. | Replace only that item |
-| Current alternative ID supplied | Confirm document authenticity by the approved method, compare name and DOB, and establish the link to the presenter. Record limitations and method. | Approve if policy is satisfied |
-| No newer ID | Offer an accessible in-person review or an approved private attended session. Inspect originals and independent permitted corroboration. Do not record calls by default. | Escalate if evidence remains insufficient |
-| Name or DOB discrepancy | Request a correction or approved supporting evidence. Distinguish transliteration and name changes from material inconsistencies. | Explain the next step without disclosing third-party data |
-| Suspected duplication or tampering | Privately escalate to a second authorized reviewer. Separate an identity hold from account suspension. | Neutral review notice and appeal path |
-| Clear evidence still insufficient | Require a documented second review before adverse action in an old-photo case. | Specific understandable reason, resubmission or appeal |
+| Situation                                                                 | Reviewer or system action                                                                                                                                                | Resident result                                           |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Applicant reports an old photo, or reviewer cannot confidently compare it | Record `PHOTO_OUTDATED`. Offer a current accepted document or assisted review.                                                                                           | No fraud label or retry penalty                           |
+| Poor capture                                                              | Record `IMAGE_UNCLEAR` and identify the specific page or selfie needed.                                                                                                  | Replace only that item                                    |
+| Current alternative ID supplied                                           | Confirm document authenticity by the approved method, compare name and DOB, and establish the link to the presenter. Record limitations and method.                      | Approve if policy is satisfied                            |
+| No newer ID                                                               | Offer an accessible in-person review or an approved private attended session. Inspect originals and independent permitted corroboration. Do not record calls by default. | Escalate if evidence remains insufficient                 |
+| Name or DOB discrepancy                                                   | Request a correction or approved supporting evidence. Distinguish transliteration and name changes from material inconsistencies.                                        | Explain the next step without disclosing third-party data |
+| Suspected duplication or tampering                                        | Privately escalate to a second authorized reviewer. Separate an identity hold from account suspension.                                                                   | Neutral review notice and appeal path                     |
+| Clear evidence still insufficient                                         | Require a documented second review before adverse action in an old-photo case.                                                                                           | Specific understandable reason, resubmission or appeal    |
 
 A matching name, mobile OTP, college card, age estimate or valid QR signature alone is insufficient. Do not alter the ID image, generate an aged face or store face embeddings for this feature. Keep automated face matching out of the first release. If introduced later, evaluate false rejections across age gaps, obtain the required approvals and retain human recourse. Distinguish `not_run`, `unavailable`, `inconclusive` and measured outcomes.
 
@@ -58,28 +62,28 @@ The current generic upload path accepts Aadhaar and derives a reference hash. Do
 
 Keep existing Oracle status constraints compatible. Use `users.verification_status` as the access decision and a separate case stage for workflow. Only an authorized final approval sets Verified. An old-photo reason never changes account_status.
 
-| Case stage | Existing verification status | Next action |
-|---|---|---|
-| No submission | Pending | Choose method |
-| Submitted, assigned, assisted review, escalated | Under Review | Wait, schedule or review |
-| Information requested | Under Review | Upload only requested evidence or request assistance |
-| Approved | Verified | Unlock authorized functions |
-| Declined | Rejected | Appeal or approved resubmission |
-| Appeal open | Rejected | Independent reviewer reassesses. Grant access only on approval. |
+| Case stage                                      | Existing verification status | Next action                                                     |
+| ----------------------------------------------- | ---------------------------- | --------------------------------------------------------------- |
+| No submission                                   | Pending                      | Choose method                                                   |
+| Submitted, assigned, assisted review, escalated | Under Review                 | Wait, schedule or review                                        |
+| Information requested                           | Under Review                 | Upload only requested evidence or request assistance            |
+| Approved                                        | Verified                     | Unlock authorized functions                                     |
+| Declined                                        | Rejected                     | Appeal or approved resubmission                                 |
+| Appeal open                                     | Rejected                     | Independent reviewer reassesses. Grant access only on approval. |
 
 **Proposed migration 006** — Add `verification_cases` with UUID, user, stage, reason, selected method, version, assigned reviewer and timestamps. Keep one open case per resident using an Oracle function-based unique index. Add `verification_events` for actor, previous/next stage, public message code, restricted note, method and timestamp. Link evidence to case and revision in `user_documents`. Add superseded and purge dates. Link existing appeals to the case. Store consent version and timestamp separately. Preserve prior decisions. Backfill without reclassifying historical zero flags as failed checks. Add the migration to the runner and schema check. Update the development cleanup allowlist in child-first order.
 
 **Proposed contracts** — Paths include `/api`. Keep existing clients working during rollout.
 
-| Endpoint | Behavior |
-|---|---|
-| `POST /api/verification/submit` | Extend multipart submission with method, old-photo reason, consent version and idempotency key. Validate files by method. Reject prohibited evidence before writing it. |
-| `POST /api/verification/assistance` | Open or reuse a case without requiring an upload. Record preferred channel and availability. Return the case ID and next step. |
-| `GET /api/verification/status` | Return stage, version, public reason, requested evidence, allowed actions and latest public update. Never return internal notes. |
-| `POST /api/verification/cases/:id/evidence` | Check owner, version, stage and requested evidence types. Create a new revision and return to review. |
-| `GET /api/verification/admin/queue` | Add filters for stage, reason, assignee and waiting time. Limit evidence access to authorized reviewers. |
-| `PATCH /api/verification/admin/:userId/review` | Accept case ID, expected version, decision, method, reason and separate messages. Reject stale decisions with 409. |
-| `POST /api/users/me/appeals` | Reuse the appeal workflow with a case ID, one open appeal and a different reviewer. Resolve the identity decision with the appeal outcome. |
+| Endpoint                                       | Behavior                                                                                                                                                                |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/verification/submit`                | Extend multipart submission with method, old-photo reason, consent version and idempotency key. Validate files by method. Reject prohibited evidence before writing it. |
+| `POST /api/verification/assistance`            | Open or reuse a case without requiring an upload. Record preferred channel and availability. Return the case ID and next step.                                          |
+| `GET /api/verification/status`                 | Return stage, version, public reason, requested evidence, allowed actions and latest public update. Never return internal notes.                                        |
+| `POST /api/verification/cases/:id/evidence`    | Check owner, version, stage and requested evidence types. Create a new revision and return to review.                                                                   |
+| `GET /api/verification/admin/queue`            | Add filters for stage, reason, assignee and waiting time. Limit evidence access to authorized reviewers.                                                                |
+| `PATCH /api/verification/admin/:userId/review` | Accept case ID, expected version, decision, method, reason and separate messages. Reject stale decisions with 409.                                                      |
+| `POST /api/users/me/appeals`                   | Reuse the appeal workflow with a case ID, one open appeal and a different reviewer. Resolve the identity decision with the appeal outcome.                              |
 
 Lock the case and user in a consistent order. Validate the transition, update the case and both existing status fields, and append the event in one transaction. Use a transactional notification outbox for retries. An upload failure must clean up new temporary files without removing the last good revision. Restrict old revisions, audit views and downloads, and run a monitored retention job covering expired files, metadata and backups. Keep sensitive details out of logs, push notifications, analytics and email.
 

@@ -19,28 +19,32 @@ GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE TO cozykin_stays;
 
 3. Set `ORACLE_USER`, `ORACLE_PASSWORD` and `ORACLE_CONNECT_STRING` in Backend/.env. Use the actual service such as `localhost:1521/XEPDB1` or `localhost:1521/FREEPDB1`. Test interactively with `sqlplus cozykin_stays@localhost:1521/XEPDB1` and enter the password at the prompt. Keep privileged DBA credentials out of the app.
 4. Pool defaults for `ORACLE_POOL_MIN`, `ORACLE_POOL_MAX` and `ORACLE_POOL_INCREMENT` are 2, 10 and 1. Leave `ORACLE_CLIENT_LIB_DIR` empty for Thin mode. For Thick mode install compatible Oracle Instant Client libraries and set their directory. See [node-oracledb installation](https://node-oracledb.readthedocs.io/en/latest/user_guide/installation.html).
-5. Set [application secrets and first administrator](../INTEGRATIONS.md#application-secrets). On an empty schema run `npm run migrate` then `npm run db:check`. The Node runner applies 001, 003, 004 and 005. Review [optional PL/SQL](migrations/002_plsql_triggers_and_procs.sql) with your DBA separately before enabling triggers or procedures. These may need additional grants. Oracle DDL may commit independently. Back up existing schemas before upgrades.
+5. Set [application secrets and first administrator](../INTEGRATIONS.md#application-secrets). On an empty schema run `npm run migrate` then `npm run db:check`. The Node runner applies 001, 003, 004, 005 and 006. Review [optional PL/SQL](migrations/002_plsql_triggers_and_procs.sql) with your DBA separately before enabling triggers or procedures. These may need additional grants. Oracle DDL may commit independently. Back up existing schemas before upgrades.
 
 ## Command reference
 
-| Command | Purpose and side effects |
-|---|---|
-| `npm ci` | Restore locked dependencies. Replaces node_modules. |
-| `npm run dev` | Start Express and Socket.IO with nodemon for development. |
-| `npm start` | Run server.js once. Set NODE_ENV separately. No automatic migrations or fixtures. |
-| `npm run db:check` | Check configured Oracle columns and public room routes. |
-| `npm run migrate` | Create application objects and roles. Optionally bootstrap the first superadmin. Existing object names are skipped, so check schema drift separately. |
-| `npm run migrate:workflows` | Apply 003 for contact and leave records on an existing 001 installation. |
-| `npm run migrate:notifications` | Apply 004 for per-recipient inbox state. |
-| `npm run migrate:payments` | Apply 005 for payment events and refund dispatch. |
-| `npm run seed:check` | Exercise two seed runs and roll back. |
-| `npm run seed` | Persist development fixtures, skipping existing sample identifiers. |
-| `npm run db:clear:check` | Preview application row counts without writes. |
-| `npm run db:clear` | Requires the confirmation argument described below. Destructive. |
-| `npm run db:repair-demo-hashes` | Replace only legacy numbered demo placeholders. Requires password recovery afterward. |
-| `npm test` | Run Node route and utility tests, including bcrypt. |
-| `npm run test:oracle` | Development Oracle integration tests with simulated providers, temporary users, private files and rollback. Sequences may advance. |
-| `npm run test:concurrency` | Isolated development database only. Uses two connections and commits temporary fixtures to race final-bed and refund requests. Cleans them up after testing. |
+| Command                         | Purpose and side effects                                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`                        | Restore locked dependencies. Replaces node_modules.                                                                                                            |
+| `npm run dev`                   | Start Express and Socket.IO with nodemon for development.                                                                                                      |
+| `npm start`                     | Run server.js once. Set NODE_ENV separately. No automatic migrations or fixtures.                                                                              |
+| `npm run db:check`              | Check configured Oracle columns and public room routes.                                                                                                        |
+| `npm run migrate`               | Create application objects and roles. Optionally bootstrap the first superadmin. Existing object names are skipped, so check schema drift separately.          |
+| `npm run migrate:workflows`     | Apply 003 for contact and leave records on an existing 001 installation.                                                                                       |
+| `npm run migrate:notifications` | Apply 004 for per-recipient inbox state.                                                                                                                       |
+| `npm run migrate:payments`      | Apply 005 for payment events and refund dispatch.                                                                                                              |
+| `npm run migrate:identity`      | Apply 006 to add verification event history on an existing schema.                                                                                             |
+| `npm run seed:review`           | Development only. Add applicant@example.test with pending identity status alongside the usual samples. Requires SEED_PASSWORD. Use -- --dry-run for a preview. |
+| `npm run review:build`          | Build both clients including the Expo web export. Install dependencies in all three apps first.                                                                |
+| `npm run review`                | Serve both builds and the local API for the [college walkthrough](../COLLEGE_REVIEW.md).                                                                       |
+| `npm run seed:check`            | Exercise two seed runs and roll back.                                                                                                                          |
+| `npm run seed`                  | Persist development fixtures, skipping existing sample identifiers.                                                                                            |
+| `npm run db:clear:check`        | Preview application row counts without writes.                                                                                                                 |
+| `npm run db:clear`              | Requires the confirmation argument described below. Destructive.                                                                                               |
+| `npm run db:repair-demo-hashes` | Replace only legacy numbered demo placeholders. Requires password recovery afterward.                                                                          |
+| `npm test`                      | Run Node route and utility tests, including bcrypt.                                                                                                            |
+| `npm run test:oracle`           | Development Oracle integration tests with simulated providers, temporary users, private files and rollback. Sequences may advance.                             |
+| `npm run test:concurrency`      | Isolated development database only. Uses two connections and commits temporary fixtures to race final-bed and refund requests. Cleans them up after testing.   |
 
 ### Optional development fixtures
 

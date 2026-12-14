@@ -84,7 +84,11 @@ export function checkDuplicateUser({ email, mobile, excludeUserId = null }) {
     if (normEmail && normalizeEmail(u.email) === normEmail) {
       duplicateEmail = true;
     }
-    if (normMobile && normMobile.length === 10 && normalizeIndianMobile(u.mobile || u.phone) === normMobile) {
+    if (
+      normMobile &&
+      normMobile.length === 10 &&
+      normalizeIndianMobile(u.mobile || u.phone) === normMobile
+    ) {
       duplicateMobile = true;
     }
   }
@@ -96,7 +100,12 @@ export function checkDuplicateUser({ email, mobile, excludeUserId = null }) {
       const p = JSON.parse(pendingRaw);
       if (!excludeUserId || p.id !== excludeUserId) {
         if (normEmail && normalizeEmail(p.email) === normEmail) duplicateEmail = true;
-        if (normMobile && normMobile.length === 10 && normalizeIndianMobile(p.mobile) === normMobile) duplicateMobile = true;
+        if (
+          normMobile &&
+          normMobile.length === 10 &&
+          normalizeIndianMobile(p.mobile) === normMobile
+        )
+          duplicateMobile = true;
       }
     }
   } catch {
@@ -107,7 +116,12 @@ export function checkDuplicateUser({ email, mobile, excludeUserId = null }) {
     const alerts = safeRead(KEYS.DUPLICATE_ALERTS, []);
     alerts.unshift({
       id: `DUP-${Date.now()}`,
-      type: duplicateEmail && duplicateMobile ? 'Email & Mobile' : duplicateEmail ? 'Email Address' : 'Mobile Number',
+      type:
+        duplicateEmail && duplicateMobile
+          ? 'Email & Mobile'
+          : duplicateEmail
+            ? 'Email Address'
+            : 'Mobile Number',
       maskedIdentifier: duplicateEmail ? maskEmailForLog(email) : maskMobileForLog(mobile),
       detectedAt: new Date().toISOString(),
       status: 'Blocked at Registration',
@@ -119,13 +133,14 @@ export function checkDuplicateUser({ email, mobile, excludeUserId = null }) {
     hasDuplicate: duplicateEmail || duplicateMobile,
     duplicateEmail,
     duplicateMobile,
-    message: duplicateEmail && duplicateMobile
-      ? 'An account with this email address and mobile number already exists.'
-      : duplicateEmail
-        ? 'An account with this email address is already registered.'
-        : duplicateMobile
-          ? 'An account with this mobile number is already registered.'
-          : '',
+    message:
+      duplicateEmail && duplicateMobile
+        ? 'An account with this email address and mobile number already exists.'
+        : duplicateEmail
+          ? 'An account with this email address is already registered.'
+          : duplicateMobile
+            ? 'An account with this mobile number is already registered.'
+            : '',
   };
 }
 
@@ -144,7 +159,9 @@ export async function hashIdentityReference(docType, docNumber) {
   const raw = `${(docType || '').toUpperCase()}:${(docNumber || '').replace(/\s+/g, '').toUpperCase()}`;
   if (window?.crypto?.subtle) {
     const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
-    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    return Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
   }
   return `hash_${raw.length}_${raw.slice(-4)}`;
 }
@@ -173,7 +190,8 @@ export async function checkAndRegisterIdentityDuplicate({ userId, docType, docNu
     });
     return {
       isDuplicate: true,
-      message: 'This identity document is already linked to another Cozykin Stays account. Please contact support or submit an appeal.',
+      message:
+        'This identity document is already linked to another Cozykin Stays account. Please contact support or submit an appeal.',
     };
   }
   const filtered = records.filter((r) => r.userId !== userId);
@@ -188,10 +206,12 @@ export async function checkAndRegisterIdentityDuplicate({ userId, docType, docNu
 
 export function getLoginProtectionState(identifier) {
   const key = (identifier || '').trim().toLowerCase();
-  if (!key) return { locked: false, attempts: 0, remainingAttempts: MAX_LOGIN_ATTEMPTS, unlockAt: null };
+  if (!key)
+    return { locked: false, attempts: 0, remainingAttempts: MAX_LOGIN_ATTEMPTS, unlockAt: null };
   const map = safeRead(KEYS.LOGIN_ATTEMPTS, {});
   const entry = map[key];
-  if (!entry) return { locked: false, attempts: 0, remainingAttempts: MAX_LOGIN_ATTEMPTS, unlockAt: null };
+  if (!entry)
+    return { locked: false, attempts: 0, remainingAttempts: MAX_LOGIN_ATTEMPTS, unlockAt: null };
 
   const now = Date.now();
   if (entry.lockUntil && now < entry.lockUntil) {
@@ -205,7 +225,11 @@ export function getLoginProtectionState(identifier) {
   }
 
   // Expired window or lockout
-  if (entry.lastAttempt && now - entry.lastAttempt > RATE_LIMIT_WINDOW_MS && (!entry.lockUntil || now >= entry.lockUntil)) {
+  if (
+    entry.lastAttempt &&
+    now - entry.lastAttempt > RATE_LIMIT_WINDOW_MS &&
+    (!entry.lockUntil || now >= entry.lockUntil)
+  ) {
     return { locked: false, attempts: 0, remainingAttempts: MAX_LOGIN_ATTEMPTS, unlockAt: null };
   }
 
@@ -222,9 +246,10 @@ export function recordFailedLoginAttempt(identifier, reason = 'Invalid credentia
   if (!key) return getLoginProtectionState(identifier);
   const map = safeRead(KEYS.LOGIN_ATTEMPTS, {});
   const now = Date.now();
-  const prev = map[key] && now - map[key].lastAttempt <= RATE_LIMIT_WINDOW_MS
-    ? map[key]
-    : { count: 0, history: [] };
+  const prev =
+    map[key] && now - map[key].lastAttempt <= RATE_LIMIT_WINDOW_MS
+      ? map[key]
+      : { count: 0, history: [] };
 
   const count = (prev.count || 0) + 1;
   const lockUntil = count >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_DURATION_MS : null;
@@ -236,7 +261,8 @@ export function recordFailedLoginAttempt(identifier, reason = 'Invalid credentia
   map[key] = { count, lastAttempt: now, lockUntil, history };
   safeWrite(KEYS.LOGIN_ATTEMPTS, map);
 
-  const riskLevel = count >= MAX_LOGIN_ATTEMPTS ? 'High Risk' : count >= 3 ? 'Medium Risk' : 'Low Risk';
+  const riskLevel =
+    count >= MAX_LOGIN_ATTEMPTS ? 'High Risk' : count >= 3 ? 'Medium Risk' : 'Low Risk';
   recordSecurityIncident({
     identifier: key.includes('@') ? maskEmailForLog(key) : maskMobileForLog(key),
     riskLevel,
@@ -270,7 +296,9 @@ export function clearLoginAttempts(identifier) {
 export function getAllLoginAttemptReports() {
   const map = safeRead(KEYS.LOGIN_ATTEMPTS, {});
   return Object.entries(map).map(([identifier, entry]) => ({
-    identifier: identifier.includes('@') ? maskEmailForLog(identifier) : maskMobileForLog(identifier),
+    identifier: identifier.includes('@')
+      ? maskEmailForLog(identifier)
+      : maskMobileForLog(identifier),
     rawKey: identifier,
     count: entry.count || 0,
     lastAttempt: entry.lastAttempt ? new Date(entry.lastAttempt).toISOString() : null,
@@ -285,7 +313,11 @@ export function recordOtpFailure({ channel, identifier, reason }) {
   list.unshift({
     id: `OTPF-${Date.now()}`,
     channel: channel || 'email',
-    identifier: identifier ? (identifier.includes('@') ? maskEmailForLog(identifier) : maskMobileForLog(identifier)) : '***',
+    identifier: identifier
+      ? identifier.includes('@')
+        ? maskEmailForLog(identifier)
+        : maskMobileForLog(identifier)
+      : '***',
     reason: reason || 'Invalid OTP',
     at: new Date().toISOString(),
   });
@@ -400,7 +432,9 @@ export function getAllDeviceSessions() {
 
 export function revokeDeviceSession(sessionId) {
   const sessions = safeRead(KEYS.DEVICE_SESSIONS, []).map((s) =>
-    s.sessionId === sessionId ? { ...s, status: 'Logged Out', lastActiveDate: new Date().toISOString() } : s
+    s.sessionId === sessionId
+      ? { ...s, status: 'Logged Out', lastActiveDate: new Date().toISOString() }
+      : s
   );
   safeWrite(KEYS.DEVICE_SESSIONS, sessions);
   return sessions;
@@ -434,7 +468,14 @@ export function markCurrentDeviceLoggedOut(userId) {
 /* Security Incidents, Account Blocking & User Appeals                        */
 /* -------------------------------------------------------------------------- */
 
-export function recordSecurityIncident({ userId = null, userName = '', identifier = '', riskLevel = 'Low Risk', category, description }) {
+export function recordSecurityIncident({
+  userId = null,
+  userName = '',
+  identifier = '',
+  riskLevel = 'Low Risk',
+  category,
+  description,
+}) {
   const incidents = safeRead(KEYS.SECURITY_INCIDENTS, []);
   const item = {
     id: `INC-${Date.now()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
@@ -469,7 +510,9 @@ export function resolveSecurityIncident(incidentId, adminName = 'Admin') {
 export function checkUserAccountAccessStatus(user) {
   if (!user) return { allowed: true, status: 'Active' };
   const managed = getManagedUsers().find(
-    (u) => u.id === user.id || (u.email && user.email && normalizeEmail(u.email) === normalizeEmail(user.email))
+    (u) =>
+      u.id === user.id ||
+      (u.email && user.email && normalizeEmail(u.email) === normalizeEmail(user.email))
   );
   if (!managed) return { allowed: true, status: 'Active' };
   const status = (managed.accountStatus || managed.status || 'Active').toLowerCase();
@@ -477,14 +520,18 @@ export function checkUserAccountAccessStatus(user) {
     return {
       allowed: false,
       status: 'Blocked',
-      reason: managed.blockReason || 'Your account has been blocked due to a security or policy violation. You may submit an appeal.',
+      reason:
+        managed.blockReason ||
+        'Your account has been blocked due to a security or policy violation. You may submit an appeal.',
     };
   }
   if (status === 'suspended' || status === 'temporarily suspended') {
     return {
       allowed: false,
       status: 'Suspended',
-      reason: managed.blockReason || 'Your account is temporarily suspended pending security review. You may submit an appeal.',
+      reason:
+        managed.blockReason ||
+        'Your account is temporarily suspended pending security review. You may submit an appeal.',
     };
   }
   return { allowed: true, status: 'Active' };
@@ -506,7 +553,8 @@ export function setAccountSecurityStatus({ userId, status, reason, adminName = '
   });
   recordSecurityIncident({
     userId,
-    riskLevel: status === 'Blocked' ? 'High Risk' : status === 'Suspended' ? 'Medium Risk' : 'Low Risk',
+    riskLevel:
+      status === 'Blocked' ? 'High Risk' : status === 'Suspended' ? 'Medium Risk' : 'Low Risk',
     category: `Account ${status}`,
     description: reason || `Account status changed to ${status} by ${adminName}`,
   });
@@ -516,9 +564,10 @@ export function setAccountSecurityStatus({ userId, status, reason, adminName = '
     targetUserId: userId,
     variables: {
       title: `Account Status Update: ${status}`,
-      message: status === 'Active'
-        ? 'Your Cozykin Stays account has been reactivated.'
-        : `Your account has been ${status.toLowerCase()}. Reason: ${reason || 'Security review'}. You can submit an appeal from your dashboard or support.`,
+      message:
+        status === 'Active'
+          ? 'Your Cozykin Stays account has been reactivated.'
+          : `Your account has been ${status.toLowerCase()}. Reason: ${reason || 'Security review'}. You can submit an appeal from your dashboard or support.`,
     },
     actionTab: 'settings',
   });
@@ -612,7 +661,8 @@ export const CONSENT_PURPOSES = [
   {
     id: 'identity_verification',
     title: 'Identity & Face Liveness Verification',
-    purpose: 'Preventing fake accounts and verifying tenant identity via authorized verification workflows.',
+    purpose:
+      'Preventing fake accounts and verifying tenant identity via authorized verification workflows.',
     required: true,
     version: 'DPDP-v2025.1',
   },
@@ -709,7 +759,12 @@ export function getDpdpComplianceConfig() {
 }
 
 export function updateDpdpComplianceConfig(patch, actor = 'Super Admin') {
-  const next = { ...getDpdpComplianceConfig(), ...patch, updatedAt: new Date().toISOString(), updatedBy: actor };
+  const next = {
+    ...getDpdpComplianceConfig(),
+    ...patch,
+    updatedAt: new Date().toISOString(),
+    updatedBy: actor,
+  };
   safeWrite(KEYS.DPDP_CONFIG, next);
   appendAuditLog({
     actor,
@@ -724,10 +779,16 @@ export function updateDpdpComplianceConfig(patch, actor = 'Super Admin') {
 /* Private Image Storage & File Validation Helpers                            */
 /* -------------------------------------------------------------------------- */
 
-export function validatePrivateMediaUpload(file, { allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'], maxSizeMb = 5 } = {}) {
+export function validatePrivateMediaUpload(
+  file,
+  { allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'], maxSizeMb = 5 } = {}
+) {
   if (!file) return { valid: false, error: 'No file selected.' };
   if (!allowedTypes.includes(file.type)) {
-    return { valid: false, error: `Unsupported file type (${file.type || 'unknown'}). Allowed: JPG, JPEG, PNG.` };
+    return {
+      valid: false,
+      error: `Unsupported file type (${file.type || 'unknown'}). Allowed: JPG, JPEG, PNG.`,
+    };
   }
   const maxBytes = maxSizeMb * 1024 * 1024;
   if (file.size > maxBytes) {

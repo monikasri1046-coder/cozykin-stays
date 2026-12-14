@@ -59,7 +59,6 @@ function getTodayDateString() {
   return `${year}-${month}-${day}`;
 }
 
-
 function validatePassword(password) {
   if (!password) return 'Password is required.';
   if (password.length < 8) return 'Password must be at least 8 characters long.';
@@ -256,9 +255,7 @@ function RegisterPage() {
 
   const currentErrors = validateAllFields(formData, photoError);
   const isFormValid =
-    Object.keys(currentErrors).length === 0 &&
-    calculatedAge !== null &&
-    isAgeEligible;
+    Object.keys(currentErrors).length === 0 && calculatedAge !== null && isAgeEligible;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -272,8 +269,7 @@ function RegisterPage() {
 
     const validationErrors = syncValidation(formData);
     const dobCheck = calculateExactAge(formData.dob);
-    const eligibleNow =
-      dobCheck.valid && isEligibleAge(dobCheck.age);
+    const eligibleNow = dobCheck.valid && isEligibleAge(dobCheck.age);
 
     setCalculatedAge(dobCheck.valid ? dobCheck.age : null);
     setIsAgeEligible(eligibleNow);
@@ -286,10 +282,20 @@ function RegisterPage() {
 
     if (isApiEnabled()) {
       try {
-        await apiRequest('/api/auth/register', { method: 'POST', body: { ...formData, userCategory: formData.userCategory === 'Working Professional' ? 'Employee' : formData.userCategory, gender: formData.gender || 'Prefer not to say' } });
+        await apiRequest('/api/auth/register', {
+          method: 'POST',
+          body: {
+            ...formData,
+            userCategory:
+              formData.userCategory === 'Working Professional' ? 'Employee' : formData.userCategory,
+            gender: formData.gender || 'Prefer not to say',
+          },
+        });
         savePendingRegistration(formData);
         navigate('/otp-verification');
-      } catch (error) { setSubmitError(error.message); }
+      } catch (error) {
+        setSubmitError(error.message);
+      }
       return;
     }
 
@@ -354,6 +360,10 @@ function RegisterPage() {
           <span className="section-badge">Ages 18–40 Eligible</span>
           <h1>Create Your Account</h1>
           <p>
+            Old Aadhaar photo? After email and mobile verification, use another current photo ID or
+            request a private review. No Aadhaar upload is required.
+          </p>
+          <p>
             Join Cozykin Stays and discover comfortable accommodation while connecting with the
             right roommates.
           </p>
@@ -392,9 +402,7 @@ function RegisterPage() {
                   onBlur={() => handleBlur('fullName')}
                 />
               </div>
-              {showFieldError('fullName') && (
-                <p className="field-error-msg">{errors.fullName}</p>
-              )}
+              {showFieldError('fullName') && <p className="field-error-msg">{errors.fullName}</p>}
             </div>
 
             <div className="form-group">
@@ -488,8 +496,9 @@ function RegisterPage() {
                 Password <span className="required-star">*</span>
               </label>
               <div
-                className={`input-with-icon password-input-wrap ${showFieldError('password') ? 'has-error' : ''
-                  }`}
+                className={`input-with-icon password-input-wrap ${
+                  showFieldError('password') ? 'has-error' : ''
+                }`}
               >
                 <Lock size={17} className="field-icon" aria-hidden="true" />
                 <input
@@ -510,9 +519,7 @@ function RegisterPage() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              {showFieldError('password') && (
-                <p className="field-error-msg">{errors.password}</p>
-              )}
+              {showFieldError('password') && <p className="field-error-msg">{errors.password}</p>}
             </div>
 
             <div className="form-group">
@@ -520,8 +527,9 @@ function RegisterPage() {
                 Confirm Password <span className="required-star">*</span>
               </label>
               <div
-                className={`input-with-icon password-input-wrap ${showFieldError('confirmPassword') ? 'has-error' : ''
-                  }`}
+                className={`input-with-icon password-input-wrap ${
+                  showFieldError('confirmPassword') ? 'has-error' : ''
+                }`}
               >
                 <Lock size={17} className="field-icon" aria-hidden="true" />
                 <input
@@ -536,7 +544,9 @@ function RegisterPage() {
                 <button
                   type="button"
                   className="password-toggle"
-                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  aria-label={
+                    showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
+                  }
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                 >
                   {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -609,8 +619,9 @@ function RegisterPage() {
               Occupation Details <span className="required-star">*</span>
             </label>
             <div
-              className={`input-with-icon textarea-with-icon ${showFieldError('occupationDetails') ? 'has-error' : ''
-                }`}
+              className={`input-with-icon textarea-with-icon ${
+                showFieldError('occupationDetails') ? 'has-error' : ''
+              }`}
             >
               <FileText size={17} className="field-icon" aria-hidden="true" />
               <textarea
@@ -628,63 +639,60 @@ function RegisterPage() {
             )}
           </div>
 
-          {isApiEnabled() ? <p>Upload a profile photo after signing in.</p> : (
-          <div className="form-group">
-            <label htmlFor="reg-photo">Profile Photo (JPG, JPEG, PNG)</label>
-            <div className="photo-upload-box">
-              {photoPreview ? (
-                <div className="photo-preview-row">
-                  <img
-                    src={photoPreview}
-                    alt="Profile preview"
-                    className="photo-preview-img"
-                  />
-                  <div className="photo-preview-info">
-                    <p className="photo-file-name">
-                      {profilePhoto ? profilePhoto.name : 'Selected photo'}
-                    </p>
-                    <div className="photo-actions">
-                      <button
-                        type="button"
-                        className="btn-photo-change"
-                        onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                      >
-                        <Camera size={15} />
-                        Change Photo
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-photo-remove"
-                        onClick={handleRemovePhoto}
-                      >
-                        <X size={15} />
-                        Remove
-                      </button>
+          {isApiEnabled() ? (
+            <p>Upload a profile photo after signing in.</p>
+          ) : (
+            <div className="form-group">
+              <label htmlFor="reg-photo">Profile Photo (JPG, JPEG, PNG)</label>
+              <div className="photo-upload-box">
+                {photoPreview ? (
+                  <div className="photo-preview-row">
+                    <img src={photoPreview} alt="Profile preview" className="photo-preview-img" />
+                    <div className="photo-preview-info">
+                      <p className="photo-file-name">
+                        {profilePhoto ? profilePhoto.name : 'Selected photo'}
+                      </p>
+                      <div className="photo-actions">
+                        <button
+                          type="button"
+                          className="btn-photo-change"
+                          onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                        >
+                          <Camera size={15} />
+                          Change Photo
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-photo-remove"
+                          onClick={handleRemovePhoto}
+                        >
+                          <X size={15} />
+                          Remove
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <label htmlFor="reg-photo" className="photo-dropzone">
-                  <Camera size={22} />
-                  <span>Click to upload a profile picture (JPG, JPEG, or PNG)</span>
-                </label>
+                ) : (
+                  <label htmlFor="reg-photo" className="photo-dropzone">
+                    <Camera size={22} />
+                    <span>Click to upload a profile picture (JPG, JPEG, or PNG)</span>
+                  </label>
+                )}
+
+                <input
+                  ref={fileInputRef}
+                  id="reg-photo"
+                  name="profilePhoto"
+                  type="file"
+                  accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                  className="photo-file-input"
+                  onChange={handlePhotoChange}
+                />
+              </div>
+              {(photoError || showFieldError('profilePhoto')) && (
+                <p className="field-error-msg">{photoError || errors.profilePhoto}</p>
               )}
-
-              <input
-                ref={fileInputRef}
-                id="reg-photo"
-                name="profilePhoto"
-                type="file"
-                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                className="photo-file-input"
-                onChange={handlePhotoChange}
-              />
             </div>
-            {(photoError || showFieldError('profilePhoto')) && (
-              <p className="field-error-msg">{photoError || errors.profilePhoto}</p>
-            )}
-          </div>
-
           )}
           {/* Consent Checkboxes */}
           <div className="consent-group">

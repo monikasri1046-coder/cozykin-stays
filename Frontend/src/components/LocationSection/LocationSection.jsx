@@ -43,8 +43,7 @@ function LocationSection() {
           <span className="section-badge">Explore Neighborhoods</span>
           <h2 className="section-title">Find Accommodation Near You</h2>
           <p className="section-subtitle">
-            Search for rooms and roommates in your preferred city, area, or
-            nearby location.
+            Search for rooms and roommates in your preferred city, area, or nearby location.
           </p>
         </div>
 

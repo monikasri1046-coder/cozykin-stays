@@ -22,9 +22,9 @@ function Footer() {
             <span>Cozykin Stays</span>
           </Link>
           <p className="footer-desc">
-            A smart accommodation search and roommate connectivity platform built
-            for young adults aged 18–40—helping working professionals, students,
-            and fresh graduates find affordable spaces and compatible roommates.
+            A smart accommodation search and roommate connectivity platform built for young adults
+            aged 18–40—helping working professionals, students, and fresh graduates find affordable
+            spaces and compatible roommates.
           </p>
           <div className="footer-socials">
             <a href="#facebook" aria-label="Facebook" onClick={(e) => e.preventDefault()}>
@@ -46,10 +46,18 @@ function Footer() {
         <div className="footer-links-col">
           <h4>Quick Links</h4>
           <ul>
-            <li><Link to="/find-room">Find Room</Link></li>
-            <li><Link to="/find-roommate">Find Roommate</Link></li>
-            <li><Link to="/about">About Us</Link></li>
-            <li><Link to="/contact">Contact Us</Link></li>
+            <li>
+              <Link to="/find-room">Find Room</Link>
+            </li>
+            <li>
+              <Link to="/find-roommate">Find Roommate</Link>
+            </li>
+            <li>
+              <Link to="/about">About Us</Link>
+            </li>
+            <li>
+              <Link to="/contact">Contact Us</Link>
+            </li>
           </ul>
         </div>
 
@@ -57,10 +65,18 @@ function Footer() {
         <div className="footer-links-col">
           <h4>Explore</h4>
           <ul>
-            <li><Link to="/how-it-works">How It Works</Link></li>
-            <li><Link to="/safety">Safety &amp; Verification</Link></li>
-            <li><Link to="/location">Location Search</Link></li>
-            <li><Link to="/register">Create Account</Link></li>
+            <li>
+              <Link to="/how-it-works">How It Works</Link>
+            </li>
+            <li>
+              <Link to="/safety">Safety &amp; Verification</Link>
+            </li>
+            <li>
+              <Link to="/location">Location Search</Link>
+            </li>
+            <li>
+              <Link to="/register">Create Account</Link>
+            </li>
           </ul>
         </div>
 
@@ -68,9 +84,15 @@ function Footer() {
         <div className="footer-links-col">
           <h4>Legal &amp; Support</h4>
           <ul>
-            <li><Link to="/privacy-policy">Privacy Policy</Link></li>
-            <li><Link to="/terms">Terms and Conditions</Link></li>
-            <li><Link to="/login">Member Login</Link></li>
+            <li>
+              <Link to="/privacy-policy">Privacy Policy</Link>
+            </li>
+            <li>
+              <Link to="/terms">Terms and Conditions</Link>
+            </li>
+            <li>
+              <Link to="/login">Member Login</Link>
+            </li>
           </ul>
         </div>
       </div>

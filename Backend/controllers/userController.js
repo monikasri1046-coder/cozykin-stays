@@ -17,19 +17,15 @@ export async function getProfile(req, res) {
     [req.user.id]
   );
   if (rows.length === 0) throw new AppError(404, 'User profile not found.');
-  return sendSuccess(res, 200, 'Profile retrieved.', { ...rows[0], adminPermissions: req.user.adminPermissions });
+  return sendSuccess(res, 200, 'Profile retrieved.', {
+    ...rows[0],
+    adminPermissions: req.user.adminPermissions,
+  });
 }
 
 export async function updateProfile(req, res) {
-  const {
-    fullName,
-    userCategory,
-    occupationDetails,
-    gender,
-    city,
-    locality,
-    preferredLocation,
-  } = req.body;
+  const { fullName, userCategory, occupationDetails, gender, city, locality, preferredLocation } =
+    req.body;
 
   await query(
     `UPDATE users
@@ -59,23 +55,31 @@ export async function updateProfile(req, res) {
 export async function uploadProfilePhoto(req, res) {
   if (!req.file) throw new AppError(400, 'Profile image file is required.');
   const relativePath = `/uploads/public/${req.file.filename}`;
-  await query('UPDATE users SET profile_photo_path = :1 WHERE id = :2', [relativePath, req.user.id]);
+  await query('UPDATE users SET profile_photo_path = :1 WHERE id = :2', [
+    relativePath,
+    req.user.id,
+  ]);
   return sendSuccess(res, 200, 'Profile photo uploaded.', { profilePhotoPath: relativePath });
 }
 
 export async function updateContact(req, res) {
   const { email, mobile, otp } = req.body;
-  if (Boolean(email) === Boolean(mobile) || !/^\d{6}$/.test(otp) ||
-      (mobile && !/^[6-9]\d{9}$/.test(mobile)) ||
-      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+  if (
+    Boolean(email) === Boolean(mobile) ||
+    !/^\d{6}$/.test(otp) ||
+    (mobile && !/^[6-9]\d{9}$/.test(mobile)) ||
+    (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  ) {
     throw new AppError(400, 'Provide one new contact and its verification code.');
   }
   const channel = email ? 'email' : 'mobile';
   const target = (email || mobile).trim();
   await verifyChannelOtp({ channel, target, purpose: channel + '_change', otp });
   const normalized = email ? normalizeEmail(target) : normalizeIndianMobile(target);
-  await query(`UPDATE users SET ${channel}=:1, normalized_${channel}=:2, ${channel}_verified=1 WHERE id=:3`,
-    [target, normalized, req.user.id]);
+  await query(
+    `UPDATE users SET ${channel}=:1, normalized_${channel}=:2, ${channel}_verified=1 WHERE id=:3`,
+    [target, normalized, req.user.id]
+  );
   return sendSuccess(res, 200, 'Verified contact updated.');
 }
 
@@ -95,7 +99,10 @@ export async function getUserHistory(req, res) {
        WHERE m.user_one_id = :1 OR m.user_two_id = :2 ORDER BY m.created_at DESC`,
       [req.user.id, req.user.id]
     ),
-    query('SELECT id,booking_id,payment_purpose,amount,currency,status,created_at,paid_at FROM payments WHERE user_id = :1 ORDER BY created_at DESC', [req.user.id]),
+    query(
+      'SELECT id,booking_id,payment_purpose,amount,currency,status,created_at,paid_at FROM payments WHERE user_id = :1 ORDER BY created_at DESC',
+      [req.user.id]
+    ),
   ]);
 
   return sendSuccess(res, 200, 'User history retrieved.', { bookings, matches, payments });
@@ -112,7 +119,10 @@ export async function updateConsent(req, res) {
     throw new AppError(400, 'purposeId and boolean granted are required.');
   }
   if (['core_platform', 'identity_verification'].includes(purposeId) && !granted) {
-    throw new AppError(400, 'Core service consents cannot be disabled while account is active. Submit a deletion request instead.');
+    throw new AppError(
+      400,
+      'Core service consents cannot be disabled while account is active. Submit a deletion request instead.'
+    );
   }
 
   const flag = granted ? 1 : 0;
@@ -161,10 +171,12 @@ export async function submitAppeal(req, res) {
   const { reason, details } = req.body;
   if (!reason || !details) throw new AppError(400, 'Appeal reason and details are required.');
   const id = `APL-${uuidv4().slice(0, 8).toUpperCase()}`;
-  await query(
-    'INSERT INTO appeals (id, user_id, reason, details) VALUES (:1, :2, :3, :4)',
-    [id, req.user.id, reason, details]
-  );
+  await query('INSERT INTO appeals (id, user_id, reason, details) VALUES (:1, :2, :3, :4)', [
+    id,
+    req.user.id,
+    reason,
+    details,
+  ]);
   await createNotification({
     targetRole: 'admin',
     category: 'Security',
@@ -175,13 +187,17 @@ export async function submitAppeal(req, res) {
   return sendSuccess(res, 201, 'Appeal submitted for admin review.', { id });
 }
 
-
 export async function listMeDataRequestsRecords(req, res) {
-  const rows = await query(`SELECT * FROM data_requests WHERE user_id=:1 ORDER BY created_at DESC`, [req.user.id]);
+  const rows = await query(
+    `SELECT * FROM data_requests WHERE user_id=:1 ORDER BY created_at DESC`,
+    [req.user.id]
+  );
   return sendSuccess(res, 200, 'Records retrieved.', rows);
 }
 
 export async function listMeAppealsRecords(req, res) {
-  const rows = await query(`SELECT * FROM appeals WHERE user_id=:1 ORDER BY created_at DESC`, [req.user.id]);
+  const rows = await query(`SELECT * FROM appeals WHERE user_id=:1 ORDER BY created_at DESC`, [
+    req.user.id,
+  ]);
   return sendSuccess(res, 200, 'Records retrieved.', rows);
 }

@@ -45,8 +45,8 @@ function HowItWorksSection() {
           <span className="section-badge">Simple Process</span>
           <h2 className="section-title">How Cozykin Stays Works</h2>
           <p className="section-subtitle">
-            Four straightforward steps to help young adults find their ideal space
-            or compatible roommate without the usual stress.
+            Four straightforward steps to help young adults find their ideal space or compatible
+            roommate without the usual stress.
           </p>
         </div>
 

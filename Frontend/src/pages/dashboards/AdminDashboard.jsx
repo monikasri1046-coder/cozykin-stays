@@ -46,10 +46,7 @@ import {
   getAllLeaveRequestsForAdmin,
   adminProcessLeaveRequest,
 } from '../../services/leaveRequestService';
-import {
-  getDynamicDashboardOverview,
-  appendAuditLog,
-} from '../../services/adminControlService';
+import { getDynamicDashboardOverview, appendAuditLog } from '../../services/adminControlService';
 import EmergencyLeaveAdmin from '../../components/EmergencyLeave/EmergencyLeaveAdmin';
 import SmartReplacementAdmin from '../../components/SmartReplacement/SmartReplacementAdmin';
 import CheckOutAdmin from '../../components/CheckOutManagement/CheckOutAdmin';
@@ -129,7 +126,9 @@ function AdminDashboard() {
         affectedRecord: requestId,
         details: target?.status || decision,
       });
-      setLeaveAdminFeedback(`Leave request ${requestId} updated to: ${target?.status || decision}.`);
+      setLeaveAdminFeedback(
+        `Leave request ${requestId} updated to: ${target?.status || decision}.`
+      );
     } catch (err) {
       setLeaveAdminFeedback(err.message || 'Unable to process leave request.');
     }
@@ -153,7 +152,9 @@ function AdminDashboard() {
         affectedRecord: bookingId,
         details: target?.bookingStatus || decision,
       });
-      setBookingAdminFeedback(`Booking ${bookingId} updated to: ${target?.bookingStatus || decision}.`);
+      setBookingAdminFeedback(
+        `Booking ${bookingId} updated to: ${target?.bookingStatus || decision}.`
+      );
     } catch (err) {
       setBookingAdminFeedback(err.message || 'Unable to process booking.');
     }
@@ -259,9 +260,7 @@ function AdminDashboard() {
             </button>
             <div>
               <h1>Admin Dashboard — {user?.name || 'Administrator'}</h1>
-              <p>
-                Centralized Cozykin Stays control panel connected to all platform modules.
-              </p>
+              <p>Centralized Cozykin Stays control panel connected to all platform modules.</p>
             </div>
           </div>
 
@@ -339,14 +338,42 @@ function AdminDashboard() {
                 <h2>Platform Overview (Dynamic Live Metrics)</h2>
               </div>
               <div className="co-info-grid" style={{ marginBottom: 20 }}>
-                <div><span>Students / Employees</span><strong>{overviewStats.totalStudents} / {overviewStats.totalEmployees}</strong></div>
-                <div><span>Verified Users</span><strong>{overviewStats.totalVerifiedUsers}</strong></div>
-                <div><span>Active Memberships</span><strong>{overviewStats.activeMemberships}</strong></div>
-                <div><span>Pending Leaves (Normal / Emg)</span><strong>{overviewStats.pendingLeaveRequests} / {overviewStats.emergencyLeaveRequests}</strong></div>
-                <div><span>Pending Replacements</span><strong>{overviewStats.pendingReplacementRequests}</strong></div>
-                <div><span>Completed Check-outs</span><strong>{overviewStats.completedCheckOuts}</strong></div>
-                <div><span>Total Revenue</span><strong>₹{overviewStats.totalRevenue.toLocaleString('en-IN')}</strong></div>
-                <div><span>Total Reviews</span><strong>{overviewStats.totalReviews}</strong></div>
+                <div>
+                  <span>Students / Employees</span>
+                  <strong>
+                    {overviewStats.totalStudents} / {overviewStats.totalEmployees}
+                  </strong>
+                </div>
+                <div>
+                  <span>Verified Users</span>
+                  <strong>{overviewStats.totalVerifiedUsers}</strong>
+                </div>
+                <div>
+                  <span>Active Memberships</span>
+                  <strong>{overviewStats.activeMemberships}</strong>
+                </div>
+                <div>
+                  <span>Pending Leaves (Normal / Emg)</span>
+                  <strong>
+                    {overviewStats.pendingLeaveRequests} / {overviewStats.emergencyLeaveRequests}
+                  </strong>
+                </div>
+                <div>
+                  <span>Pending Replacements</span>
+                  <strong>{overviewStats.pendingReplacementRequests}</strong>
+                </div>
+                <div>
+                  <span>Completed Check-outs</span>
+                  <strong>{overviewStats.completedCheckOuts}</strong>
+                </div>
+                <div>
+                  <span>Total Revenue</span>
+                  <strong>₹{overviewStats.totalRevenue.toLocaleString('en-IN')}</strong>
+                </div>
+                <div>
+                  <span>Total Reviews</span>
+                  <strong>{overviewStats.totalReviews}</strong>
+                </div>
               </div>
 
               <h3 style={{ fontSize: '1rem', marginBottom: 10 }}>Recent Bookings</h3>
@@ -356,16 +383,26 @@ function AdminDashboard() {
                 <div className="dashboard-table-wrap">
                   <table className="dashboard-table">
                     <thead>
-                      <tr><th>Booking ID</th><th>User</th><th>Room</th><th>Joining</th><th>Status</th></tr>
+                      <tr>
+                        <th>Booking ID</th>
+                        <th>User</th>
+                        <th>Room</th>
+                        <th>Joining</th>
+                        <th>Status</th>
+                      </tr>
                     </thead>
                     <tbody>
                       {overviewStats.recentBookings.map((b) => (
                         <tr key={b.bookingId}>
-                          <td><code>{b.bookingId}</code></td>
+                          <td>
+                            <code>{b.bookingId}</code>
+                          </td>
                           <td>{b.userName}</td>
                           <td>{b.roomCode}</td>
                           <td>{b.joiningDate}</td>
-                          <td><span className="status-pill pending">{b.bookingStatus}</span></td>
+                          <td>
+                            <span className="status-pill pending">{b.bookingStatus}</span>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -377,7 +414,9 @@ function AdminDashboard() {
 
           {activeTab === 'user-management' && (
             <>
-              <div className="dashboard-panel-header"><h2>User Management</h2></div>
+              <div className="dashboard-panel-header">
+                <h2>User Management</h2>
+              </div>
               <AdminUserManagementPanel adminUser={user} />
             </>
           )}
@@ -404,7 +443,12 @@ function AdminDashboard() {
                 <table className="dashboard-table">
                   <thead>
                     <tr>
-                      <th>User Name</th><th>User ID</th><th>Identity</th><th>Face</th><th>Overall</th><th>Action</th>
+                      <th>User Name</th>
+                      <th>User ID</th>
+                      <th>Identity</th>
+                      <th>Face</th>
+                      <th>Overall</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -414,9 +458,16 @@ function AdminDashboard() {
                         <td>{rec.userId}</td>
                         <td>{rec.identityStatus}</td>
                         <td>{rec.faceStatus}</td>
-                        <td><span className="status-pill pending">{rec.overallStatus}</span></td>
                         <td>
-                          <button type="button" className="btn btn-outline" style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={() => setSelectedRecordId(rec.id)}>
+                          <span className="status-pill pending">{rec.overallStatus}</span>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                            onClick={() => setSelectedRecordId(rec.id)}
+                          >
                             Review
                           </button>
                         </td>
@@ -427,18 +478,41 @@ function AdminDashboard() {
               </div>
               {selectedRecord && (
                 <div className="info-tile">
-                  <h3>Manual Review — {selectedRecord.userName} ({selectedRecord.userId})</h3>
-                  <p style={{ marginBottom: 8 }}>Document: <strong>{selectedRecord.documentType}</strong></p>
+                  <h3>
+                    Manual Review — {selectedRecord.userName} ({selectedRecord.userId})
+                  </h3>
+                  <p style={{ marginBottom: 8 }}>
+                    Document: <strong>{selectedRecord.documentType}</strong>
+                  </p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                     <input
                       type="text"
                       placeholder="Rejection reason or remarks..."
                       value={rejectionReasonInput}
                       onChange={(e) => setRejectionReasonInput(e.target.value)}
-                      style={{ flex: 1, minWidth: 220, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--slate-300)' }}
+                      style={{
+                        flex: 1,
+                        minWidth: 220,
+                        padding: '8px 12px',
+                        borderRadius: 8,
+                        border: '1px solid var(--slate-300)',
+                      }}
                     />
-                    <button type="button" className="btn btn-primary" onClick={() => handleAdminDecision(selectedRecord.id, 'approve')}>Approve</button>
-                    <button type="button" className="btn btn-outline" style={{ borderColor: '#dc2626', color: '#dc2626' }} onClick={() => handleAdminDecision(selectedRecord.id, 'reject')}>Reject</button>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => handleAdminDecision(selectedRecord.id, 'approve')}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      style={{ borderColor: '#dc2626', color: '#dc2626' }}
+                      onClick={() => handleAdminDecision(selectedRecord.id, 'reject')}
+                    >
+                      Reject
+                    </button>
                   </div>
                 </div>
               )}
@@ -447,14 +521,18 @@ function AdminDashboard() {
 
           {activeTab === 'category-management' && (
             <>
-              <div className="dashboard-panel-header"><h2>Category Management</h2></div>
+              <div className="dashboard-panel-header">
+                <h2>Category Management</h2>
+              </div>
               <AdminCategoryPanel adminUser={user} />
             </>
           )}
 
           {activeTab === 'room-management' && (
             <>
-              <div className="dashboard-panel-header"><h2>Room Management</h2></div>
+              <div className="dashboard-panel-header">
+                <h2>Room Management</h2>
+              </div>
               <AdminRoomManagementPanel adminUser={user} />
             </>
           )}
@@ -465,10 +543,18 @@ function AdminDashboard() {
                 <h2>Leave Management (Normal &amp; Emergency)</h2>
               </div>
               <div className="match-filter-tabs">
-                <button type="button" className={`match-tab-btn ${leaveSubTab === 'normal' ? 'active' : ''}`} onClick={() => setLeaveSubTab('normal')}>
+                <button
+                  type="button"
+                  className={`match-tab-btn ${leaveSubTab === 'normal' ? 'active' : ''}`}
+                  onClick={() => setLeaveSubTab('normal')}
+                >
                   Normal Leave ({leaveRequests.length})
                 </button>
-                <button type="button" className={`match-tab-btn ${leaveSubTab === 'emergency' ? 'active' : ''}`} onClick={() => setLeaveSubTab('emergency')}>
+                <button
+                  type="button"
+                  className={`match-tab-btn ${leaveSubTab === 'emergency' ? 'active' : ''}`}
+                  onClick={() => setLeaveSubTab('emergency')}
+                >
                   Emergency Leave (Prioritized)
                 </button>
               </div>
@@ -476,13 +562,24 @@ function AdminDashboard() {
                 <EmergencyLeaveAdmin adminUser={user} />
               ) : (
                 <>
-                  {leaveAdminFeedback && <div className="contact-success" style={{ marginBottom: 14 }}>{leaveAdminFeedback}</div>}
+                  {leaveAdminFeedback && (
+                    <div className="contact-success" style={{ marginBottom: 14 }}>
+                      {leaveAdminFeedback}
+                    </div>
+                  )}
                   <input
                     type="text"
                     placeholder="Rejection reason (required if rejecting)..."
                     value={leaveRejectionReason}
                     onChange={(e) => setLeaveRejectionReason(e.target.value)}
-                    style={{ width: '100%', maxWidth: 420, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--slate-300)', marginBottom: 12 }}
+                    style={{
+                      width: '100%',
+                      maxWidth: 420,
+                      padding: '8px 12px',
+                      borderRadius: 8,
+                      border: '1px solid var(--slate-300)',
+                      marginBottom: 12,
+                    }}
                   />
                   {leaveRequests.length === 0 ? (
                     <p>No normal leave requests submitted yet.</p>
@@ -490,24 +587,56 @@ function AdminDashboard() {
                     <div className="dashboard-table-wrap">
                       <table className="dashboard-table">
                         <thead>
-                          <tr><th>ID</th><th>User</th><th>Room</th><th>Leaving</th><th>Notice</th><th>Status</th><th>Actions</th></tr>
+                          <tr>
+                            <th>ID</th>
+                            <th>User</th>
+                            <th>Room</th>
+                            <th>Leaving</th>
+                            <th>Notice</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                          </tr>
                         </thead>
                         <tbody>
                           {leaveRequests.map((req) => (
                             <tr key={req.requestId}>
-                              <td><code>{req.requestId}</code></td>
+                              <td>
+                                <code>{req.requestId}</code>
+                              </td>
                               <td>{req.userName}</td>
                               <td>{req.roomNumber}</td>
                               <td>{req.expectedLeavingDate}</td>
                               <td>{req.noticePeriodDays}d</td>
-                              <td><span className="status-pill pending">{req.status}</span></td>
+                              <td>
+                                <span className="status-pill pending">{req.status}</span>
+                              </td>
                               <td>
                                 {req.status === LEAVE_STATUS.PENDING_ADMIN ? (
                                   <div className="sr-btn-row">
-                                    <button type="button" className="btn btn-primary" style={{ padding: '4px 9px', fontSize: '0.78rem' }} onClick={() => handleLeaveDecision(req.requestId, 'approve')}>Approve</button>
-                                    <button type="button" className="btn btn-outline" style={{ padding: '4px 9px', fontSize: '0.78rem', color: '#dc2626' }} onClick={() => handleLeaveDecision(req.requestId, 'reject')}>Reject</button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary"
+                                      style={{ padding: '4px 9px', fontSize: '0.78rem' }}
+                                      onClick={() => handleLeaveDecision(req.requestId, 'approve')}
+                                    >
+                                      Approve
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-outline"
+                                      style={{
+                                        padding: '4px 9px',
+                                        fontSize: '0.78rem',
+                                        color: '#dc2626',
+                                      }}
+                                      onClick={() => handleLeaveDecision(req.requestId, 'reject')}
+                                    >
+                                      Reject
+                                    </button>
                                   </div>
-                                ) : req.adminDecision}
+                                ) : (
+                                  req.adminDecision
+                                )}
                               </td>
                             </tr>
                           ))}
@@ -522,21 +651,36 @@ function AdminDashboard() {
 
           {activeTab === 'smart-replacement' && (
             <>
-              <div className="dashboard-panel-header"><h2>Replacement Management (Module 19)</h2></div>
+              <div className="dashboard-panel-header">
+                <h2>Replacement Management (Module 19)</h2>
+              </div>
               <SmartReplacementAdmin />
             </>
           )}
 
           {activeTab === 'booking-approvals' && (
             <>
-              <div className="dashboard-panel-header"><h2>Booking Management</h2></div>
-              {bookingAdminFeedback && <div className="contact-success" style={{ marginBottom: 14 }}>{bookingAdminFeedback}</div>}
+              <div className="dashboard-panel-header">
+                <h2>Booking Management</h2>
+              </div>
+              {bookingAdminFeedback && (
+                <div className="contact-success" style={{ marginBottom: 14 }}>
+                  {bookingAdminFeedback}
+                </div>
+              )}
               <input
                 type="text"
                 placeholder="Optional admin approval/rejection note..."
                 value={bookingAdminNotes}
                 onChange={(e) => setBookingAdminNotes(e.target.value)}
-                style={{ width: '100%', maxWidth: 420, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--slate-300)', marginBottom: 12 }}
+                style={{
+                  width: '100%',
+                  maxWidth: 420,
+                  padding: '8px 12px',
+                  borderRadius: 8,
+                  border: '1px solid var(--slate-300)',
+                  marginBottom: 12,
+                }}
               />
               {bookingRequests.length === 0 ? (
                 <p>No room booking requests submitted yet.</p>
@@ -544,36 +688,73 @@ function AdminDashboard() {
                 <div className="dashboard-table-wrap">
                   <table className="dashboard-table">
                     <thead>
-                      <tr><th>Booking ID</th><th>User</th><th>Room</th><th>Joining</th><th>Duration</th><th>Status</th><th>Actions</th></tr>
+                      <tr>
+                        <th>Booking ID</th>
+                        <th>User</th>
+                        <th>Room</th>
+                        <th>Joining</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
                     </thead>
                     <tbody>
                       {bookingRequests.map((bkg) => (
                         <tr key={bkg.bookingId}>
-                          <td><code>{bkg.bookingId}</code></td>
+                          <td>
+                            <code>{bkg.bookingId}</code>
+                          </td>
                           <td>{bkg.userName}</td>
-                          <td>{bkg.roomCode} &bull; {bkg.roomTitle}</td>
+                          <td>
+                            {bkg.roomCode} &bull; {bkg.roomTitle}
+                          </td>
                           <td>{bkg.joiningDate}</td>
                           <td>{bkg.stayDurationMonths} mo</td>
-                          <td><span className="status-pill pending">{bkg.bookingStatus}</span></td>
+                          <td>
+                            <span className="status-pill pending">{bkg.bookingStatus}</span>
+                          </td>
                           <td>
                             {bkg.bookingStatus === BOOKING_STATUS.PENDING_ADMIN ? (
                               <div className="sr-btn-row">
-                                <button type="button" className="btn btn-primary" style={{ padding: '4px 9px', fontSize: '0.78rem' }} onClick={() => handleBookingDecision(bkg.bookingId, 'approve')}>Approve &amp; Verify</button>
-                                <button type="button" className="btn btn-outline" style={{ padding: '4px 9px', fontSize: '0.78rem', color: '#dc2626' }} onClick={() => handleBookingDecision(bkg.bookingId, 'reject')}>Reject</button>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary"
+                                  style={{ padding: '4px 9px', fontSize: '0.78rem' }}
+                                  onClick={() => handleBookingDecision(bkg.bookingId, 'approve')}
+                                >
+                                  Approve &amp; Verify
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline"
+                                  style={{
+                                    padding: '4px 9px',
+                                    fontSize: '0.78rem',
+                                    color: '#dc2626',
+                                  }}
+                                  onClick={() => handleBookingDecision(bkg.bookingId, 'reject')}
+                                >
+                                  Reject
+                                </button>
                               </div>
-                            ) : bkg.bookingStatus === BOOKING_STATUS.CONFIRMED && !bkg.earlyCheckInApproved ? (
+                            ) : bkg.bookingStatus === BOOKING_STATUS.CONFIRMED &&
+                              !bkg.earlyCheckInApproved ? (
                               <button
                                 type="button"
                                 className="btn btn-outline"
                                 style={{ padding: '4px 9px', fontSize: '0.78rem' }}
                                 onClick={() => {
                                   setBookingRequests(approveEarlyCheckIn(bkg.bookingId));
-                                  setBookingAdminFeedback(`Early check-in approved for ${bkg.bookingId}.`);
+                                  setBookingAdminFeedback(
+                                    `Early check-in approved for ${bkg.bookingId}.`
+                                  );
                                 }}
                               >
                                 Allow Early Check-In
                               </button>
-                            ) : 'Processed'}
+                            ) : (
+                              'Processed'
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -586,21 +767,27 @@ function AdminDashboard() {
 
           {activeTab === 'checkout-management' && (
             <>
-              <div className="dashboard-panel-header"><h2>Check-out Management (Module 20)</h2></div>
+              <div className="dashboard-panel-header">
+                <h2>Check-out Management (Module 20)</h2>
+              </div>
               <CheckOutAdmin />
             </>
           )}
 
           {activeTab === 'review-management' && (
             <>
-              <div className="dashboard-panel-header"><h2>Reviews &amp; Feedback (Module 22)</h2></div>
+              <div className="dashboard-panel-header">
+                <h2>Reviews &amp; Feedback (Module 22)</h2>
+              </div>
               <ReviewFeedbackAdmin />
             </>
           )}
 
           {activeTab === 'notifications' && (
             <>
-              <div className="dashboard-panel-header"><h2>Notification Management (Module 21)</h2></div>
+              <div className="dashboard-panel-header">
+                <h2>Notification Management (Module 21)</h2>
+              </div>
               <AdminNotifications />
             </>
           )}

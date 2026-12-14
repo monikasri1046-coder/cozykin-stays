@@ -172,59 +172,56 @@ function ChatSystem({ matchRequests, currentUser }) {
     return () => clearInterval(timer);
   }, [callState]);
 
-  const setupPeerAndMedia = useCallback(
-    async (callId, peerId, isCaller) => {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Camera and microphone access are not supported in this browser.');
-      }
+  const setupPeerAndMedia = useCallback(async (callId, peerId, isCaller) => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Camera and microphone access are not supported in this browser.');
+    }
 
-      const localStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user' },
-        audio: true,
-      });
-      callStreamRef.current = localStream;
-      setTimeout(() => {
-        if (localVideoRef.current) localVideoRef.current.srcObject = localStream;
-      }, 40);
+    const localStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user' },
+      audio: true,
+    });
+    callStreamRef.current = localStream;
+    setTimeout(() => {
+      if (localVideoRef.current) localVideoRef.current.srcObject = localStream;
+    }, 40);
 
-      const pc = createPeerConnection({
-        onIceCandidate: (candidate) => {
-          signalingRef.current?.emit('call:ice-candidate', {
-            callId,
-            toUserId: peerId,
-            candidate,
-          });
-        },
-        onTrack: (remoteStream) => {
-          if (remoteVideoRef.current) {
-            remoteVideoRef.current.srcObject = remoteStream;
-          }
-          setCallState(CALL_STATUS.CONNECTED);
-        },
-        onConnectionStateChange: (connState) => {
-          if (connState === 'connected') {
-            setCallState(CALL_STATUS.CONNECTED);
-          } else if (connState === 'failed' || connState === 'disconnected') {
-            setCallState(CALL_STATUS.FAILED);
-          }
-        },
-      });
-
-      localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
-      peerConnRef.current = pc;
-
-      if (isCaller) {
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        signalingRef.current?.emit('call:offer', {
+    const pc = createPeerConnection({
+      onIceCandidate: (candidate) => {
+        signalingRef.current?.emit('call:ice-candidate', {
           callId,
           toUserId: peerId,
-          sdp: offer,
+          candidate,
         });
-      }
-    },
-    []
-  );
+      },
+      onTrack: (remoteStream) => {
+        if (remoteVideoRef.current) {
+          remoteVideoRef.current.srcObject = remoteStream;
+        }
+        setCallState(CALL_STATUS.CONNECTED);
+      },
+      onConnectionStateChange: (connState) => {
+        if (connState === 'connected') {
+          setCallState(CALL_STATUS.CONNECTED);
+        } else if (connState === 'failed' || connState === 'disconnected') {
+          setCallState(CALL_STATUS.FAILED);
+        }
+      },
+    });
+
+    localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+    peerConnRef.current = pc;
+
+    if (isCaller) {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      signalingRef.current?.emit('call:offer', {
+        callId,
+        toUserId: peerId,
+        sdp: offer,
+      });
+    }
+  }, []);
 
   // Socket.IO / local signaling listener setup
   useEffect(() => {
@@ -650,12 +647,16 @@ function ChatSystem({ matchRequests, currentUser }) {
       <div className="chat-main-window">
         <div className="chat-window-header">
           <div className="chat-peer-info">
-            <img src={activeConv.peerImage} alt={activeConv.peerName} className="chat-header-avatar" />
+            <img
+              src={activeConv.peerImage}
+              alt={activeConv.peerName}
+              className="chat-header-avatar"
+            />
             <div>
               <h3>{activeConv.peerName}</h3>
               <span className="chat-peer-status">
-                {activeConv.online ? 'Online' : 'Offline'} &bull; {activeConv.compatibilityPercentage}%
-                Match
+                {activeConv.online ? 'Online' : 'Offline'} &bull;{' '}
+                {activeConv.compatibilityPercentage}% Match
               </span>
             </div>
           </div>
@@ -698,8 +699,7 @@ function ChatSystem({ matchRequests, currentUser }) {
             <div className="video-call-status-row">
               <div className="video-call-meta">
                 <strong>
-                  {incomingCall ? incomingCall.callerName : activeConv.peerName} &bull;{' '}
-                  {callState}
+                  {incomingCall ? incomingCall.callerName : activeConv.peerName} &bull; {callState}
                 </strong>
                 {(callState === CALL_STATUS.CONNECTED || callState === CALL_STATUS.ACCEPTED) && (
                   <span className="video-call-timer">
@@ -715,7 +715,12 @@ function ChatSystem({ matchRequests, currentUser }) {
                   <button
                     type="button"
                     className="btn btn-outline"
-                    style={{ padding: '5px 10px', fontSize: '0.78rem', color: '#fff', borderColor: 'rgba(255,255,255,0.4)' }}
+                    style={{
+                      padding: '5px 10px',
+                      fontSize: '0.78rem',
+                      color: '#fff',
+                      borderColor: 'rgba(255,255,255,0.4)',
+                    }}
                     onClick={() => setCallState(CALL_STATUS.RINGING)}
                   >
                     <PhoneIncoming size={14} /> Ringing...
@@ -735,7 +740,12 @@ function ChatSystem({ matchRequests, currentUser }) {
                     <button
                       type="button"
                       className="btn btn-outline"
-                      style={{ padding: '5px 10px', fontSize: '0.78rem', color: '#fecaca', borderColor: '#f87171' }}
+                      style={{
+                        padding: '5px 10px',
+                        fontSize: '0.78rem',
+                        color: '#fecaca',
+                        borderColor: '#f87171',
+                      }}
                       onClick={handleRejectCall}
                     >
                       Reject Call
@@ -748,7 +758,12 @@ function ChatSystem({ matchRequests, currentUser }) {
                     <button
                       type="button"
                       className="btn btn-outline"
-                      style={{ padding: '5px 10px', fontSize: '0.78rem', color: '#fff', borderColor: 'rgba(255,255,255,0.4)' }}
+                      style={{
+                        padding: '5px 10px',
+                        fontSize: '0.78rem',
+                        color: '#fff',
+                        borderColor: 'rgba(255,255,255,0.4)',
+                      }}
                       onClick={handleToggleMic}
                     >
                       {isMicMuted ? <MicOff size={14} /> : <Mic size={14} />}
@@ -757,7 +772,12 @@ function ChatSystem({ matchRequests, currentUser }) {
                     <button
                       type="button"
                       className="btn btn-outline"
-                      style={{ padding: '5px 10px', fontSize: '0.78rem', color: '#fff', borderColor: 'rgba(255,255,255,0.4)' }}
+                      style={{
+                        padding: '5px 10px',
+                        fontSize: '0.78rem',
+                        color: '#fff',
+                        borderColor: 'rgba(255,255,255,0.4)',
+                      }}
                       onClick={handleToggleCamera}
                     >
                       {isCameraOff ? <VideoOff size={14} /> : <Video size={14} />}
@@ -773,7 +793,12 @@ function ChatSystem({ matchRequests, currentUser }) {
                   <button
                     type="button"
                     className="btn btn-outline"
-                    style={{ padding: '5px 10px', fontSize: '0.78rem', color: '#fecaca', borderColor: '#ef4444' }}
+                    style={{
+                      padding: '5px 10px',
+                      fontSize: '0.78rem',
+                      color: '#fecaca',
+                      borderColor: '#ef4444',
+                    }}
                     onClick={handleEndCall}
                   >
                     <PhoneOff size={14} /> End Call
@@ -786,7 +811,12 @@ function ChatSystem({ matchRequests, currentUser }) {
                   <button
                     type="button"
                     className="btn btn-outline"
-                    style={{ padding: '5px 10px', fontSize: '0.78rem', color: '#fff', borderColor: 'rgba(255,255,255,0.4)' }}
+                    style={{
+                      padding: '5px 10px',
+                      fontSize: '0.78rem',
+                      color: '#fff',
+                      borderColor: 'rgba(255,255,255,0.4)',
+                    }}
                     onClick={() => setCallState(CALL_STATUS.IDLE)}
                   >
                     <X size={14} /> Back to Chat
@@ -798,7 +828,13 @@ function ChatSystem({ matchRequests, currentUser }) {
             {(callState === CALL_STATUS.ACCEPTED || callState === CALL_STATUS.CONNECTED) && (
               <div className="video-streams-grid">
                 <div className="video-stream-box">
-                  <video ref={localVideoRef} autoPlay playsInline muted className="video-call-local" />
+                  <video
+                    ref={localVideoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="video-call-local"
+                  />
                   <span className="video-stream-label">
                     You ({isMicMuted ? 'Muted' : 'Mic On'} • {isCameraOff ? 'Cam Off' : 'Cam On'})
                   </span>
@@ -863,11 +899,7 @@ function ChatSystem({ matchRequests, currentUser }) {
                       <span>{formatMessageTime(msg.timestamp)}</span>
                       {isSelf && (
                         <span className="chat-read-status">
-                          {msg.status === 'Read' ? (
-                            <CheckCheck size={13} />
-                          ) : (
-                            <Check size={13} />
-                          )}
+                          {msg.status === 'Read' ? <CheckCheck size={13} /> : <Check size={13} />}
                           {msg.status}
                         </span>
                       )}
@@ -974,7 +1006,11 @@ function ChatSystem({ matchRequests, currentUser }) {
           aria-modal="true"
           onClick={() => setShowReportModal(false)}
         >
-          <div className="modal-card" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-card"
+            style={{ maxWidth: 460 }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               className="modal-close"

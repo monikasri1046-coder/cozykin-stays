@@ -15,6 +15,10 @@ router.use(authenticate);
 router.get('/my', asyncHandler(getMyBookings));
 router.post('/', requireVerifiedUser, asyncHandler(createBooking));
 router.post('/:bookingId/cancel', asyncHandler(cancelBooking));
-router.patch('/admin/:bookingId/review', requirePermission('bookings'), asyncHandler(adminReviewBooking));
+router.patch(
+  '/admin/:bookingId/review',
+  requirePermission('bookings'),
+  asyncHandler(adminReviewBooking)
+);
 
 export default router;

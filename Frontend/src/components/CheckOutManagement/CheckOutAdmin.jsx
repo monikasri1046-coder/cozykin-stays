@@ -99,8 +99,7 @@ function CheckOutAdmin() {
             className={`match-tab-btn ${filter === st ? 'active' : ''}`}
             onClick={() => setFilter(st)}
           >
-            {st} (
-            {st === 'All' ? requests.length : requests.filter((r) => r.status === st).length})
+            {st} ({st === 'All' ? requests.length : requests.filter((r) => r.status === st).length})
           </button>
         ))}
       </div>
@@ -141,8 +140,8 @@ function CheckOutAdmin() {
                         req.status === 'Completed' || req.status === 'Approved'
                           ? 'verified'
                           : req.status === 'Rejected'
-                          ? 'reported'
-                          : 'pending'
+                            ? 'reported'
+                            : 'pending'
                       }`}
                     >
                       {req.status}

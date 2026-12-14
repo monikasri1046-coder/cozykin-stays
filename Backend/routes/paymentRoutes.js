@@ -26,9 +26,17 @@ router.post('/refunds', asyncHandler(requestRefund));
 
 router.get('/refunds', asyncHandler(listRefunds));
 router.get('/admin/refunds', requireRoles('superadmin'), asyncHandler(listRefunds));
-router.patch('/admin/refunds/:refundId/review', requireRoles('superadmin'), asyncHandler(reviewRefund));
+router.patch(
+  '/admin/refunds/:refundId/review',
+  requireRoles('superadmin'),
+  asyncHandler(reviewRefund)
+);
 
-router.post('/admin/refunds/:refundId/dispatch', requireRoles('superadmin'), asyncHandler(dispatchRefund));
+router.post(
+  '/admin/refunds/:refundId/dispatch',
+  requireRoles('superadmin'),
+  asyncHandler(dispatchRefund)
+);
 router.get('/admin/events', requireRoles('superadmin'), asyncHandler(listPaymentEvents));
 
 export default router;

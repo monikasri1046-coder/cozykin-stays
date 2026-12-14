@@ -11,7 +11,7 @@ import { apiRequest, isApiEnabled } from '../services/apiClient';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(() => isApiEnabled() ? null : getStoredSession());
+  const [session, setSession] = useState(() => (isApiEnabled() ? null : getStoredSession()));
   const [loading, setLoading] = useState(isApiEnabled);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -19,18 +19,38 @@ export function AuthProvider({ children }) {
     let active = true;
     const clear = () => setSession(null);
     window.addEventListener('session-expired', clear);
-    apiRequest('/api/users/me').then(profile => {
-      if (active) setSession({ user: { ...profile, name: profile.full_name,
-        verificationStatus: profile.verification_status, accountStatus: profile.account_status } });
-    }).catch(err => {
-      if (active && err.status !== 401 && err.status !== 403) setError(err.message);
-    }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; window.removeEventListener('session-expired', clear); };
+    apiRequest('/api/users/me')
+      .then((profile) => {
+        if (active)
+          setSession({
+            user: {
+              ...profile,
+              name: profile.full_name,
+              verificationStatus: profile.verification_status,
+              accountStatus: profile.account_status,
+            },
+          });
+      })
+      .catch((err) => {
+        if (active && err.status !== 401 && err.status !== 403) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      window.removeEventListener('session-expired', clear);
+    };
   }, []);
 
   const login = async ({ identifier, password, rememberMe }) => {
     const user = isApiEnabled()
-      ? (await apiRequest('/api/auth/login', { method: 'POST', body: { identifier: identifier.trim(), password, rememberMe: Boolean(rememberMe) } })).user
+      ? (
+          await apiRequest('/api/auth/login', {
+            method: 'POST',
+            body: { identifier: identifier.trim(), password, rememberMe: Boolean(rememberMe) },
+          })
+        ).user
       : await loginUser({ identifier, password, rememberMe });
     if (isApiEnabled() && user.role === 'admin') {
       user.adminPermissions = (await apiRequest('/api/users/me')).adminPermissions;
@@ -50,7 +70,9 @@ export function AuthProvider({ children }) {
     setSession(null);
   };
 
-  const value = { loading, error,
+  const value = {
+    loading,
+    error,
     user: session?.user || null,
     isAuthenticated: Boolean(session?.user),
     login,

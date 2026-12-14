@@ -275,19 +275,11 @@ function FaceVerificationPage() {
                 </button>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleCaptureSelfie}
-                  >
+                  <button type="button" className="btn btn-primary" onClick={handleCaptureSelfie}>
                     <Camera size={17} />
                     <span>Capture Selfie</span>
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-outline"
-                    onClick={stopCameraTracks}
-                  >
+                  <button type="button" className="btn btn-outline" onClick={stopCameraTracks}>
                     <VideoOff size={17} />
                     <span>Stop Camera</span>
                   </button>
@@ -348,8 +340,8 @@ function FaceVerificationPage() {
                 livenessStatus.includes('Successful')
                   ? 'success'
                   : livenessStatus.includes('Failed')
-                  ? 'failed'
-                  : 'pending'
+                    ? 'failed'
+                    : 'pending'
               }`}
             >
               {livenessStatus}
@@ -371,8 +363,8 @@ function FaceVerificationPage() {
                 faceMatchStatus.includes('Successful')
                   ? 'success'
                   : faceMatchStatus.includes('Failed')
-                  ? 'failed'
-                  : 'pending'
+                    ? 'failed'
+                    : 'pending'
               }`}
             >
               {faceMatchStatus}
@@ -388,7 +380,9 @@ function FaceVerificationPage() {
               value={demoOutcome}
               onChange={(e) => handleDemoOutcomeChange(e.target.value)}
             >
-              <option value="verified">DEMO: Liveness &amp; Face Match Successful (Verified)</option>
+              <option value="verified">
+                DEMO: Liveness &amp; Face Match Successful (Verified)
+              </option>
               <option value="liveness_failed">DEMO: Liveness Check Failed (Rejected)</option>
               <option value="match_failed">DEMO: Face Match Failed (Rejected)</option>
               <option value="manual_review">DEMO: Manual Review Required</option>

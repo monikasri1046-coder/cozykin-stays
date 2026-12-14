@@ -92,7 +92,10 @@ export default function AdminSecurityManagement({ currentUser }) {
     reviewAccountAppeal({
       appealId,
       decision,
-      adminNotes: decision === 'Approved' ? 'Verified and reactivated by Admin.' : 'Security violation upheld.',
+      adminNotes:
+        decision === 'Approved'
+          ? 'Verified and reactivated by Admin.'
+          : 'Security violation upheld.',
       adminName,
     });
     refresh();
@@ -107,7 +110,9 @@ export default function AdminSecurityManagement({ currentUser }) {
     setFeedback('DPDP & Security Policy settings updated.');
   };
 
-  const highRiskCount = incidents.filter((i) => i.riskLevel === 'High Risk' && i.status === 'Open').length;
+  const highRiskCount = incidents.filter(
+    (i) => i.riskLevel === 'High Risk' && i.status === 'Open'
+  ).length;
   const lockedCount = loginReports.filter((r) => r.locked).length;
   const activeSessionCount = sessions.filter((s) => s.status === 'Active').length;
   const pendingAppealsCount = appeals.filter((a) => a.status === 'Pending Review').length;
@@ -115,22 +120,46 @@ export default function AdminSecurityManagement({ currentUser }) {
   return (
     <div className="sp-container">
       <div className="sp-subtabs">
-        <button type="button" className={`sp-subtab-btn ${subTab === 'overview' ? 'active' : ''}`} onClick={() => setSubTab('overview')}>
+        <button
+          type="button"
+          className={`sp-subtab-btn ${subTab === 'overview' ? 'active' : ''}`}
+          onClick={() => setSubTab('overview')}
+        >
           <ShieldAlert size={15} /> Security Overview &amp; Incidents
         </button>
-        <button type="button" className={`sp-subtab-btn ${subTab === 'attempts' ? 'active' : ''}`} onClick={() => setSubTab('attempts')}>
+        <button
+          type="button"
+          className={`sp-subtab-btn ${subTab === 'attempts' ? 'active' : ''}`}
+          onClick={() => setSubTab('attempts')}
+        >
           <Lock size={15} /> Failed Logins &amp; OTP Reports
         </button>
-        <button type="button" className={`sp-subtab-btn ${subTab === 'duplicates' ? 'active' : ''}`} onClick={() => setSubTab('duplicates')}>
+        <button
+          type="button"
+          className={`sp-subtab-btn ${subTab === 'duplicates' ? 'active' : ''}`}
+          onClick={() => setSubTab('duplicates')}
+        >
           <Users size={15} /> Duplicate Account Alerts
         </button>
-        <button type="button" className={`sp-subtab-btn ${subTab === 'appeals' ? 'active' : ''}`} onClick={() => setSubTab('appeals')}>
+        <button
+          type="button"
+          className={`sp-subtab-btn ${subTab === 'appeals' ? 'active' : ''}`}
+          onClick={() => setSubTab('appeals')}
+        >
           <Ban size={15} /> Blocking &amp; Appeals ({pendingAppealsCount})
         </button>
-        <button type="button" className={`sp-subtab-btn ${subTab === 'sessions' ? 'active' : ''}`} onClick={() => setSubTab('sessions')}>
+        <button
+          type="button"
+          className={`sp-subtab-btn ${subTab === 'sessions' ? 'active' : ''}`}
+          onClick={() => setSubTab('sessions')}
+        >
           <Monitor size={15} /> Active Sessions ({activeSessionCount})
         </button>
-        <button type="button" className={`sp-subtab-btn ${subTab === 'dpdp' ? 'active' : ''}`} onClick={() => setSubTab('dpdp')}>
+        <button
+          type="button"
+          className={`sp-subtab-btn ${subTab === 'dpdp' ? 'active' : ''}`}
+          onClick={() => setSubTab('dpdp')}
+        >
           <Settings size={15} /> DPDP Compliance &amp; Requests
         </button>
       </div>
@@ -161,8 +190,12 @@ export default function AdminSecurityManagement({ currentUser }) {
           <div className="sp-card">
             <div className="sp-card-header">
               <div>
-                <h3><FileWarning size={18} /> Suspicious Activity &amp; Security Incident History</h3>
-                <p className="sp-card-subtitle">Automated risk scoring (Low, Medium, High) across login, OTP, and identity events.</p>
+                <h3>
+                  <FileWarning size={18} /> Suspicious Activity &amp; Security Incident History
+                </h3>
+                <p className="sp-card-subtitle">
+                  Automated risk scoring (Low, Medium, High) across login, OTP, and identity events.
+                </p>
               </div>
             </div>
             {incidents.length === 0 ? (
@@ -186,19 +219,27 @@ export default function AdminSecurityManagement({ currentUser }) {
                         <td>{inc.id}</td>
                         <td>{inc.category}</td>
                         <td>
-                          <span className={`sp-badge ${inc.riskLevel === 'High Risk' ? 'sp-badge-red' : inc.riskLevel === 'Medium Risk' ? 'sp-badge-amber' : 'sp-badge-blue'}`}>
+                          <span
+                            className={`sp-badge ${inc.riskLevel === 'High Risk' ? 'sp-badge-red' : inc.riskLevel === 'Medium Risk' ? 'sp-badge-amber' : 'sp-badge-blue'}`}
+                          >
                             {inc.riskLevel}
                           </span>
                         </td>
                         <td>{inc.description}</td>
                         <td>
-                          <span className={`sp-badge ${inc.status === 'Resolved' ? 'sp-badge-green' : 'sp-badge-amber'}`}>
+                          <span
+                            className={`sp-badge ${inc.status === 'Resolved' ? 'sp-badge-green' : 'sp-badge-amber'}`}
+                          >
                             {inc.status}
                           </span>
                         </td>
                         <td>
                           {inc.status !== 'Resolved' && (
-                            <button type="button" className="sp-btn sp-btn-outline" onClick={() => handleResolveIncident(inc.id)}>
+                            <button
+                              type="button"
+                              className="sp-btn sp-btn-outline"
+                              onClick={() => handleResolveIncident(inc.id)}
+                            >
                               <CheckCircle2 size={14} /> Resolve
                             </button>
                           )}
@@ -217,8 +258,12 @@ export default function AdminSecurityManagement({ currentUser }) {
         <div className="sp-card">
           <div className="sp-card-header">
             <div>
-              <h3><Lock size={18} /> Failed Login Attempts &amp; OTP Failure Reports</h3>
-              <p className="sp-card-subtitle">Rate-limiting locks identifiers after 5 failed attempts for 15 minutes.</p>
+              <h3>
+                <Lock size={18} /> Failed Login Attempts &amp; OTP Failure Reports
+              </h3>
+              <p className="sp-card-subtitle">
+                Rate-limiting locks identifiers after 5 failed attempts for 15 minutes.
+              </p>
             </div>
           </div>
           <h4>Login Attempt Tracking</h4>
@@ -234,14 +279,18 @@ export default function AdminSecurityManagement({ currentUser }) {
               </thead>
               <tbody>
                 {loginReports.length === 0 ? (
-                  <tr><td colSpan={4}>No failed login attempts recorded.</td></tr>
+                  <tr>
+                    <td colSpan={4}>No failed login attempts recorded.</td>
+                  </tr>
                 ) : (
                   loginReports.map((r) => (
                     <tr key={r.rawKey}>
                       <td>{r.identifier}</td>
                       <td>{r.count}</td>
                       <td>
-                        <span className={`sp-badge ${r.locked ? 'sp-badge-red' : 'sp-badge-amber'}`}>
+                        <span
+                          className={`sp-badge ${r.locked ? 'sp-badge-red' : 'sp-badge-amber'}`}
+                        >
                           {r.locked ? 'Temporarily Locked' : 'Monitoring'}
                         </span>
                       </td>
@@ -266,7 +315,9 @@ export default function AdminSecurityManagement({ currentUser }) {
               </thead>
               <tbody>
                 {otpFailures.length === 0 ? (
-                  <tr><td colSpan={4}>No OTP failures recorded.</td></tr>
+                  <tr>
+                    <td colSpan={4}>No OTP failures recorded.</td>
+                  </tr>
                 ) : (
                   otpFailures.slice(0, 20).map((f) => (
                     <tr key={f.id}>
@@ -287,8 +338,12 @@ export default function AdminSecurityManagement({ currentUser }) {
         <div className="sp-card">
           <div className="sp-card-header">
             <div>
-              <h3><Users size={18} /> Duplicate Account &amp; Identity Alerts</h3>
-              <p className="sp-card-subtitle">Normalized email, mobile, and hashed identity reference collision logs.</p>
+              <h3>
+                <Users size={18} /> Duplicate Account &amp; Identity Alerts
+              </h3>
+              <p className="sp-card-subtitle">
+                Normalized email, mobile, and hashed identity reference collision logs.
+              </p>
             </div>
           </div>
           <div className="sp-table-wrap">
@@ -304,7 +359,9 @@ export default function AdminSecurityManagement({ currentUser }) {
               </thead>
               <tbody>
                 {duplicateAlerts.length === 0 ? (
-                  <tr><td colSpan={5}>No duplicate registration or identity attempts detected.</td></tr>
+                  <tr>
+                    <td colSpan={5}>No duplicate registration or identity attempts detected.</td>
+                  </tr>
                 ) : (
                   duplicateAlerts.map((d) => (
                     <tr key={d.id}>
@@ -312,7 +369,9 @@ export default function AdminSecurityManagement({ currentUser }) {
                       <td>{d.type}</td>
                       <td>{d.maskedIdentifier}</td>
                       <td>{new Date(d.detectedAt).toLocaleString()}</td>
-                      <td><span className="sp-badge sp-badge-amber">{d.status}</span></td>
+                      <td>
+                        <span className="sp-badge sp-badge-amber">{d.status}</span>
+                      </td>
                     </tr>
                   ))
                 )}
@@ -326,18 +385,33 @@ export default function AdminSecurityManagement({ currentUser }) {
         <div className="sp-card">
           <div className="sp-card-header">
             <div>
-              <h3><Ban size={18} /> Account Blocking, Suspension &amp; Appeals</h3>
-              <p className="sp-card-subtitle">Suspend or block suspicious accounts without deleting audit records, and review user appeals.</p>
+              <h3>
+                <Ban size={18} /> Account Blocking, Suspension &amp; Appeals
+              </h3>
+              <p className="sp-card-subtitle">
+                Suspend or block suspicious accounts without deleting audit records, and review user
+                appeals.
+              </p>
             </div>
           </div>
 
-          <form onSubmit={handleAccountAction} className="sp-form-grid" style={{ marginBottom: 20 }}>
+          <form
+            onSubmit={handleAccountAction}
+            className="sp-form-grid"
+            style={{ marginBottom: 20 }}
+          >
             <div className="sp-field">
               <label>Select User</label>
-              <select value={targetUserId} onChange={(e) => setTargetUserId(e.target.value)} required>
+              <select
+                value={targetUserId}
+                onChange={(e) => setTargetUserId(e.target.value)}
+                required
+              >
                 <option value="">-- Select Managed User --</option>
                 {users.map((u) => (
-                  <option key={u.id} value={u.id}>{u.name} ({u.email}) — {u.accountStatus || u.status || 'Active'}</option>
+                  <option key={u.id} value={u.id}>
+                    {u.name} ({u.email}) — {u.accountStatus || u.status || 'Active'}
+                  </option>
                 ))}
               </select>
             </div>
@@ -359,7 +433,9 @@ export default function AdminSecurityManagement({ currentUser }) {
               />
             </div>
             <div className="sp-field" style={{ justifyContent: 'flex-end' }}>
-              <button type="submit" className="sp-btn sp-btn-danger">Apply Security Action</button>
+              <button type="submit" className="sp-btn sp-btn-danger">
+                Apply Security Action
+              </button>
             </div>
           </form>
 
@@ -377,23 +453,41 @@ export default function AdminSecurityManagement({ currentUser }) {
               </thead>
               <tbody>
                 {appeals.length === 0 ? (
-                  <tr><td colSpan={5}>No appeals submitted.</td></tr>
+                  <tr>
+                    <td colSpan={5}>No appeals submitted.</td>
+                  </tr>
                 ) : (
                   appeals.map((a) => (
                     <tr key={a.id}>
                       <td>{a.id}</td>
                       <td>{a.userName}</td>
-                      <td><strong>{a.reason}</strong>: {a.details}</td>
                       <td>
-                        <span className={`sp-badge ${a.status === 'Approved' ? 'sp-badge-green' : a.status === 'Rejected' ? 'sp-badge-red' : 'sp-badge-amber'}`}>
+                        <strong>{a.reason}</strong>: {a.details}
+                      </td>
+                      <td>
+                        <span
+                          className={`sp-badge ${a.status === 'Approved' ? 'sp-badge-green' : a.status === 'Rejected' ? 'sp-badge-red' : 'sp-badge-amber'}`}
+                        >
                           {a.status}
                         </span>
                       </td>
                       <td>
                         {a.status === 'Pending Review' && (
                           <div style={{ display: 'flex', gap: 6 }}>
-                            <button type="button" className="sp-btn sp-btn-primary" onClick={() => handleAppealDecision(a.id, 'Approved')}>Approve</button>
-                            <button type="button" className="sp-btn sp-btn-danger" onClick={() => handleAppealDecision(a.id, 'Rejected')}>Reject</button>
+                            <button
+                              type="button"
+                              className="sp-btn sp-btn-primary"
+                              onClick={() => handleAppealDecision(a.id, 'Approved')}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="sp-btn sp-btn-danger"
+                              onClick={() => handleAppealDecision(a.id, 'Rejected')}
+                            >
+                              Reject
+                            </button>
                           </div>
                         )}
                       </td>
@@ -410,7 +504,9 @@ export default function AdminSecurityManagement({ currentUser }) {
         <div className="sp-card">
           <div className="sp-card-header">
             <div>
-              <h3><Monitor size={18} /> Active Device Sessions Across Platform</h3>
+              <h3>
+                <Monitor size={18} /> Active Device Sessions Across Platform
+              </h3>
               <p className="sp-card-subtitle">Revoke compromised sessions remotely.</p>
             </div>
           </div>
@@ -427,17 +523,36 @@ export default function AdminSecurityManagement({ currentUser }) {
               </thead>
               <tbody>
                 {sessions.length === 0 ? (
-                  <tr><td colSpan={5}>No sessions recorded.</td></tr>
+                  <tr>
+                    <td colSpan={5}>No sessions recorded.</td>
+                  </tr>
                 ) : (
                   sessions.slice(0, 30).map((s) => (
                     <tr key={s.sessionId}>
-                      <td>{s.userName} ({s.userRole})</td>
-                      <td>{s.deviceName} · {s.browser}</td>
+                      <td>
+                        {s.userName} ({s.userRole})
+                      </td>
+                      <td>
+                        {s.deviceName} · {s.browser}
+                      </td>
                       <td>{new Date(s.loginDate).toLocaleString()}</td>
-                      <td><span className={`sp-badge ${s.status === 'Active' ? 'sp-badge-green' : 'sp-badge-slate'}`}>{s.status}</span></td>
+                      <td>
+                        <span
+                          className={`sp-badge ${s.status === 'Active' ? 'sp-badge-green' : 'sp-badge-slate'}`}
+                        >
+                          {s.status}
+                        </span>
+                      </td>
                       <td>
                         {s.status === 'Active' && (
-                          <button type="button" className="sp-btn sp-btn-danger" onClick={() => { revokeDeviceSession(s.sessionId); refresh(); }}>
+                          <button
+                            type="button"
+                            className="sp-btn sp-btn-danger"
+                            onClick={() => {
+                              revokeDeviceSession(s.sessionId);
+                              refresh();
+                            }}
+                          >
                             Revoke
                           </button>
                         )}
@@ -455,7 +570,9 @@ export default function AdminSecurityManagement({ currentUser }) {
         <div className="sp-card">
           <div className="sp-card-header">
             <div>
-              <h3><Settings size={18} /> DPDP Compliance Settings &amp; Data Requests</h3>
+              <h3>
+                <Settings size={18} /> DPDP Compliance Settings &amp; Data Requests
+              </h3>
               <p className="sp-card-subtitle">
                 {isSuperAdmin
                   ? 'Super Admin privileges active: you may update platform retention & security thresholds.'
@@ -464,7 +581,11 @@ export default function AdminSecurityManagement({ currentUser }) {
             </div>
           </div>
 
-          <form onSubmit={handleSaveDpdpConfig} className="sp-form-grid" style={{ marginBottom: 20 }}>
+          <form
+            onSubmit={handleSaveDpdpConfig}
+            className="sp-form-grid"
+            style={{ marginBottom: 20 }}
+          >
             <div className="sp-field">
               <label>OTP Expiry (Minutes)</label>
               <input
@@ -473,7 +594,9 @@ export default function AdminSecurityManagement({ currentUser }) {
                 max={15}
                 value={dpdpConfig.otpExpiryMinutes}
                 disabled={!isSuperAdmin}
-                onChange={(e) => setDpdpConfig({ ...dpdpConfig, otpExpiryMinutes: Number(e.target.value) })}
+                onChange={(e) =>
+                  setDpdpConfig({ ...dpdpConfig, otpExpiryMinutes: Number(e.target.value) })
+                }
               />
             </div>
             <div className="sp-field">
@@ -484,7 +607,9 @@ export default function AdminSecurityManagement({ currentUser }) {
                 max={60}
                 value={dpdpConfig.lockoutMinutes}
                 disabled={!isSuperAdmin}
-                onChange={(e) => setDpdpConfig({ ...dpdpConfig, lockoutMinutes: Number(e.target.value) })}
+                onChange={(e) =>
+                  setDpdpConfig({ ...dpdpConfig, lockoutMinutes: Number(e.target.value) })
+                }
               />
             </div>
             <div className="sp-field">
@@ -495,12 +620,16 @@ export default function AdminSecurityManagement({ currentUser }) {
                 max={1825}
                 value={dpdpConfig.dataRetentionDays}
                 disabled={!isSuperAdmin}
-                onChange={(e) => setDpdpConfig({ ...dpdpConfig, dataRetentionDays: Number(e.target.value) })}
+                onChange={(e) =>
+                  setDpdpConfig({ ...dpdpConfig, dataRetentionDays: Number(e.target.value) })
+                }
               />
             </div>
             {isSuperAdmin && (
               <div className="sp-field" style={{ justifyContent: 'flex-end' }}>
-                <button type="submit" className="sp-btn sp-btn-primary">Save Policy Settings</button>
+                <button type="submit" className="sp-btn sp-btn-primary">
+                  Save Policy Settings
+                </button>
               </div>
             )}
           </form>
@@ -519,7 +648,9 @@ export default function AdminSecurityManagement({ currentUser }) {
               </thead>
               <tbody>
                 {dataRequests.length === 0 ? (
-                  <tr><td colSpan={5}>No DPDP data requests submitted yet.</td></tr>
+                  <tr>
+                    <td colSpan={5}>No DPDP data requests submitted yet.</td>
+                  </tr>
                 ) : (
                   dataRequests.map((r) => (
                     <tr key={r.id}>
@@ -527,7 +658,9 @@ export default function AdminSecurityManagement({ currentUser }) {
                       <td>{r.userName}</td>
                       <td>{r.type}</td>
                       <td>{r.details}</td>
-                      <td><span className="sp-badge sp-badge-amber">{r.status}</span></td>
+                      <td>
+                        <span className="sp-badge sp-badge-amber">{r.status}</span>
+                      </td>
                     </tr>
                   ))
                 )}

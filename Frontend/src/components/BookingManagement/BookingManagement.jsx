@@ -26,12 +26,7 @@ function getTodayStr() {
   return `${y}-${m}-${d}`;
 }
 
-function BookingManagement({
-  roomId,
-  onBackToRooms,
-  onBookingSubmitted,
-  onViewMyBookings,
-}) {
+function BookingManagement({ roomId, onBackToRooms, onBookingSubmitted, onViewMyBookings }) {
   const { user } = useAuth();
   const todayStr = useMemo(() => getTodayStr(), []);
 
@@ -79,7 +74,9 @@ function BookingManagement({
 
   const durationNum = Number(stayDurationMonths) || 1;
   const estimatedTotalRent = Number(room.rent) * durationNum;
-  const isRoomAvailable = availability ? availability.status === 'Available' : room.availableBeds > 0;
+  const isRoomAvailable = availability
+    ? availability.status === 'Available'
+    : room.availableBeds > 0;
 
   const handleAgreementToggle = (checked) => {
     setAgreementAccepted(checked);
@@ -192,8 +189,8 @@ function BookingManagement({
           <h3>Booking Request Submitted!</h3>
           <p>
             Booking ID <code>{submittedBooking.bookingId}</code> has been created with status{' '}
-            <strong>{submittedBooking.bookingStatus}</strong>. Your booking will be marked
-            confirmed only after Admin Approval and Final Room Availability Verification.
+            <strong>{submittedBooking.bookingStatus}</strong>. Your booking will be marked confirmed
+            only after Admin Approval and Final Room Availability Verification.
           </p>
           <div className="booking-submitted-actions">
             {onViewMyBookings && (
@@ -334,9 +331,9 @@ function BookingManagement({
                 </li>
               </ul>
               <p className="deposit-conditions-note">
-                <strong>Conditions:</strong> Advance deposit is collected only after Admin
-                Approval and Final Availability Verification. Refundable at move-out subject to
-                30-day notice and room inspection.
+                <strong>Conditions:</strong> Advance deposit is collected only after Admin Approval
+                and Final Availability Verification. Refundable at move-out subject to 30-day notice
+                and room inspection.
               </p>
             </div>
           </div>
@@ -349,12 +346,15 @@ function BookingManagement({
             </h3>
             <div className="agreement-box">
               <p>
-                This booking request for <strong>{room.roomCode} ({room.title})</strong> at{' '}
-                <strong>{room.location}</strong> covers a stay duration of{' '}
+                This booking request for{' '}
+                <strong>
+                  {room.roomCode} ({room.title})
+                </strong>{' '}
+                at <strong>{room.location}</strong> covers a stay duration of{' '}
                 <strong>{durationNum} month(s)</strong> starting{' '}
                 <strong>{joiningDate || '[Select Joining Date]'}</strong> at{' '}
-                <strong>₹{room.rent.toLocaleString('en-IN')}/month</strong> with an advance
-                deposit of <strong>₹{room.deposit.toLocaleString('en-IN')}</strong>.
+                <strong>₹{room.rent.toLocaleString('en-IN')}/month</strong> with an advance deposit
+                of <strong>₹{room.deposit.toLocaleString('en-IN')}</strong>.
               </p>
               {room.houseRules?.length > 0 && (
                 <ul>
@@ -376,9 +376,7 @@ function BookingManagement({
                 checked={agreementAccepted}
                 onChange={(e) => handleAgreementToggle(e.target.checked)}
               />
-              <span>
-                I have reviewed and accept the Room Booking Agreement and house rules.
-              </span>
+              <span>I have reviewed and accept the Room Booking Agreement and house rules.</span>
             </label>
           </div>
 

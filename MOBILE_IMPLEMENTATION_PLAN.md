@@ -2,7 +2,7 @@
 
 [Project guide](README.md) · [Identity review](IDENTITY_VERIFICATION_PLAN.md) · [API inventory](Backend/.agents/skills/cozykin-stays-api/references/routes.md) · [Integration setup](INTEGRATIONS.md)
 
-**Planning status** — The repository currently contains Frontend and Backend. Mobile below is proposed. These commands are for implementation. No app, native signing credentials or store projects have been created.
+**Review build implemented** — [Mobile](Mobile/README.md) now contains a working Expo TypeScript prototype using a compact tab layout. It includes student onboarding, resident login, assisted and alternative ID review, search and booking requests. The resident Dashboard now links 16 screens for stays, payments and refunds, matching, text messages, preferences, profile, notifications, privacy and support. Room details and password recovery are available before login. See [presentation mode](COLLEGE_REVIEW.md). The architecture and setup below describe the longer-term target. Skip scaffolding on this checkout. Native signing, physical-device testing and full feature parity remain open.
 
 ## Scope and architecture
 
@@ -104,12 +104,12 @@ Both Git root commands should print the same parent folder and Test-Path should 
 
 3. Add a public `Mobile/.env.example` with `EXPO_PUBLIC_API_URL=https://staging-api.example.com`. In the HTTP client append `/api` once. Socket.IO uses the origin. Configure a local .env per target. Avoid putting secrets or identity evidence in public variables.
 
-| Target | Example API origin |
-|---|---|
-| Android Studio emulator | `http://10.0.2.2:5000` for the host machine |
-| iOS simulator on the API host Mac | `http://localhost:5000` |
-| Physical device | Prefer trusted staging HTTPS. For isolated development use the host's reachable LAN address, never phone localhost. |
-| Release | Production HTTPS API and secure WebSocket origin |
+| Target                            | Example API origin                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Android Studio emulator           | `http://10.0.2.2:5000` for the host machine                                                                         |
+| iOS simulator on the API host Mac | `http://localhost:5000`                                                                                             |
+| Physical device                   | Prefer trusted staging HTTPS. For isolated development use the host's reachable LAN address, never phone localhost. |
+| Release                           | Production HTTPS API and secure WebSocket origin                                                                    |
 
 Keep insecure HTTP exceptions confined to development builds if needed. From the device test `GET /api/health` and `GET /api/ready` before debugging login. Keep the Oracle listener private.
 
@@ -119,31 +119,31 @@ Keep insecure HTTP exceptions confined to development builds if needed. From the
 
 The existing [login and refresh controller](Backend/controllers/authController.js) returns an access token in JSON and sets web cookies. Refresh can read a token from the body but the rotated refresh credential currently goes back in a cookie. The [middleware](Backend/middleware/authMiddleware.js) accepts bearer access tokens. [Socket.IO](Backend/services/realtimeService.js) already accepts a handshake token.
 
-| Proposed change | Acceptance criteria |
-|---|---|
-| `POST /api/mobile/sessions` | Reuse password, activation, role, lockout, rate-limit and session logic. Return the resident profile, access and refresh tokens and expiries. Keep web cookie responses unchanged. |
-| `POST /api/mobile/sessions/refresh` | Rotate the refresh token atomically and return both replacements. Validate active session, account and absolute expiry. Do not issue browser cookies on mobile endpoints. |
-| Logout and device revocation | Reuse `POST /api/auth/logout` and `DELETE /api/auth/sessions/:sessionId` with bearer credentials. Close sockets, remove push bindings and purge client state. |
-| `POST /api/mobile/devices` and `DELETE /api/mobile/devices/:id` | Add migration 007 for owned installation ID, platform, push token, session, token status and timestamps. Allow token rotation and remove expired destinations. |
-| `GET /api/calls/ice-servers` | Return short-lived TURN credentials after checking an authenticated participant and eligible match. Never ship a permanent TURN secret. |
-| Verification and onboarding | Implement [case APIs and migration 006](IDENTITY_VERIFICATION_PLAN.md#4-state-schema-and-api-changes). Add a safe way to resume incomplete registration. |
-| Reliability | Add request IDs and idempotency to retryable writes. Paginate room search, inbox and chat history. Standardize validation errors, dates and money contracts. Update API inventory and schema checks. |
+| Proposed change                                                 | Acceptance criteria                                                                                                                                                                                  |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/mobile/sessions`                                     | Reuse password, activation, role, lockout, rate-limit and session logic. Return the resident profile, access and refresh tokens and expiries. Keep web cookie responses unchanged.                   |
+| `POST /api/mobile/sessions/refresh`                             | Rotate the refresh token atomically and return both replacements. Validate active session, account and absolute expiry. Do not issue browser cookies on mobile endpoints.                            |
+| Logout and device revocation                                    | Reuse `POST /api/auth/logout` and `DELETE /api/auth/sessions/:sessionId` with bearer credentials. Close sockets, remove push bindings and purge client state.                                        |
+| `POST /api/mobile/devices` and `DELETE /api/mobile/devices/:id` | Add migration 007 for owned installation ID, platform, push token, session, token status and timestamps. Allow token rotation and remove expired destinations.                                       |
+| `GET /api/calls/ice-servers`                                    | Return short-lived TURN credentials after checking an authenticated participant and eligible match. Never ship a permanent TURN secret.                                                              |
+| Verification and onboarding                                     | Implement [case APIs and migration 006](IDENTITY_VERIFICATION_PLAN.md#4-state-schema-and-api-changes). Add a safe way to resume incomplete registration.                                             |
+| Reliability                                                     | Add request IDs and idempotency to retryable writes. Paginate room search, inbox and chat history. Standardize validation errors, dates and money contracts. Update API inventory and schema checks. |
 
 Use [SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/) for a refresh credential only when persistent sign-in is selected. Keep access credentials in memory. Persist no passwords, OTPs or identity documents in general storage. Serialize refresh requests, retry an eligible request once, and reconnect sockets after rotation. On logout clear sensitive caches, temporary files and listeners. Test account switching, expired credentials, reinstall and offline sign-out. Revalidate server authorization when deep links open.
 
 ## Resident workflows
 
-| Mobile feature | Existing API groups and implementation notes |
-|---|---|
-| Explore | `/rooms`, availability, images, approved reviews and contact. Allow guest discovery and return to the requested room after sign-in. |
-| Registration | `/auth/register`, email/mobile OTP, `/auth/complete-registration` and recovery. Use 18–40 calendar-year validation. Restore onboarding from the server. |
-| Verification | Offer an older-photo path before capture. Use [Expo Camera](https://docs.expo.dev/versions/latest/sdk/camera/) and a file picker. Keep files temporary, remove location metadata if present, avoid public galleries, and delete temporary copies after completion or cancellation. A captured image does not establish liveness. |
-| Bookings | `/bookings` and `/stay`. Show current availability, zero-deposit confirmation, check-in evidence, leave, emergency, checkout and replacements. Refresh after every decision. |
-| Payments | Create server orders, use [Razorpay React Native Checkout](https://razorpay.com/docs/payments/payment-gateway/react-native-integration/standard/), send the signed result to `/payments/verify`, then refetch. Confirm SDK compatibility in a development build. Reconcile app termination or interrupted checkout before offering another payment. Maintain INR and paise distinctions. |
-| Roommates | `/preferences` and `/roommates`. Distinguish discovery, pending requests and existing matches. Enforce mutual acceptance, blocking and current verification. |
-| Chat and calls | `/chat` for durable history and writes, Socket.IO for refresh signals. Deduplicate by message ID. Use a compatible native WebRTC library and TURN. Handle microphone permission, interruption, backgrounding, blocking and hangup. Limit the initial call release to foreground sessions. |
-| Account and support | `/users/me`, consents, sessions, `/reviews`, complaints, privacy and appeals. Keep administrator documents off mobile. |
-| Notifications | Use `/notifications` as the source of truth. Configure [Expo push](https://docs.expo.dev/push-notifications/push-notifications-setup/) with FCM and APNs credentials in approved build/service stores. Request consent, register devices and handle receipts. Push generic text and opaque IDs only. |
+| Mobile feature      | Existing API groups and implementation notes                                                                                                                                                                                                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore             | `/rooms`, availability, images, approved reviews and contact. Allow guest discovery and return to the requested room after sign-in.                                                                                                                                                                                                                                                      |
+| Registration        | `/auth/register`, email/mobile OTP, `/auth/complete-registration` and recovery. Use 18–40 calendar-year validation. Restore onboarding from the server.                                                                                                                                                                                                                                  |
+| Verification        | Offer an older-photo path before capture. Use [Expo Camera](https://docs.expo.dev/versions/latest/sdk/camera/) and a file picker. Keep files temporary, remove location metadata if present, avoid public galleries, and delete temporary copies after completion or cancellation. A captured image does not establish liveness.                                                         |
+| Bookings            | `/bookings` and `/stay`. Show current availability, zero-deposit confirmation, check-in evidence, leave, emergency, checkout and replacements. Refresh after every decision.                                                                                                                                                                                                             |
+| Payments            | Create server orders, use [Razorpay React Native Checkout](https://razorpay.com/docs/payments/payment-gateway/react-native-integration/standard/), send the signed result to `/payments/verify`, then refetch. Confirm SDK compatibility in a development build. Reconcile app termination or interrupted checkout before offering another payment. Maintain INR and paise distinctions. |
+| Roommates           | `/preferences` and `/roommates`. Distinguish discovery, pending requests and existing matches. Enforce mutual acceptance, blocking and current verification.                                                                                                                                                                                                                             |
+| Chat and calls      | `/chat` for durable history and writes, Socket.IO for refresh signals. Deduplicate by message ID. Use a compatible native WebRTC library and TURN. Handle microphone permission, interruption, backgrounding, blocking and hangup. Limit the initial call release to foreground sessions.                                                                                                |
+| Account and support | `/users/me`, consents, sessions, `/reviews`, complaints, privacy and appeals. Keep administrator documents off mobile.                                                                                                                                                                                                                                                                   |
+| Notifications       | Use `/notifications` as the source of truth. Configure [Expo push](https://docs.expo.dev/push-notifications/push-notifications-setup/) with FCM and APNs credentials in approved build/service stores. Request consent, register devices and handle receipts. Push generic text and opaque IDs only.                                                                                     |
 
 Use TanStack Query for server data. Scope caches by account. Keep forms and temporary choices local. Allow offline reading of explicitly safe cached public listings with a stale indicator. Require fresh server confirmation for financial, booking and identity actions. Never silently replay a payment or sensitive upload. Provide accessibility labels, large text, non-color status indicators, loading, empty, retry and permission-denied states.
 
@@ -151,14 +151,14 @@ Use TanStack Query for server data. Scope caches by account. Keep forms and temp
 
 Indicative estimates assume one mobile engineer, one backend engineer and shared QA. Provider approvals, privacy review and app-store review are separate dependencies.
 
-| Phase | Suggested duration | Exit condition |
-|---|---|---|
-| 0. Contracts and feasibility | 1 week | Confirm resident scope, evidence policy and package compatibility. Build Android and iOS prototypes for camera, Razorpay and WebRTC. |
-| 1. Foundation | 1–2 weeks | Root-only Git, routing, environment profiles, mobile sessions, secure storage, guest room browsing and automated builds work. |
-| 2. Onboarding | 2 weeks | Registration resumes after restart. Both OTP channels, assisted review and old-photo outcomes work against the web reviewer queue. |
-| 3. Accommodation | 2–3 weeks | Booking through checkout, interrupted payment recovery, replacement, notices, review and complaint journeys work with Oracle. |
-| 4. Community | 2–3 weeks | Matching, chat, notifications and foreground calls work on two devices across networks. Blocking and revocation take effect. |
-| 5. Pilot and release | 1–2 weeks | Physical-device tests, accessibility checks, privacy disclosures, store assets, rollback plan and staged release approved. |
+| Phase                        | Suggested duration | Exit condition                                                                                                                       |
+| ---------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 0. Contracts and feasibility | 1 week             | Confirm resident scope, evidence policy and package compatibility. Build Android and iOS prototypes for camera, Razorpay and WebRTC. |
+| 1. Foundation                | 1–2 weeks          | Root-only Git, routing, environment profiles, mobile sessions, secure storage, guest room browsing and automated builds work.        |
+| 2. Onboarding                | 2 weeks            | Registration resumes after restart. Both OTP channels, assisted review and old-photo outcomes work against the web reviewer queue.   |
+| 3. Accommodation             | 2–3 weeks          | Booking through checkout, interrupted payment recovery, replacement, notices, review and complaint journeys work with Oracle.        |
+| 4. Community                 | 2–3 weeks          | Matching, chat, notifications and foreground calls work on two devices across networks. Blocking and revocation take effect.         |
+| 5. Pilot and release         | 1–2 weeks          | Physical-device tests, accessibility checks, privacy disclosures, store assets, rollback plan and staged release approved.           |
 
 **First pilot** — Staging sign-in, account recovery, verification assistance, room search and a zero-deposit booking. Use existing npm seed scripts on an isolated development schema. Use synthetic test documents and controlled email/phone recipients. Use separate unverified fixtures for identity tests because seeded residents are already verified.
 

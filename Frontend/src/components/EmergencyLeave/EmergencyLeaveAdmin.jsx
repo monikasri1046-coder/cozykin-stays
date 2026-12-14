@@ -134,8 +134,8 @@ function EmergencyLeaveAdmin({ adminUser }) {
                         req.adminDecision === 'Approved'
                           ? 'verified'
                           : req.status === EMERGENCY_STATUS.REJECTED
-                          ? 'reported'
-                          : 'pending'
+                            ? 'reported'
+                            : 'pending'
                       }`}
                     >
                       {req.status}
@@ -165,9 +165,9 @@ function EmergencyLeaveAdmin({ adminUser }) {
           </h3>
           <p>
             <strong>Room:</strong> {selectedReq.roomNumber} ({selectedReq.allocatedBed}) &bull;{' '}
-            <strong>Booking:</strong> {selectedReq.bookingId} &bull;{' '}
-            <strong>Reason:</strong> {selectedReq.emergencyReason} &bull;{' '}
-            <strong>Leaving:</strong> {selectedReq.expectedLeavingDate}
+            <strong>Booking:</strong> {selectedReq.bookingId} &bull; <strong>Reason:</strong>{' '}
+            {selectedReq.emergencyReason} &bull; <strong>Leaving:</strong>{' '}
+            {selectedReq.expectedLeavingDate}
           </p>
           {selectedReq.additionalDetails && (
             <p style={{ marginTop: 6 }}>

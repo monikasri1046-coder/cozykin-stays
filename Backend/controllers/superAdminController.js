@@ -21,7 +21,11 @@ export async function createAdminAccount(req, res) {
     throw new AppError(400, 'fullName, email, mobile, and password (min 8 chars) are required.');
   }
 
-  if (!Array.isArray(permissions) || !permissions.length || permissions.some(p => typeof p !== 'string' || !p.trim())) {
+  if (
+    !Array.isArray(permissions) ||
+    !permissions.length ||
+    permissions.some((p) => typeof p !== 'string' || !p.trim())
+  ) {
     throw new AppError(400, 'Specify permissions or explicit wildcard access.');
   }
   const normEmail = normalizeEmail(email);
@@ -40,7 +44,16 @@ export async function createAdminAccount(req, res) {
        (id, role_id, full_name, email, normalized_email, mobile, normalized_mobile, password_hash,
         email_verified, mobile_verified, verification_status, account_status, admin_permissions_json)
      VALUES (:1, (SELECT id FROM roles WHERE name = 'admin'), :2, :3, :4, :5, :6, :7, 1, 1, 'Verified', 'Active', :8)`,
-    [adminId, fullName.trim(), email.trim(), normEmail, mobile.trim(), normMobile, hash, JSON.stringify(permissions)]
+    [
+      adminId,
+      fullName.trim(),
+      email.trim(),
+      normEmail,
+      mobile.trim(),
+      normMobile,
+      hash,
+      JSON.stringify(permissions),
+    ]
   );
 
   await recordAuditLog({
@@ -59,8 +72,13 @@ export async function updateAdminAccount(req, res) {
   const { adminId } = req.params;
   const { accountStatus, permissions } = req.body;
 
-  if ((accountStatus && !['Active','Suspended','Blocked'].includes(accountStatus)) ||
-      (permissions && (!Array.isArray(permissions) || !permissions.length || permissions.some(p => typeof p !== 'string' || !p.trim())))) {
+  if (
+    (accountStatus && !['Active', 'Suspended', 'Blocked'].includes(accountStatus)) ||
+    (permissions &&
+      (!Array.isArray(permissions) ||
+        !permissions.length ||
+        permissions.some((p) => typeof p !== 'string' || !p.trim())))
+  ) {
     throw new AppError(400, 'Invalid administrator settings.');
   }
   const count = await executeWrite(
@@ -85,6 +103,8 @@ export async function updateAdminAccount(req, res) {
 }
 
 export async function getAuditLogs(_req, res) {
-  const rows = await query('SELECT * FROM audit_logs ORDER BY created_at DESC FETCH FIRST 200 ROWS ONLY');
+  const rows = await query(
+    'SELECT * FROM audit_logs ORDER BY created_at DESC FETCH FIRST 200 ROWS ONLY'
+  );
   return sendSuccess(res, 200, 'Audit logs retrieved.', rows);
 }

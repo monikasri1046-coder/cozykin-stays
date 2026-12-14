@@ -72,9 +72,7 @@ function FindRoommateSection({ embedded = false }) {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [selectedProfile, setSelectedProfile] = useState(null);
-  const [matchRequests, setMatchRequests] = useState(() =>
-    getMatchRequests(user?.id, user?.name)
-  );
+  const [matchRequests, setMatchRequests] = useState(() => getMatchRequests(user?.id, user?.name));
   const [requestNotice, setRequestNotice] = useState('');
 
   const handleFilterChange = (e) => {
@@ -133,8 +131,7 @@ function FindRoommateSection({ embedded = false }) {
         person.city.toLowerCase().includes(filters.city.toLowerCase());
       const matchesOccupation =
         filters.occupation === 'All' || person.occupation === filters.occupation;
-      const matchesBudget =
-        !filters.maxBudget || person.budget <= Number(filters.maxBudget);
+      const matchesBudget = !filters.maxBudget || person.budget <= Number(filters.maxBudget);
 
       return (
         matchesCity &&
@@ -164,9 +161,8 @@ function FindRoommateSection({ embedded = false }) {
           <span className="section-badge">Roommate Matching</span>
           <h2 className="section-title">Find Someone You Can Connect With</h2>
           <p className="section-subtitle">
-            Finding the right roommate is just as important as finding the right
-            place. Connect with people who share similar interests, habits,
-            budgets, and living preferences.
+            Finding the right roommate is just as important as finding the right place. Connect with
+            people who share similar interests, habits, budgets, and living preferences.
           </p>
         </div>
       )}
@@ -229,11 +225,7 @@ function FindRoommateSection({ embedded = false }) {
             </span>
           </button>
 
-          <button
-            type="button"
-            className="btn btn-outline filter-reset-btn"
-            onClick={resetFilters}
-          >
+          <button type="button" className="btn btn-outline filter-reset-btn" onClick={resetFilters}>
             <RotateCcw size={15} />
             <span>Reset Filters</span>
           </button>
@@ -414,12 +406,7 @@ function FindRoommateSection({ embedded = false }) {
 
             <div className="filter-field">
               <label htmlFor="rm-pets">Pets</label>
-              <select
-                id="rm-pets"
-                name="pets"
-                value={filters.pets}
-                onChange={handleFilterChange}
-              >
+              <select id="rm-pets" name="pets" value={filters.pets} onChange={handleFilterChange}>
                 <option value="All">All</option>
                 <option value="Pets Allowed">Pets Allowed</option>
                 <option value="Pets Not Allowed">Pets Not Allowed</option>
@@ -488,9 +475,7 @@ function FindRoommateSection({ embedded = false }) {
                     <div className="roommate-badges-row">
                       <span
                         className={`profile-verify-pill ${
-                          person.verifiedStatus === 'Profile Verified'
-                            ? 'verified'
-                            : 'pending'
+                          person.verifiedStatus === 'Profile Verified' ? 'verified' : 'pending'
                         }`}
                       >
                         {person.verifiedStatus === 'Profile Verified' ? (
@@ -526,7 +511,8 @@ function FindRoommateSection({ embedded = false }) {
                   <p className="roommate-compared-count">
                     <strong>Preferences Compared:</strong> {person.report.comparedCount} /{' '}
                     {person.report.totalCategories}
-                    {person.report.insufficientData && ' (Save more preferences for higher accuracy)'}
+                    {person.report.insufficientData &&
+                      ' (Save more preferences for higher accuracy)'}
                   </p>
                 </div>
 
@@ -536,7 +522,9 @@ function FindRoommateSection({ embedded = false }) {
                     .slice(0, 4)
                     .map((item) => (
                       <div key={item.key} className="breakdown-row">
-                        <span>{item.label.replace(' Compatibility', '').replace(' Preference', '')}</span>
+                        <span>
+                          {item.label.replace(' Compatibility', '').replace(' Preference', '')}
+                        </span>
                         <strong>{item.score}%</strong>
                       </div>
                     ))}
@@ -657,8 +645,8 @@ function FindRoommateSection({ embedded = false }) {
                   <strong>Preferred Location:</strong> {selectedProfile.preferredLocation}
                 </p>
                 <p>
-                  <strong>Monthly Budget:</strong> ₹
-                  {selectedProfile.budget.toLocaleString('en-IN')}/month
+                  <strong>Monthly Budget:</strong> ₹{selectedProfile.budget.toLocaleString('en-IN')}
+                  /month
                 </p>
                 <p>
                   <strong>Target Move-in:</strong> {selectedProfile.moveIn}

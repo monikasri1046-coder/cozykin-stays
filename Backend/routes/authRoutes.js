@@ -28,8 +28,18 @@ import {
 const router = Router();
 
 router.post('/register', validateBody(registerSchema), asyncHandler(register));
-router.post('/send-email-otp', otpRateLimiter, validateBody(otpSendSchema), asyncHandler(sendEmailOtp));
-router.post('/send-mobile-otp', otpRateLimiter, validateBody(otpSendSchema), asyncHandler(sendMobileOtp));
+router.post(
+  '/send-email-otp',
+  otpRateLimiter,
+  validateBody(otpSendSchema),
+  asyncHandler(sendEmailOtp)
+);
+router.post(
+  '/send-mobile-otp',
+  otpRateLimiter,
+  validateBody(otpSendSchema),
+  asyncHandler(sendMobileOtp)
+);
 router.post('/verify-email-otp', validateBody(otpVerifySchema), asyncHandler(verifyEmailOtp));
 router.post('/verify-mobile-otp', validateBody(otpVerifySchema), asyncHandler(verifyMobileOtp));
 router.post('/complete-registration', asyncHandler(completeRegistration));

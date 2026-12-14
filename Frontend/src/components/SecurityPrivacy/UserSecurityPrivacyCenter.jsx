@@ -123,28 +123,40 @@ export default function UserSecurityPrivacyCenter({ user }) {
         <button
           type="button"
           className={`sp-subtab-btn ${subTab === 'sessions' ? 'active' : ''}`}
-          onClick={() => { setSubTab('sessions'); setFeedback(''); }}
+          onClick={() => {
+            setSubTab('sessions');
+            setFeedback('');
+          }}
         >
           <Monitor size={16} /> Device &amp; Session Management
         </button>
         <button
           type="button"
           className={`sp-subtab-btn ${subTab === 'privacy' ? 'active' : ''}`}
-          onClick={() => { setSubTab('privacy'); setFeedback(''); }}
+          onClick={() => {
+            setSubTab('privacy');
+            setFeedback('');
+          }}
         >
           <ShieldCheck size={16} /> Privacy &amp; Consent Center (DPDP)
         </button>
         <button
           type="button"
           className={`sp-subtab-btn ${subTab === 'deletion' ? 'active' : ''}`}
-          onClick={() => { setSubTab('deletion'); setFeedback(''); }}
+          onClick={() => {
+            setSubTab('deletion');
+            setFeedback('');
+          }}
         >
           <Trash2 size={16} /> Data Access &amp; Deletion
         </button>
         <button
           type="button"
           className={`sp-subtab-btn ${subTab === 'appeals' ? 'active' : ''}`}
-          onClick={() => { setSubTab('appeals'); setFeedback(''); }}
+          onClick={() => {
+            setSubTab('appeals');
+            setFeedback('');
+          }}
         >
           <AlertTriangle size={16} /> Account Status &amp; Appeals
         </button>
@@ -156,7 +168,9 @@ export default function UserSecurityPrivacyCenter({ user }) {
         <div className="sp-card">
           <div className="sp-card-header">
             <div>
-              <h3><Monitor size={18} /> Device &amp; Session Management</h3>
+              <h3>
+                <Monitor size={18} /> Device &amp; Session Management
+              </h3>
               <p className="sp-card-subtitle">
                 Monitor active logins, spot unfamiliar devices, and revoke remote sessions anytime.
               </p>
@@ -186,13 +200,17 @@ export default function UserSecurityPrivacyCenter({ user }) {
                     <tr key={s.sessionId}>
                       <td>
                         <strong>{s.deviceName}</strong>{' '}
-                        {s.isCurrentDevice && <span className="sp-badge sp-badge-blue">Current Device</span>}
+                        {s.isCurrentDevice && (
+                          <span className="sp-badge sp-badge-blue">Current Device</span>
+                        )}
                       </td>
                       <td>{s.browser}</td>
                       <td>{new Date(s.loginDate).toLocaleString()}</td>
                       <td>{new Date(s.lastActiveDate).toLocaleString()}</td>
                       <td>
-                        <span className={`sp-badge ${s.status === 'Active' ? 'sp-badge-green' : 'sp-badge-slate'}`}>
+                        <span
+                          className={`sp-badge ${s.status === 'Active' ? 'sp-badge-green' : 'sp-badge-slate'}`}
+                        >
                           {s.status}
                         </span>
                       </td>
@@ -206,7 +224,9 @@ export default function UserSecurityPrivacyCenter({ user }) {
                             Log Out Device
                           </button>
                         ) : (
-                          <span className="sp-card-subtitle">{s.isCurrentDevice ? 'Active Here' : 'Ended'}</span>
+                          <span className="sp-card-subtitle">
+                            {s.isCurrentDevice ? 'Active Here' : 'Ended'}
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -222,16 +242,21 @@ export default function UserSecurityPrivacyCenter({ user }) {
         <div className="sp-card">
           <div className="sp-card-header">
             <div>
-              <h3><Lock size={18} /> Privacy Notice &amp; Consent Management (DPDP Act, 2023)</h3>
+              <h3>
+                <Lock size={18} /> Privacy Notice &amp; Consent Management (DPDP Act, 2023)
+              </h3>
               <p className="sp-card-subtitle">
-                Cozykin Stays collects only necessary data for accommodation search, roommate matching, and safety verification.
+                Cozykin Stays collects only necessary data for accommodation search, roommate
+                matching, and safety verification.
               </p>
             </div>
             <span className="sp-badge sp-badge-blue">Policy DPDP-v2025.1</span>
           </div>
 
           <div className="sp-alert sp-alert-info">
-            <strong>Aadhaar &amp; Document Privacy Protection:</strong> We do not store full Aadhaar numbers or raw biometric templates. Verification documents and condition photos use private, access-controlled storage with no public URLs.
+            <strong>Aadhaar &amp; Document Privacy Protection:</strong> We do not store full Aadhaar
+            numbers or raw biometric templates. Verification documents and condition photos use
+            private, access-controlled storage with no public URLs.
           </div>
 
           <div className="sp-consent-list">
@@ -244,14 +269,25 @@ export default function UserSecurityPrivacyCenter({ user }) {
                   </span>
                   <p className="sp-card-subtitle">{c.purpose}</p>
                   <p className="sp-card-subtitle">
-                    Version: {c.version} · {c.granted ? `Granted ${new Date(c.timestamp).toLocaleDateString()}` : `Withdrawn ${c.withdrawnAt ? new Date(c.withdrawnAt).toLocaleDateString() : ''}`}
+                    Version: {c.version} ·{' '}
+                    {c.granted
+                      ? `Granted ${new Date(c.timestamp).toLocaleDateString()}`
+                      : `Withdrawn ${c.withdrawnAt ? new Date(c.withdrawnAt).toLocaleDateString() : ''}`}
                   </p>
                 </div>
                 <div>
                   {c.required ? (
                     <span className="sp-badge sp-badge-green">Active</span>
                   ) : (
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', fontWeight: 600 }}>
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                      }}
+                    >
                       <input
                         type="checkbox"
                         checked={Boolean(c.granted)}
@@ -271,17 +307,28 @@ export default function UserSecurityPrivacyCenter({ user }) {
         <div className="sp-card">
           <div className="sp-card-header">
             <div>
-              <h3><FileText size={18} /> Data Access, Correction &amp; Account Deletion</h3>
+              <h3>
+                <FileText size={18} /> Data Access, Correction &amp; Account Deletion
+              </h3>
               <p className="sp-card-subtitle">
-                Exercise your rights under the DPDP Act, 2023. Statutory booking, payment, and audit records are retained only as required by law.
+                Exercise your rights under the DPDP Act, 2023. Statutory booking, payment, and audit
+                records are retained only as required by law.
               </p>
             </div>
-            <button type="button" className="sp-btn sp-btn-outline" onClick={handleDownloadDataSummary}>
+            <button
+              type="button"
+              className="sp-btn sp-btn-outline"
+              onClick={handleDownloadDataSummary}
+            >
               <Download size={15} /> Export My Data Summary
             </button>
           </div>
 
-          <form onSubmit={handleSubmitDataRequest} className="sp-form-grid" style={{ marginBottom: 18 }}>
+          <form
+            onSubmit={handleSubmitDataRequest}
+            className="sp-form-grid"
+            style={{ marginBottom: 18 }}
+          >
             <div className="sp-field">
               <label>Request Type</label>
               <select value={reqType} onChange={(e) => setReqType(e.target.value)}>
@@ -300,7 +347,10 @@ export default function UserSecurityPrivacyCenter({ user }) {
               />
             </div>
             <div className="sp-field" style={{ justifyContent: 'flex-end' }}>
-              <button type="submit" className={`sp-btn ${reqType === 'Account & Data Deletion' ? 'sp-btn-danger' : 'sp-btn-primary'}`}>
+              <button
+                type="submit"
+                className={`sp-btn ${reqType === 'Account & Data Deletion' ? 'sp-btn-danger' : 'sp-btn-primary'}`}
+              >
                 Submit {reqType}
               </button>
             </div>
@@ -325,9 +375,13 @@ export default function UserSecurityPrivacyCenter({ user }) {
                       <td>{r.type}</td>
                       <td>
                         {r.details}
-                        {r.retentionNote && <div className="sp-card-subtitle">{r.retentionNote}</div>}
+                        {r.retentionNote && (
+                          <div className="sp-card-subtitle">{r.retentionNote}</div>
+                        )}
                       </td>
-                      <td><span className="sp-badge sp-badge-amber">{r.status}</span></td>
+                      <td>
+                        <span className="sp-badge sp-badge-amber">{r.status}</span>
+                      </td>
                       <td>{new Date(r.submittedAt).toLocaleDateString()}</td>
                     </tr>
                   ))}
@@ -342,10 +396,14 @@ export default function UserSecurityPrivacyCenter({ user }) {
         <div className="sp-card">
           <div className="sp-card-header">
             <div>
-              <h3><AlertTriangle size={18} /> Account Standing &amp; Appeals</h3>
+              <h3>
+                <AlertTriangle size={18} /> Account Standing &amp; Appeals
+              </h3>
               <p className="sp-card-subtitle">
                 Current Standing:{' '}
-                <span className={`sp-badge ${accessStatus.allowed ? 'sp-badge-green' : 'sp-badge-red'}`}>
+                <span
+                  className={`sp-badge ${accessStatus.allowed ? 'sp-badge-green' : 'sp-badge-red'}`}
+                >
                   {accessStatus.status}
                 </span>
               </p>
@@ -356,8 +414,12 @@ export default function UserSecurityPrivacyCenter({ user }) {
             <div className="sp-field">
               <label>Appeal Category</label>
               <select value={appealReason} onChange={(e) => setAppealReason(e.target.value)}>
-                <option value="Incorrect Suspension / False Positive">Incorrect Suspension / False Positive</option>
-                <option value="Duplicate Identity Clarification">Duplicate Identity Clarification</option>
+                <option value="Incorrect Suspension / False Positive">
+                  Incorrect Suspension / False Positive
+                </option>
+                <option value="Duplicate Identity Clarification">
+                  Duplicate Identity Clarification
+                </option>
                 <option value="Suspicious Login Verification">Suspicious Login Verification</option>
               </select>
             </div>
@@ -372,7 +434,9 @@ export default function UserSecurityPrivacyCenter({ user }) {
               />
             </div>
             <div className="sp-field" style={{ justifyContent: 'flex-end' }}>
-              <button type="submit" className="sp-btn sp-btn-primary">Submit Appeal</button>
+              <button type="submit" className="sp-btn sp-btn-primary">
+                Submit Appeal
+              </button>
             </div>
           </form>
 
@@ -391,9 +455,13 @@ export default function UserSecurityPrivacyCenter({ user }) {
                   {appeals.map((a) => (
                     <tr key={a.id}>
                       <td>{a.id}</td>
-                      <td>{a.reason} — {a.details}</td>
                       <td>
-                        <span className={`sp-badge ${a.status === 'Approved' ? 'sp-badge-green' : a.status === 'Rejected' ? 'sp-badge-red' : 'sp-badge-amber'}`}>
+                        {a.reason} — {a.details}
+                      </td>
+                      <td>
+                        <span
+                          className={`sp-badge ${a.status === 'Approved' ? 'sp-badge-green' : a.status === 'Rejected' ? 'sp-badge-red' : 'sp-badge-amber'}`}
+                        >
                           {a.status}
                         </span>
                       </td>

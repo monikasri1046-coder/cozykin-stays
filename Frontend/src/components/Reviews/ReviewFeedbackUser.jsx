@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Star,
-  CheckCircle2,
-  AlertCircle,
-  Flag,
-  Eye,
-  X,
-} from 'lucide-react';
+import { Star, CheckCircle2, AlertCircle, Flag, Eye, X } from 'lucide-react';
 import {
   MAX_FEEDBACK_CHARS,
   REPORT_REVIEW_REASONS,
@@ -41,9 +34,7 @@ function StarRatingInput({ label, value, onChange }) {
 }
 
 function ReviewFeedbackUser({ user }) {
-  const [eligibleStays, setEligibleStays] = useState(() =>
-    getEligibleStaysForReview(user?.id)
-  );
+  const [eligibleStays, setEligibleStays] = useState(() => getEligibleStaysForReview(user?.id));
   const [userReviews, setUserReviews] = useState(() => getUserReviews(user?.id));
   const [allApprovedReviews, setAllApprovedReviews] = useState(() =>
     getAllReviews().filter((r) => r.status === 'Approved')
@@ -136,8 +127,8 @@ function ReviewFeedbackUser({ user }) {
         <h3>Eligible Completed Stays — Pending Reviews ({eligibleStays.length})</h3>
         {eligibleStays.length === 0 ? (
           <p className="myroom-muted-note">
-            No pending reviews. Only stays with <strong>Completed Check-out (Module 20)</strong>{' '}
-            are eligible for review.
+            No pending reviews. Only stays with <strong>Completed Check-out (Module 20)</strong> are
+            eligible for review.
           </p>
         ) : (
           <div className="match-requests-list">
@@ -148,8 +139,8 @@ function ReviewFeedbackUser({ user }) {
                     {stay.accommodationName} &bull; {stay.roomNumber}
                   </strong>
                   <p className="rev-stay-meta">
-                    Booking: <code>{stay.bookingId}</code> &bull; Duration:{' '}
-                    {stay.totalStayDuration} &bull; Check-out: {stay.checkOutDate}
+                    Booking: <code>{stay.bookingId}</code> &bull; Duration: {stay.totalStayDuration}{' '}
+                    &bull; Check-out: {stay.checkOutDate}
                   </p>
                 </div>
                 <button
@@ -176,11 +167,7 @@ function ReviewFeedbackUser({ user }) {
             <h3>
               Review Your Stay — {selectedStay.accommodationName} ({selectedStay.roomNumber})
             </h3>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => setSelectedStay(null)}
-            >
+            <button type="button" className="btn btn-outline" onClick={() => setSelectedStay(null)}>
               Cancel
             </button>
           </div>
@@ -248,8 +235,8 @@ function ReviewFeedbackUser({ user }) {
               <h4>Preview Before Submission</h4>
               <p>
                 Cleanliness: {ratings.cleanliness}/5 &bull; Communication: {ratings.communication}/5
-                &bull; Responsibility: {ratings.responsibility}/5 &bull; Overall:{' '}
-                {ratings.overall}/5
+                &bull; Responsibility: {ratings.responsibility}/5 &bull; Overall: {ratings.overall}
+                /5
               </p>
               <p style={{ marginTop: 6 }}>{feedbackText || '(No feedback entered)'}</p>
             </div>
@@ -285,9 +272,7 @@ function ReviewFeedbackUser({ user }) {
                     <code>{rev.bookingId}</code>
                   </strong>
                   <span
-                    className={`status-pill ${
-                      rev.status === 'Approved' ? 'verified' : 'reported'
-                    }`}
+                    className={`status-pill ${rev.status === 'Approved' ? 'verified' : 'reported'}`}
                   >
                     {rev.status}
                     {rev.reported ? ' (Reported)' : ''}
@@ -335,7 +320,11 @@ function ReviewFeedbackUser({ user }) {
       {/* Report Review Modal */}
       {reportTarget && (
         <div className="modal-backdrop" onClick={() => setReportTarget(null)}>
-          <div className="modal-card" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-card"
+            style={{ maxWidth: 460 }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <button type="button" className="modal-close" onClick={() => setReportTarget(null)}>
               <X size={18} />
             </button>

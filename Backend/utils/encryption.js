@@ -32,7 +32,9 @@ export function normalizeIndianMobile(mobile) {
 }
 
 export function hashIdentityReference(docType, docNumber) {
-  const raw = `${String(docType || '').toUpperCase()}:${String(docNumber || '').replace(/\s+/g, '').toUpperCase()}`;
+  const raw = `${String(docType || '').toUpperCase()}:${String(docNumber || '')
+    .replace(/\s+/g, '')
+    .toUpperCase()}`;
   return sha256(raw);
 }
 
@@ -62,11 +64,7 @@ export function encryptBufferToFile(buffer, destPath) {
 
 export function decryptFileToBuffer(filePath, ivHex, authTagHex) {
   const encrypted = fs.readFileSync(filePath);
-  const decipher = crypto.createDecipheriv(
-    'aes-256-gcm',
-    getAesKey(),
-    Buffer.from(ivHex, 'hex')
-  );
+  const decipher = crypto.createDecipheriv('aes-256-gcm', getAesKey(), Buffer.from(ivHex, 'hex'));
   decipher.setAuthTag(Buffer.from(authTagHex, 'hex'));
   return Buffer.concat([decipher.update(encrypted), decipher.final()]);
 }

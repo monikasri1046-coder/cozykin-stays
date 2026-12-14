@@ -27,10 +27,17 @@ export async function submitReview(req, res) {
     throw new AppError(403, 'Reviews are only permitted after completed check-out.');
   }
 
-  if (![cleanlinessRating, communicationRating, responsibilityRating, overallRating].every(n => Number.isInteger(n) && n >= 1 && n <= 5)) {
+  if (
+    ![cleanlinessRating, communicationRating, responsibilityRating, overallRating].every(
+      (n) => Number.isInteger(n) && n >= 1 && n <= 5
+    )
+  ) {
     throw new AppError(400, 'All four ratings must be integers from 1 to 5.');
   }
-  const existing = await query('SELECT id FROM reviews WHERE booking_id = :1 FETCH FIRST 1 ROWS ONLY', [bookingId]);
+  const existing = await query(
+    'SELECT id FROM reviews WHERE booking_id = :1 FETCH FIRST 1 ROWS ONLY',
+    [bookingId]
+  );
   if (existing.length > 0) {
     throw new AppError(409, 'You have already submitted a review for this completed stay.');
   }
@@ -77,7 +84,9 @@ export async function getRoomReviews(req, res) {
 }
 
 export async function getMyReviews(req, res) {
-  const rows = await query('SELECT * FROM reviews WHERE user_id = :1 ORDER BY created_at DESC', [req.user.id]);
+  const rows = await query('SELECT * FROM reviews WHERE user_id = :1 ORDER BY created_at DESC', [
+    req.user.id,
+  ]);
   return sendSuccess(res, 200, 'User reviews retrieved.', rows);
 }
 
@@ -86,10 +95,10 @@ export async function reportReview(req, res) {
   const { reason } = req.body;
   if (!reason) throw new AppError(400, 'Report reason is required.');
 
-  await query("UPDATE reviews SET moderation_status = 'Reported', report_reason = :1 WHERE id = :2", [
-    reason,
-    reviewId,
-  ]);
+  await query(
+    "UPDATE reviews SET moderation_status = 'Reported', report_reason = :1 WHERE id = :2",
+    [reason, reviewId]
+  );
   return sendSuccess(res, 200, 'Review reported for admin moderation.');
 }
 
@@ -117,7 +126,8 @@ export async function adminModerateReview(req, res) {
 
 export async function submitComplaint(req, res) {
   const { reportedUserId = null, roomId = null, category, description } = req.body;
-  if (!category || !description) throw new AppError(400, 'Complaint category and description are required.');
+  if (!category || !description)
+    throw new AppError(400, 'Complaint category and description are required.');
 
   const id = `CMP-${uuidv4().slice(0, 8).toUpperCase()}`;
   await query(
@@ -135,6 +145,9 @@ export async function submitComplaint(req, res) {
 }
 
 export async function getMyComplaints(req, res) {
-  const rows = await query('SELECT * FROM complaints WHERE reporter_id = :1 ORDER BY created_at DESC', [req.user.id]);
+  const rows = await query(
+    'SELECT * FROM complaints WHERE reporter_id = :1 ORDER BY created_at DESC',
+    [req.user.id]
+  );
   return sendSuccess(res, 200, 'Complaints retrieved.', rows);
 }

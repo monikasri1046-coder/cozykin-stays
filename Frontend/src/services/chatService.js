@@ -9,7 +9,13 @@ const CHAT_MESSAGES_KEY = 'cozykin_chat_messages_v1';
 const CHAT_BLOCKS_KEY = 'cozykin_chat_blocks_v1';
 const CHAT_REPORTS_KEY = 'cozykin_chat_reports_v1';
 
-export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+export const ALLOWED_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+];
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_VOICE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 

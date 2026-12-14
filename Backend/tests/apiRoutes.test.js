@@ -57,7 +57,9 @@ test('POST /api/auth/register returns 409 on duplicate email and 201 on valid re
   setCustomPool(
     createMockPool(async (sql) => {
       if (sql.includes('FROM users WHERE normalized_email')) {
-        return [{ id: 'USR-1', normalized_email: 'dup@example.com', normalized_mobile: '9999999999' }];
+        return [
+          { id: 'USR-1', normalized_email: 'dup@example.com', normalized_mobile: '9999999999' },
+        ];
       }
       return [];
     })
@@ -90,16 +92,27 @@ test('POST /api/auth/register returns 409 on duplicate email and 201 on valid re
   assert.equal(okRes.body.success, true);
 });
 
-test('registration enforces inclusive birthday cutoffs and rejects invalid dates', async t => {
+test('registration enforces inclusive birthday cutoffs and rejects invalid dates', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 5, 15, 12).getTime() });
   setCustomPool(createMockPool(async () => []));
   for (const [dob, status] of [
-    ['2008-06-16', 400], ['2008-06-15', 201], ['1995-06-15', 201],
-    ['1986-06-15', 201], ['1985-06-16', 201], ['1985-06-15', 400], ['1995-02-30', 400],
+    ['2008-06-16', 400],
+    ['2008-06-15', 201],
+    ['1995-06-15', 201],
+    ['1986-06-15', 201],
+    ['1985-06-16', 201],
+    ['1985-06-15', 400],
+    ['1995-02-30', 400],
   ]) {
     const res = await request(app).post('/api/auth/register').send({
-      fullName: 'Boundary User', dob, email: 'boundary@example.test', mobile: '9876543210',
-      password: 'Example@1234', confirmPassword: 'Example@1234', termsAccepted: true, privacyAccepted: true,
+      fullName: 'Boundary User',
+      dob,
+      email: 'boundary@example.test',
+      mobile: '9876543210',
+      password: 'Example@1234',
+      confirmPassword: 'Example@1234',
+      termsAccepted: true,
+      privacyAccepted: true,
     });
     assert.equal(res.status, status, dob);
   }
@@ -183,7 +196,9 @@ test('RBAC blocks unauthenticated requests (401), user->admin (403), and admin->
         ];
       }
       if (sql.includes('FROM user_sessions')) {
-        return [{ id: 'SES-TEST', is_active: 1, expires_at: new Date(Date.now() + 60000).toISOString() }];
+        return [
+          { id: 'SES-TEST', is_active: 1, expires_at: new Date(Date.now() + 60000).toISOString() },
+        ];
       }
       return [];
     })
@@ -221,7 +236,9 @@ test('POST /api/reviews enforces completed-stay eligibility (403 for non-complet
         ];
       }
       if (sql.includes('FROM user_sessions')) {
-        return [{ id: 'SES-TEST', is_active: 1, expires_at: new Date(Date.now() + 60000).toISOString() }];
+        return [
+          { id: 'SES-TEST', is_active: 1, expires_at: new Date(Date.now() + 60000).toISOString() },
+        ];
       }
       if (sql.includes('FROM bookings WHERE id')) {
         return [{ id: params[0], room_id: 'RM-1', status: 'Confirmed' }];

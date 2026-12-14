@@ -1,14 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import {
-  UserCheck,
-  Building2,
-  FileText,
-  Lock,
-  Flag,
-  Lightbulb,
-  ArrowRight,
-} from 'lucide-react';
+import { UserCheck, Building2, FileText, Lock, Flag, Lightbulb, ArrowRight } from 'lucide-react';
 import './SafetySection.css';
 
 function SafetySection({ showLearnMore = true }) {
@@ -52,9 +44,8 @@ function SafetySection({ showLearnMore = true }) {
           <span className="section-badge">Trust &amp; Transparency</span>
           <h2 className="section-title">Your Safety Is Our Priority</h2>
           <p className="section-subtitle">
-            Cozykin Stays aims to create a trustworthy environment where users can
-            search for accommodation and connect with potential roommates
-            confidently.
+            Cozykin Stays aims to create a trustworthy environment where users can search for
+            accommodation and connect with potential roommates confidently.
           </p>
         </div>
 

@@ -20,7 +20,11 @@ router.use(authenticate);
 router.post('/', asyncHandler(submitReview));
 router.get('/my', asyncHandler(getMyReviews));
 router.post('/:reviewId/report', asyncHandler(reportReview));
-router.patch('/admin/:reviewId/moderate', requirePermission('reviews'), asyncHandler(adminModerateReview));
+router.patch(
+  '/admin/:reviewId/moderate',
+  requirePermission('reviews'),
+  asyncHandler(adminModerateReview)
+);
 
 router.post('/complaints', asyncHandler(submitComplaint));
 router.get('/complaints/my', asyncHandler(getMyComplaints));

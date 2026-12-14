@@ -94,7 +94,8 @@ function IdentityVerificationPage() {
         setFrontPreview('PDF');
       } else {
         const reader = new FileReader();
-        reader.onloadend = () => setFrontPreview(typeof reader.result === 'string' ? reader.result : '');
+        reader.onloadend = () =>
+          setFrontPreview(typeof reader.result === 'string' ? reader.result : '');
         reader.readAsDataURL(file);
       }
     } else {
@@ -110,7 +111,8 @@ function IdentityVerificationPage() {
         setBackPreview('PDF');
       } else {
         const reader = new FileReader();
-        reader.onloadend = () => setBackPreview(typeof reader.result === 'string' ? reader.result : '');
+        reader.onloadend = () =>
+          setBackPreview(typeof reader.result === 'string' ? reader.result : '');
         reader.readAsDataURL(file);
       }
     }
@@ -195,15 +197,18 @@ function IdentityVerificationPage() {
 
           <span className="section-badge">Step 1 of 2 • Identity Check</span>
           <h1>Identity Verification</h1>
-          <p>Verify your identity to create a safer and more trustworthy accommodation community.</p>
+          <p>
+            Verify your identity to create a safer and more trustworthy accommodation community.
+          </p>
         </div>
 
         {!isVerificationBackendConfigured() && (
           <div className="demo-warning-banner">
             <Info size={17} />
             <span>
-              <strong>DEMO – Not Real Government ID or Biometric Verification.</strong> Document review
-              is simulated for college project testing until an authorized provider is connected.
+              <strong>DEMO – Not Real Government ID or Biometric Verification.</strong> Document
+              review is simulated for college project testing until an authorized provider is
+              connected.
             </span>
           </div>
         )}
@@ -369,7 +374,9 @@ function IdentityVerificationPage() {
                 value={demoOutcome}
                 onChange={(e) => setDemoOutcome(e.target.value)}
               >
-                <option value={VERIFICATION_STATUSES.VERIFIED}>DEMO: Verified (Proceed to Face)</option>
+                <option value={VERIFICATION_STATUSES.VERIFIED}>
+                  DEMO: Verified (Proceed to Face)
+                </option>
                 <option value={VERIFICATION_STATUSES.PENDING}>DEMO: Pending Review</option>
                 <option value={VERIFICATION_STATUSES.REJECTED}>DEMO: Rejected Document</option>
               </select>

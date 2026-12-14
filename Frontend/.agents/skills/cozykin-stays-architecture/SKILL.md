@@ -19,6 +19,8 @@ description: >-
 
 ## Live module map
 
+- Onboarding offers a current alternative ID or assisted review with consent. Keep Aadhaar numbers out of the form. Staff actions include the current revision and a resident-visible message. The Mobile Expo prototype shares this API.
+
 - Live booking and roommate views read /verification/status when opened. Discovery omits existing matches and outstanding requests. Check Matches and Messages for those residents. Room edits send changed fields only, including AC and decimal prices.
 
 - App.jsx selects live/Dashboard.jsx for all three protected roles. The tab is stored in the URL. Legacy identity, selfie and status routes direct live users to the authenticated Verification tab. AuthContext restores users/me and handles login and logout. ProtectedRoute waits for bootstrap.
@@ -157,35 +159,36 @@ d:\mini_project\
 
 `App.jsx` wraps the application in `<AuthProvider>` and `<BrowserRouter>` with `ScrollToTop`, persistent `<Navbar />`, `<main>` routes, and `<Footer />`.
 
-| Route | Component | Access / Notes |
-| :--- | :--- | :--- |
-| `/` | `HomePage` | Public landing flow: `Hero`, `AboutSection`, `FindRoomSection`, `FindRoommateSection`, `HowItWorksSection`, `SafetySection` (`showLearnMore={true}`), `LocationSection`, `ContactSection` |
-| `/about` | `AboutPage` | Public: Page banner + `AboutSection` + `HowItWorksSection` |
-| `/find-room` | `FindRoomPage` | Public: Reads `?location=` query param via `useSearchParams()` and passes `initialLocation` to `FindRoomSection` |
-| `/find-roommate` | `FindRoommatePage` | Public: Page banner + `FindRoommateSection` |
-| `/how-it-works` | `HowItWorksPage` | Public: Page banner + `HowItWorksSection` |
-| `/safety` | `SafetyPage` | Public: Page banner + `SafetySection` (`showLearnMore={false}`) |
-| `/location` | `LocationPage` | Public: Page banner + `LocationSection` |
-| `/contact` | `ContactPage` | Public: Page banner + `ContactSection` |
-| `/login` | `LoginPage` | Public (auto-redirects to role dashboard if already authenticated) |
-| `/register` | `RegisterPage` | Public: Full 12-field registration form with automatic 18–40 age eligibility validation; redirects valid submissions to `/otp-verification` |
-| `/otp-verification` | `OTPVerificationPage` | Guarded (`sessionStorage` pending registration): Independent Email & Mobile 6-digit OTP verification; redirects to `/identity-verification` |
-| `/identity-verification` | `IdentityVerificationPage` | Guarded: Government ID selection, front/back upload preview, read-only user info, 18–40 age eligibility check (demo and partial API bindings) |
-| `/face-verification` | `FaceVerificationPage` | Guarded (requires Identity step): Camera consent, `getUserMedia()` front camera, selfie capture/retake, simulated liveness & face match |
-| `/verification-status` | `VerificationStatusPage` | Guarded: Separate Identity, Face & Overall statuses (`Not Started`, `Pending`, `Verified`, `Rejected`, `Manual Review Required`), history, retry, and manual review request |
-| `/registration-success` | `RegistrationSuccessPage` | Guarded (completed verification): Displays verified email/mobile status and **Go to Login** CTA (`/login`) |
-| `/forgot-password` | `ForgotPasswordPage` | Public: Email/mobile password recovery request form |
-| `/user-dashboard` | `UserDashboard` | Protected (`allowedRoles={['user']}` via `ProtectedRoute`) |
-| `/admin-dashboard` | `AdminDashboard` | Protected (`allowedRoles={['admin']}` via `ProtectedRoute`) |
-| `/super-admin-dashboard` | `SuperAdminDashboard` | Protected (`allowedRoles={['superadmin']}` via `ProtectedRoute`) |
-| `/privacy-policy` | `LegalPage` (`type="privacy"`) | Public: Privacy policy sections |
-| `/terms` | `LegalPage` (`type="terms"`) | Public: Terms and conditions sections |
+| Route                    | Component                      | Access / Notes                                                                                                                                                                            |
+| :----------------------- | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                      | `HomePage`                     | Public landing flow: `Hero`, `AboutSection`, `FindRoomSection`, `FindRoommateSection`, `HowItWorksSection`, `SafetySection` (`showLearnMore={true}`), `LocationSection`, `ContactSection` |
+| `/about`                 | `AboutPage`                    | Public: Page banner + `AboutSection` + `HowItWorksSection`                                                                                                                                |
+| `/find-room`             | `FindRoomPage`                 | Public: Reads `?location=` query param via `useSearchParams()` and passes `initialLocation` to `FindRoomSection`                                                                          |
+| `/find-roommate`         | `FindRoommatePage`             | Public: Page banner + `FindRoommateSection`                                                                                                                                               |
+| `/how-it-works`          | `HowItWorksPage`               | Public: Page banner + `HowItWorksSection`                                                                                                                                                 |
+| `/safety`                | `SafetyPage`                   | Public: Page banner + `SafetySection` (`showLearnMore={false}`)                                                                                                                           |
+| `/location`              | `LocationPage`                 | Public: Page banner + `LocationSection`                                                                                                                                                   |
+| `/contact`               | `ContactPage`                  | Public: Page banner + `ContactSection`                                                                                                                                                    |
+| `/login`                 | `LoginPage`                    | Public (auto-redirects to role dashboard if already authenticated)                                                                                                                        |
+| `/register`              | `RegisterPage`                 | Public: Full 12-field registration form with automatic 18–40 age eligibility validation; redirects valid submissions to `/otp-verification`                                               |
+| `/otp-verification`      | `OTPVerificationPage`          | Guarded (`sessionStorage` pending registration): Independent Email & Mobile 6-digit OTP verification; redirects to `/identity-verification`                                               |
+| `/identity-verification` | `IdentityVerificationPage`     | Guarded: Government ID selection, front/back upload preview, read-only user info, 18–40 age eligibility check (demo and partial API bindings)                                             |
+| `/face-verification`     | `FaceVerificationPage`         | Guarded (requires Identity step): Camera consent, `getUserMedia()` front camera, selfie capture/retake, simulated liveness & face match                                                   |
+| `/verification-status`   | `VerificationStatusPage`       | Guarded: Separate Identity, Face & Overall statuses (`Not Started`, `Pending`, `Verified`, `Rejected`, `Manual Review Required`), history, retry, and manual review request               |
+| `/registration-success`  | `RegistrationSuccessPage`      | Guarded (completed verification): Displays verified email/mobile status and **Go to Login** CTA (`/login`)                                                                                |
+| `/forgot-password`       | `ForgotPasswordPage`           | Public: Email/mobile password recovery request form                                                                                                                                       |
+| `/user-dashboard`        | `UserDashboard`                | Protected (`allowedRoles={['user']}` via `ProtectedRoute`)                                                                                                                                |
+| `/admin-dashboard`       | `AdminDashboard`               | Protected (`allowedRoles={['admin']}` via `ProtectedRoute`)                                                                                                                               |
+| `/super-admin-dashboard` | `SuperAdminDashboard`          | Protected (`allowedRoles={['superadmin']}` via `ProtectedRoute`)                                                                                                                          |
+| `/privacy-policy`        | `LegalPage` (`type="privacy"`) | Public: Privacy policy sections                                                                                                                                                           |
+| `/terms`                 | `LegalPage` (`type="terms"`)   | Public: Terms and conditions sections                                                                                                                                                     |
 
 ---
 
 ## Legacy demo authentication, registration and dashboards
 
 ### Auth Flow (`src/services/authService.js`, `src/context/AuthContext.jsx`, `src/components/ProtectedRoute/ProtectedRoute.jsx`)
+
 - **Session Persistence:** Non-sensitive session payload (`user`, `rememberMe`, `authenticatedAt`) is stored in `localStorage` when **Remember Me** is checked, or `sessionStorage` otherwise. Plain-text passwords are never stored.
 - **Role Redirection (`ROLE_ROUTES`):**
   - `user` → `/user-dashboard`
@@ -198,20 +201,24 @@ d:\mini_project\
   - `superadmin@cozykin.com` / `9876543212` (`Super@1234`) → `superadmin`
 
 ### Registration (`src/pages/RegisterPage.jsx`, `src/pages/Register.css`)
+
 - **Fields:** Full Name, Date of Birth (`type="date"`, `max={today}`), Email Address, 10-digit Indian Mobile Number (`/^[6-9]\d{9}$/`), Password (8+ chars, upper, lower, digit, special char, show/hide toggle), Confirm Password (show/hide toggle), User Category (`Student`, `Working Professional`, `Fresh Graduate`, `Self-Employed`, `Other`), Occupation Details, Gender (`Male`, `Female`, `Other`, `Prefer not to say`), Profile Photo (JPG/JPEG/PNG with preview/change/remove), Terms and Conditions checkbox (`/terms`), Privacy Policy checkbox (`/privacy-policy`).
 - **Age Eligibility (`calculateExactAge`):** Computes exact age from year, month, and day (rejects future/invalid dates). Eligible range is **18–40 inclusive**; displays green `"You are eligible to register."` or red `"Sorry, you are not eligible to register. Age must be between 18 and 40 years."`
 - **Controls:** Real-time validation, **Register** button disabled until all fields and age eligibility pass, **Reset** button clears all state/photo/messages, and `"Already have an account? Login"` links to `/login`.
 
 ### Login & Forgot Password (`LoginPage.jsx`, `ForgotPasswordPage.jsx`)
+
 - **`LoginPage.jsx`:** Single **Email Address / Mobile Number** input (`validateIdentifier`), **Password** input with visibility toggle, **Remember Me** checkbox, **Forgot Password?** link (`/forgot-password`), **Create New Account** link (`/register`), and collapsible demo credentials helper. No user-selectable role dropdown.
 - **`ForgotPasswordPage.jsx`:** Accepts registered email or 10-digit Indian mobile number and calls `requestPasswordReset(identifier)`.
 
 ### Dashboards (`src/pages/dashboards/`)
+
 - **`UserDashboard.jsx`:** 14-item sidebar navigation, improved Dashboard Home, **My Preferences** (all 15 preference fields + mandatory flags + Save/Edit/Update/Reset), **Find Roommates** (`<FindRoommateSection embedded />`), **My Matches & Requests** (Module 10: Pending, Accepted / Mutual Match Confirmed, Rejected filters; two-way Accept/Reject/Confirm Mutual Match/Cancel Request), and **Messages & Video Calls** (`<ChatSystem />`, locked until `Mutual Match Confirmed`, supporting text, image upload, voice recording, timestamps, read status, optional WebRTC + Socket.IO video calling with mute/camera/end controls, block, and report).
 - **`AdminDashboard.jsx`:** Summary metrics (Total Registered Users, Total Accommodation Listings, Pending Room Verification, Verified Rooms, Reported Listings) + panels for Admin Overview, Manage Users, Manage Accommodation Listings, Manage Roommate Profiles, Review Verification Requests, Manage Reports & Complaints, and Logout.
 - **`SuperAdminDashboard.jsx`:** Summary metrics (Total Users, Total Admins, Total Accommodation Listings, Total Verified Listings, Pending Approvals) + panels for Platform Overview, Create/Manage Admin Accounts, Manage User Accounts, Assign & Manage Roles, Manage Permissions, System Settings, Platform Activity Logs, View Reports & Analytics, and Logout.
 
 ### OTP Verification & Registration Success (`src/services/otpService.js`, `OTPVerificationPage.jsx`, `RegistrationSuccessPage.jsx`)
+
 - **Flow:** Valid `RegisterPage` submission calls `savePendingRegistration(formData)` (excluding plain-text password) and navigates to `/otp-verification`. Direct visits to `/otp-verification` or `/registration-success` without valid `sessionStorage` state redirect to `/register`.
 - **OTP Verification (`OTPVerificationPage.jsx`):**
   - Separate **Email OTP Verification** (`maskEmail`) and **Mobile OTP Verification** (`maskMobile`) cards with 6-digit numeric input boxes (auto-advance, backspace navigation, paste support).

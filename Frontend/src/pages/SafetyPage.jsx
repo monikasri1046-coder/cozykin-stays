@@ -8,8 +8,8 @@ function SafetyPage() {
         <div className="container">
           <h1>Safety &amp; Verification</h1>
           <p>
-            Learn how Cozykin Stays promotes transparent listings, safe communication,
-            and smart roommate meetups.
+            Learn how Cozykin Stays promotes transparent listings, safe communication, and smart
+            roommate meetups.
           </p>
         </div>
       </div>

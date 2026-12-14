@@ -33,13 +33,12 @@ function AboutSection() {
           <span className="section-badge">Who We Are</span>
           <h2 className="section-title">About Cozykin Stays</h2>
           <p className="about-description">
-            Cozykin Stays is a smart accommodation search and roommate connectivity
-            platform designed for individuals aged 18–40. Whether you are a
-            student, working professional, fresh graduate, or young individual
-            relocating to a new city, Cozykin Stays helps you find suitable
-            accommodation and compatible roommates. Our goal is to make
-            accommodation searching easier, more affordable, and more convenient
-            through a user-friendly digital platform.
+            Cozykin Stays is a smart accommodation search and roommate connectivity platform
+            designed for individuals aged 18–40. Whether you are a student, working professional,
+            fresh graduate, or young individual relocating to a new city, Cozykin Stays helps you
+            find suitable accommodation and compatible roommates. Our goal is to make accommodation
+            searching easier, more affordable, and more convenient through a user-friendly digital
+            platform.
           </p>
         </div>
 

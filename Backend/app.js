@@ -31,16 +31,19 @@ const app = express();
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
-    origin: env.frontendUrl,
+    origin:
+      env.nodeEnv === 'development' ? [env.frontendUrl, 'http://localhost:8081'] : env.frontendUrl,
     credentials: true,
   })
 );
-app.use(express.json({
-  limit: '2mb',
-  verify(req, _res, buffer) {
-    if (req.path === '/api/payments/webhook') req.rawBody = buffer;
-  },
-}));
+app.use(
+  express.json({
+    limit: '2mb',
+    verify(req, _res, buffer) {
+      if (req.path === '/api/payments/webhook') req.rawBody = buffer;
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use('/api', generalApiLimiter);
@@ -53,10 +56,13 @@ app.get('/api/health', (_req, res) => {
   res.json({ success: true, message: 'Cozykin Stays API is healthy.', data: { env: env.nodeEnv } });
 });
 
-app.get('/api/ready', asyncHandler(async (_req, res) => {
-  await query('SELECT id FROM rooms WHERE 1=0');
-  res.json({ success: true, data: { ready: true } });
-}));
+app.get(
+  '/api/ready',
+  asyncHandler(async (_req, res) => {
+    await query('SELECT id FROM rooms WHERE 1=0');
+    res.json({ success: true, data: { ready: true } });
+  })
+);
 
 app.use('/api', workflowRoutes);
 app.use('/api/auth', authRoutes);

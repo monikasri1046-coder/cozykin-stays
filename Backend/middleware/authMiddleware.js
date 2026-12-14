@@ -39,10 +39,16 @@ export async function authenticate(req, res, next) {
         `SELECT id, is_active, expires_at FROM user_sessions WHERE id = :1 AND user_id = :2 FETCH FIRST 1 ROWS ONLY`,
         [decoded.sessionId, user.id]
       );
-      if (sessions.length === 0 || !sessions[0].is_active || new Date(sessions[0].expires_at) < new Date()) {
+      if (
+        sessions.length === 0 ||
+        !sessions[0].is_active ||
+        new Date(sessions[0].expires_at) < new Date()
+      ) {
         return sendError(res, 401, 'Session has expired or been revoked. Please log in again.');
       }
-      query('UPDATE user_sessions SET last_active_at = CURRENT_TIMESTAMP WHERE id = :1', [decoded.sessionId]).catch(() => {});
+      query('UPDATE user_sessions SET last_active_at = CURRENT_TIMESTAMP WHERE id = :1', [
+        decoded.sessionId,
+      ]).catch(() => {});
     }
 
     let parsedPerms = [];
@@ -72,7 +78,8 @@ export async function authenticate(req, res, next) {
 
     next();
   } catch (err) {
-    if (err instanceof jwt.JsonWebTokenError) return sendError(res, 401, 'Invalid or expired authentication token.');
+    if (err instanceof jwt.JsonWebTokenError)
+      return sendError(res, 401, 'Invalid or expired authentication token.');
     return sendError(res, 503, 'Session validation temporarily unavailable.');
   }
 }

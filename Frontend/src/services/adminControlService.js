@@ -113,16 +113,57 @@ export function updateManagedUser(userId, updates, adminActor) {
 
 export function getCategories() {
   const stored = readJson(CATEGORIES_KEY, null);
-  if (stored) return stored.map(category => {
-    if (category.minAge !== 18 || category.maxAge !== 30 || !/^CAT-[1-5]$/.test(category.id)) return category;
-    return { ...category, maxAge: 40, rules: category.rules?.replace(/Standard 18–\d+ eligibility/, 'Standard 18–40 eligibility') };
-  });
+  if (stored)
+    return stored.map((category) => {
+      if (category.minAge !== 18 || category.maxAge !== 30 || !/^CAT-[1-5]$/.test(category.id))
+        return category;
+      return {
+        ...category,
+        maxAge: 40,
+        rules: category.rules?.replace(/Standard 18–\d+ eligibility/, 'Standard 18–40 eligibility'),
+      };
+    });
   const seed = [
-    { id: 'CAT-1', name: 'Student', minAge: 18, maxAge: 40, eligible: true, rules: 'Valid student ID required' },
-    { id: 'CAT-2', name: 'Employee', minAge: 18, maxAge: 40, eligible: true, rules: 'Employment verification recommended' },
-    { id: 'CAT-3', name: 'Fresh Graduate', minAge: 18, maxAge: 40, eligible: true, rules: 'Standard 18–40 eligibility' },
-    { id: 'CAT-4', name: 'Self-Employed', minAge: 18, maxAge: 40, eligible: true, rules: 'Standard 18–40 eligibility' },
-    { id: 'CAT-5', name: 'Other', minAge: 18, maxAge: 40, eligible: true, rules: 'Case-by-case verification' },
+    {
+      id: 'CAT-1',
+      name: 'Student',
+      minAge: 18,
+      maxAge: 40,
+      eligible: true,
+      rules: 'Valid student ID required',
+    },
+    {
+      id: 'CAT-2',
+      name: 'Employee',
+      minAge: 18,
+      maxAge: 40,
+      eligible: true,
+      rules: 'Employment verification recommended',
+    },
+    {
+      id: 'CAT-3',
+      name: 'Fresh Graduate',
+      minAge: 18,
+      maxAge: 40,
+      eligible: true,
+      rules: 'Standard 18–40 eligibility',
+    },
+    {
+      id: 'CAT-4',
+      name: 'Self-Employed',
+      minAge: 18,
+      maxAge: 40,
+      eligible: true,
+      rules: 'Standard 18–40 eligibility',
+    },
+    {
+      id: 'CAT-5',
+      name: 'Other',
+      minAge: 18,
+      maxAge: 40,
+      eligible: true,
+      rules: 'Case-by-case verification',
+    },
   ];
   localStorage.setItem(CATEGORIES_KEY, JSON.stringify(seed));
   return seed;
@@ -189,9 +230,7 @@ export function adminAddRoom(roomInput, adminActor) {
 }
 
 export function adminUpdateRoom(roomId, updates, adminActor) {
-  const rooms = getRoomsInventory().map((r) =>
-    r.id === roomId ? { ...r, ...updates } : r
-  );
+  const rooms = getRoomsInventory().map((r) => (r.id === roomId ? { ...r, ...updates } : r));
   localStorage.setItem(ROOMS_INVENTORY_KEY, JSON.stringify(rooms));
   appendAuditLog({
     adminId: adminActor?.id,
@@ -271,7 +310,11 @@ export function getSystemSettings() {
     replacementRequiresMutualConfirm: true,
   };
   const settings = { ...defaults, ...readJson(SETTINGS_KEY, {}) };
-  if (settings.minAgeEligibility === 18 && settings.maxAgeEligibility === 30 && !settings.agePolicyVersion) {
+  if (
+    settings.minAgeEligibility === 18 &&
+    settings.maxAgeEligibility === 30 &&
+    !settings.agePolicyVersion
+  ) {
     settings.maxAgeEligibility = 40;
   }
   return { ...settings, agePolicyVersion: 2 };
@@ -349,9 +392,7 @@ export function toggleAdminActive(adminId, superAdminActor) {
   if (superAdminActor?.role !== 'superadmin') {
     throw new Error('Only Super Admin can activate or deactivate Admin accounts.');
   }
-  const next = getAdminAccounts().map((a) =>
-    a.id === adminId ? { ...a, active: !a.active } : a
-  );
+  const next = getAdminAccounts().map((a) => (a.id === adminId ? { ...a, active: !a.active } : a));
   localStorage.setItem(ADMINS_KEY, JSON.stringify(next));
   appendAuditLog({
     adminId: superAdminActor.id,

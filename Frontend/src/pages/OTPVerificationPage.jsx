@@ -209,10 +209,10 @@ function OtpChannelCard({
                 {isSending
                   ? 'Sending...'
                   : cooldownRemaining > 0
-                  ? `${channelState.sent ? 'Resend' : 'Send'} in ${cooldownRemaining}s`
-                  : channelState.sent
-                  ? `Resend ${channel === 'email' ? 'Email' : 'Mobile'} OTP`
-                  : `Send ${channel === 'email' ? 'Email' : 'Mobile'} OTP`}
+                    ? `${channelState.sent ? 'Resend' : 'Send'} in ${cooldownRemaining}s`
+                    : channelState.sent
+                      ? `Resend ${channel === 'email' ? 'Email' : 'Mobile'} OTP`
+                      : `Send ${channel === 'email' ? 'Email' : 'Mobile'} OTP`}
               </span>
             </button>
 

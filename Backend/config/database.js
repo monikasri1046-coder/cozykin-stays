@@ -30,17 +30,22 @@ function normalizeRows(rows) {
 
 export async function getPool() {
   if (pool) return pool;
-  connecting ??= oracledb.createPool({
-    user: env.oracle.user,
-    password: env.oracle.password,
-    connectString: env.oracle.connectString,
-    poolMin: env.oracle.poolMin,
-    poolMax: env.oracle.poolMax,
-    poolIncrement: env.oracle.poolIncrement,
-  }).then(created => {
-    pool = created;
-    return created;
-  }).finally(() => { connecting = null; });
+  connecting ??= oracledb
+    .createPool({
+      user: env.oracle.user,
+      password: env.oracle.password,
+      connectString: env.oracle.connectString,
+      poolMin: env.oracle.poolMin,
+      poolMax: env.oracle.poolMax,
+      poolIncrement: env.oracle.poolIncrement,
+    })
+    .then((created) => {
+      pool = created;
+      return created;
+    })
+    .finally(() => {
+      connecting = null;
+    });
   return connecting;
 }
 

@@ -74,18 +74,50 @@ export function calculateCompatibilityReport(prefA = {}, prefB = {}) {
   const budget = scoreBudget(prefA, prefB);
   const sleep = scoreSleep(prefA, prefB);
   const cleanliness = scoreExactOrFlexible(prefA.cleanliness, prefB.cleanliness, 'Flexible');
-  const food = scoreExactOrFlexible(prefA.food_habits ?? prefA.foodHabits, prefB.food_habits ?? prefB.foodHabits);
-  const smoking = scoreSmoking(prefA.smoking_preference ?? prefA.smokingPreference, prefB.smoking_preference ?? prefB.smokingPreference);
-  const workSchedule = scoreExactOrFlexible(prefA.work_schedule ?? prefA.workSchedule, prefB.work_schedule ?? prefB.workSchedule, 'Flexible');
-  const noise = scoreExactOrFlexible(prefA.noise_preference ?? prefA.noisePreference, prefB.noise_preference ?? prefB.noisePreference);
+  const food = scoreExactOrFlexible(
+    prefA.food_habits ?? prefA.foodHabits,
+    prefB.food_habits ?? prefB.foodHabits
+  );
+  const smoking = scoreSmoking(
+    prefA.smoking_preference ?? prefA.smokingPreference,
+    prefB.smoking_preference ?? prefB.smokingPreference
+  );
+  const workSchedule = scoreExactOrFlexible(
+    prefA.work_schedule ?? prefA.workSchedule,
+    prefB.work_schedule ?? prefB.workSchedule,
+    'Flexible'
+  );
+  const noise = scoreExactOrFlexible(
+    prefA.noise_preference ?? prefA.noisePreference,
+    prefB.noise_preference ?? prefB.noisePreference
+  );
 
   const otherScores = [
-    scoreExactOrFlexible(prefA.drinking_preference ?? prefA.drinkingPreference, prefB.drinking_preference ?? prefB.drinkingPreference),
-    scoreExactOrFlexible(prefA.visitors_preference ?? prefA.visitorsPreference, prefB.visitors_preference ?? prefB.visitorsPreference),
-    scoreExactOrFlexible(prefA.pets_preference ?? prefA.petsPreference, prefB.pets_preference ?? prefB.petsPreference),
-    scoreExactOrFlexible(prefA.ac_preference ?? prefA.acPreference, prefB.ac_preference ?? prefB.acPreference),
-    scoreExactOrFlexible(prefA.bathroom_preference ?? prefA.bathroomPreference, prefB.bathroom_preference ?? prefB.bathroomPreference),
-    scoreExactOrFlexible(prefA.room_sharing_preference ?? prefA.roomSharingPreference, prefB.room_sharing_preference ?? prefB.roomSharingPreference, ''),
+    scoreExactOrFlexible(
+      prefA.drinking_preference ?? prefA.drinkingPreference,
+      prefB.drinking_preference ?? prefB.drinkingPreference
+    ),
+    scoreExactOrFlexible(
+      prefA.visitors_preference ?? prefA.visitorsPreference,
+      prefB.visitors_preference ?? prefB.visitorsPreference
+    ),
+    scoreExactOrFlexible(
+      prefA.pets_preference ?? prefA.petsPreference,
+      prefB.pets_preference ?? prefB.petsPreference
+    ),
+    scoreExactOrFlexible(
+      prefA.ac_preference ?? prefA.acPreference,
+      prefB.ac_preference ?? prefB.acPreference
+    ),
+    scoreExactOrFlexible(
+      prefA.bathroom_preference ?? prefA.bathroomPreference,
+      prefB.bathroom_preference ?? prefB.bathroomPreference
+    ),
+    scoreExactOrFlexible(
+      prefA.room_sharing_preference ?? prefA.roomSharingPreference,
+      prefB.room_sharing_preference ?? prefB.roomSharingPreference,
+      ''
+    ),
   ];
   const other = Math.round(otherScores.reduce((sum, s) => sum + s, 0) / otherScores.length);
 

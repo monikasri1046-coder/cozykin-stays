@@ -8,8 +8,7 @@ function ContactPage() {
         <div className="container">
           <h1>Contact Us</h1>
           <p>
-            Reach out to the Cozykin Stays team for support, feedback, or partnership
-            inquiries.
+            Reach out to the Cozykin Stays team for support, feedback, or partnership inquiries.
           </p>
         </div>
       </div>

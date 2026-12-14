@@ -1,0 +1,16 @@
+**/node_modules/
+**/dist/
+**/build/
+**/.expo/
+**/.vite/
+**/coverage/
+**/uploads/
+**/package-lock.json
+**/.env*
+**/android/
+**/ios/
+**/vendor/
+**/*.min.js
+**/google-services.json
+**/credentials.json
+**/*service-account*.json

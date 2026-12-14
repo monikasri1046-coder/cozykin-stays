@@ -9,9 +9,7 @@ function Hero() {
   const navigate = useNavigate();
 
   const findRoomTarget =
-    isAuthenticated && user?.role === 'user'
-      ? '/user-dashboard?tab=find-rooms'
-      : '/find-room';
+    isAuthenticated && user?.role === 'user' ? '/user-dashboard?tab=find-rooms' : '/find-room';
 
   const handleFindRoommateClick = () => {
     if (!isAuthenticated) {
@@ -20,11 +18,7 @@ function Hero() {
       });
       return;
     }
-    navigate(
-      user?.role === 'user'
-        ? '/user-dashboard?tab=find-roommates'
-        : getDashboardPath()
-    );
+    navigate(user?.role === 'user' ? '/user-dashboard?tab=find-roommates' : getDashboardPath());
   };
 
   return (
@@ -32,15 +26,12 @@ function Hero() {
       <div className="hero-overlay" />
       <div className="container hero-content">
         <span className="hero-pill">For Young Adults Aged 18–40</span>
-        <h1 className="hero-title">
-          Find Your Perfect Space. Connect With the Right Roommate.
-        </h1>
+        <h1 className="hero-title">Find Your Perfect Space. Connect With the Right Roommate.</h1>
         <p className="hero-description">
-          Looking for a comfortable place to stay or someone to share your living
-          space with? Cozykin Stays makes accommodation searching and roommate
-          connectivity simple, convenient, and reliable. Discover affordable rooms
-          and connect with compatible people based on your preferences and
-          lifestyle.
+          Looking for a comfortable place to stay or someone to share your living space with?
+          Cozykin Stays makes accommodation searching and roommate connectivity simple, convenient,
+          and reliable. Discover affordable rooms and connect with compatible people based on your
+          preferences and lifestyle.
         </p>
 
         <div className="hero-actions">

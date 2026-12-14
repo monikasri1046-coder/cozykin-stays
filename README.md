@@ -1,16 +1,26 @@
 # Cozykin Stays
 
+[Android phone setup](Mobile/ANDROID_SETUP.md) · [Integration rollout](INTEGRATIONS.md#implementation-plan)
+
+## Formatting
+
+From the root, run `npm.cmd ci` once to install the pinned Prettier tool. Each application has separate dependencies. Run `npm.cmd run format` to rewrite supported sources and `npm.cmd run format:check` to verify. See [.prettierignore](.prettierignore) for exclusions. Oracle scripts, shell launchers and environment files stay in their original format.
+
+## Project overview
+
+**College review** — [Start here](COLLEGE_REVIEW.md) for the local launcher and resident-to-manager walkthrough. [Mobile setup](Mobile/README.md) covers Expo and TypeScript.
+
 Cozykin Stays manages student accommodation, roommate matching and stays. Residents can register from their 18th birthday through the day before their 41st birthday. React displays listings and dashboards. Express checks permissions and writes to Oracle. Socket.IO carries notifications and call signaling. Browser-to-browser media uses WebRTC.
 
-| Start here | What it covers |
-|---|---|
-| [Frontend guide](Frontend/README.md) | UI modules, live and demo modes, build and preview |
-| [Backend guide](Backend/README.md) | Oracle setup, every npm script, migrations, seeds and cleanup |
-| [Integration guide](INTEGRATIONS.md) | Getting credentials, payments, email, SMS, video, deployment and troubleshooting |
-| [API inventory](Backend/.agents/skills/cozykin-stays-api/references/routes.md) | HTTP methods, paths and handlers |
-| [Implementation plan](API_INTEGRATION_PLAN.md) | Workflow coverage, validation and remaining release work |
-| [Identity review plan](IDENTITY_VERIFICATION_PLAN.md) | Older Aadhaar photos, registration, alternative evidence, assisted review and appeals |
-| [React Native plan](MOBILE_IMPLEMENTATION_PLAN.md) | Proposed mobile folder structure, setup, API changes, testing and rollout |
+| Start here                                                                     | What it covers                                                                        |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| [Frontend guide](Frontend/README.md)                                           | UI modules, live and demo modes, build and preview                                    |
+| [Backend guide](Backend/README.md)                                             | Oracle setup, every npm script, migrations, seeds and cleanup                         |
+| [Integration guide](INTEGRATIONS.md)                                           | Getting credentials, payments, email, SMS, video, deployment and troubleshooting      |
+| [API inventory](Backend/.agents/skills/cozykin-stays-api/references/routes.md) | HTTP methods, paths and handlers                                                      |
+| [Implementation plan](API_INTEGRATION_PLAN.md)                                 | Workflow coverage, validation and remaining release work                              |
+| [Identity review plan](IDENTITY_VERIFICATION_PLAN.md)                          | Older Aadhaar photos, registration, alternative evidence, assisted review and appeals |
+| [React Native plan](MOBILE_IMPLEMENTATION_PLAN.md)                             | Proposed mobile folder structure, setup, API changes, testing and rollout             |
 
 ## Start an existing installation
 
@@ -31,11 +41,11 @@ npm.cmd --prefix Frontend run dev -- --strictPort
 
 Open [Cozykin Stays](http://localhost:5173). Use Ctrl+C in each terminal to stop. If a port is occupied, check whether the app is already running before starting another instance.
 
-| Check | Expected result |
-|---|---|
-| [API health](http://localhost:5000/api/health) | Express responds with success |
-| [Database readiness](http://localhost:5000/api/ready) | `ready: true` after querying the rooms table |
-| [Public rooms](http://localhost:5000/api/rooms) | Live listings or an empty result on a fresh database |
+| Check                                                 | Expected result                                      |
+| ----------------------------------------------------- | ---------------------------------------------------- |
+| [API health](http://localhost:5000/api/health)        | Express responds with success                        |
+| [Database readiness](http://localhost:5000/api/ready) | `ready: true` after querying the rooms table         |
+| [Public rooms](http://localhost:5000/api/rooms)       | Live listings or an empty result on a fresh database |
 
 ## First installation
 
@@ -67,18 +77,18 @@ npm.cmd --prefix Backend run seed
 
 A blank `SEED_PASSWORD` creates only rooms and amenities. For linked accounts use a unique local password of at least 12 characters and at most 72 UTF-8 bytes. Sign in with the value used **when the account was created**. Changing the environment variable later leaves existing credentials unchanged.
 
-| User | Try this |
-|---|---|
-| Visitor | Filter by city and rent, inspect availability and submit an enquiry |
-| `manager@example.test` | Manage rooms and amenities, review booking requests and resolve complaints |
+| User                    | Try this                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| Visitor                 | Filter by city and rent, inspect availability and submit an enquiry              |
+| `manager@example.test`  | Manage rooms and amenities, review booking requests and resolve complaints       |
 | `resident@example.test` | Inspect the pending booking, update preferences and open the sample conversation |
-| `student@example.test` | Reply from a separate browser profile and check the match and complaint |
-| Configured superadmin | Manage administrators, inspect audit logs, review refunds and payment events |
+| `student@example.test`  | Reply from a separate browser profile and check the match and complaint          |
+| Configured superadmin   | Manage administrators, inspect audit logs, review refunds and payment events     |
 
 For a CRUD check, create a uniquely named room as manager. Refresh the public listing in another browser profile, edit the rent, verify the new amount, then remove that unused test listing. For the booking flow, approve the sample zero-deposit request and verify the resident sees the confirmation and availability changes. The positive-deposit flow requires provider confirmation. Test sign-out and private document access in separate browser sessions.
 
 ## Repository conventions
 
-There is one Git repository at the project root and a `.gitignore` in each application plus the root. Keep local environment files, uploads, dependencies and generated output outside Git. Run `git status --short` from the root. Review [frontend conventions](Frontend/.agents/skills/cozykin-stays-architecture/SKILL.md) and [backend conventions](Backend/.agents/skills/cozykin-stays-api/SKILL.md) when extending modules.
+There is one Git repository at the project root and a `.gitignore` in Frontend, Backend and Mobile plus the root. Keep local environment files, uploads, dependencies and generated output outside Git. Run `git status --short` from the root. Review [frontend conventions](Frontend/.agents/skills/cozykin-stays-architecture/SKILL.md) and [backend conventions](Backend/.agents/skills/cozykin-stays-api/SKILL.md) when extending modules.
 
 **Release status** — Provider sandbox transactions, actual OTP delivery and two-device media still need staging verification. The [release checklist](INTEGRATIONS.md#release-checklist) covers those checks.

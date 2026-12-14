@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Bell,
-  CheckCheck,
-  Trash2,
-  ArrowRight,
-  Lock,
-  CheckCircle2,
-} from 'lucide-react';
+import { Bell, CheckCheck, Trash2, ArrowRight, Lock, CheckCircle2 } from 'lucide-react';
 import {
   getUserNotifications,
   markNotificationRead,
@@ -111,8 +104,7 @@ function NotificationCenter({ userId, onNavigateTab, onUnreadChange }) {
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const visible =
-    filter === 'unread' ? notifications.filter((n) => !n.read) : notifications;
+  const visible = filter === 'unread' ? notifications.filter((n) => !n.read) : notifications;
 
   return (
     <div className="notif-center-wrap">

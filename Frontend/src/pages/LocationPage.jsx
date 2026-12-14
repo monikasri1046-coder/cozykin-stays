@@ -8,8 +8,8 @@ function LocationPage() {
         <div className="container">
           <h1>Search by Location</h1>
           <p>
-            Discover rooms and compatible roommates near your workplace,
-            university, or favorite neighborhood.
+            Discover rooms and compatible roommates near your workplace, university, or favorite
+            neighborhood.
           </p>
         </div>
       </div>

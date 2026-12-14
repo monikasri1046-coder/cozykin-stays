@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Mail, Smartphone, LogIn } from 'lucide-react';
-import {
-  getCompletedRegistration,
-  maskEmail,
-  maskMobile,
-} from '../services/otpService';
+import { getCompletedRegistration, maskEmail, maskMobile } from '../services/otpService';
 import './AuthPages.css';
 import './RegistrationSuccess.css';
 
@@ -80,6 +76,10 @@ function RegistrationSuccessPage() {
           </div>
         </div>
 
+        <p>
+          Next, sign in to verify your identity. If your ID photo is outdated, request assisted
+          review or use a newer document.
+        </p>
         <Link to="/login" className="btn btn-primary reg-success-login-btn">
           <LogIn size={18} />
           Go to Login

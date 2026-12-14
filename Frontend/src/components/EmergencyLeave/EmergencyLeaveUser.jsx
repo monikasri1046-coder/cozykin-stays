@@ -34,10 +34,7 @@ function getEmergencyBadgeClass(status) {
   ) {
     return 'verified';
   }
-  if (
-    status === EMERGENCY_STATUS.REJECTED ||
-    status === EMERGENCY_STATUS.NO_REPLACEMENT_FOUND
-  ) {
+  if (status === EMERGENCY_STATUS.REJECTED || status === EMERGENCY_STATUS.NO_REPLACEMENT_FOUND) {
     return 'reported';
   }
   if (status === EMERGENCY_STATUS.MORE_INFO || status === EMERGENCY_STATUS.AWAITING_ROOMMATE) {
@@ -159,9 +156,7 @@ function EmergencyLeaveUser({
             <AlertTriangle size={20} color="#dc2626" />
             <div>
               <h3>Submit Emergency Leave Request</h3>
-              <p>
-                Separate urgent departure workflow (no normal 30-day notice period enforced).
-              </p>
+              <p>Separate urgent departure workflow (no normal 30-day notice period enforced).</p>
             </div>
           </div>
 
@@ -410,13 +405,8 @@ function EmergencyLeaveUser({
                           onClick={() => {
                             const m = confirmedMutualMatches[0];
                             const candId = m.direction === 'Sent' ? m.receiverId : m.senderId;
-                            const candName =
-                              m.direction === 'Sent' ? m.receiverName : m.senderName;
-                            markEmergencyReplacementFound(
-                              req.emergencyRequestId,
-                              candId,
-                              candName
-                            );
+                            const candName = m.direction === 'Sent' ? m.receiverName : m.senderName;
+                            markEmergencyReplacementFound(req.emergencyRequestId, candId, candName);
                             setRequests(getUserEmergencyRequests(user?.id));
                           }}
                         >

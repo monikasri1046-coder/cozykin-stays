@@ -40,3 +40,14 @@ build/
 # Test coverage
 coverage/
 .nyc_output/
+
+# Private provider files
+google-services.json
+GoogleService-Info.plist
+credentials.json
+*service-account*.json
+*-firebase-adminsdk-*.json
+*.p8
+*.p12
+*.jks
+*.keystore

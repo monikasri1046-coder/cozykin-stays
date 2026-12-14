@@ -98,8 +98,7 @@ function persistSession(user, rememberMe) {
 
 export function getStoredSession() {
   try {
-    const raw =
-      localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+    const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !parsed.user || !parsed.user.role) return null;

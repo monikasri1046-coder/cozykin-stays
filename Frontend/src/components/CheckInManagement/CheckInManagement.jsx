@@ -21,12 +21,7 @@ import {
 } from '../../services/checkinService';
 import './CheckInManagement.css';
 
-function CheckInManagement({
-  booking,
-  onBackToBookings,
-  onCheckInCompleted,
-  onGoToMyRoom,
-}) {
+function CheckInManagement({ booking, onBackToBookings, onCheckInCompleted, onGoToMyRoom }) {
   const { user } = useAuth();
   const room = booking ? getRoomById(booking.roomId) : null;
   const eligibility = validateCheckInEligibility(booking);
@@ -75,7 +70,11 @@ function CheckInManagement({
         if (typeof reader.result === 'string') {
           setConditionPhotos((prev) => [
             ...prev,
-            { id: `${file.name}-${Date.now()}-${Math.random()}`, name: file.name, dataUrl: reader.result },
+            {
+              id: `${file.name}-${Date.now()}-${Math.random()}`,
+              name: file.name,
+              dataUrl: reader.result,
+            },
           ]);
         }
       };
@@ -162,7 +161,9 @@ function CheckInManagement({
           </div>
           <div>
             <span>Monthly Rent</span>
-            <strong>₹{Number(booking.rentDetails?.monthlyRent || 0).toLocaleString('en-IN')}</strong>
+            <strong>
+              ₹{Number(booking.rentDetails?.monthlyRent || 0).toLocaleString('en-IN')}
+            </strong>
           </div>
           <div>
             <span>Advance Deposit</span>
@@ -224,8 +225,8 @@ function CheckInManagement({
             </h3>
             <p className="checkin-note">
               Approved Joining Date: <strong>{booking.joiningDate}</strong> &bull; Today&apos;s
-              Date: <strong>{new Date().toLocaleDateString('en-CA')}</strong>. Check-in is
-              permitted on or after the approved joining date (or earlier if approved by an admin).
+              Date: <strong>{new Date().toLocaleDateString('en-CA')}</strong>. Check-in is permitted
+              on or after the approved joining date (or earlier if approved by an admin).
             </p>
           </div>
 
@@ -239,8 +240,7 @@ function CheckInManagement({
               <p>
                 I confirm my check-in to <strong>{booking.roomNumber}</strong> (
                 <strong>{booking.allocatedBed}</strong>) under Booking{' '}
-                <code>{booking.bookingId}</code> starting{' '}
-                <strong>{booking.joiningDate}</strong>.
+                <code>{booking.bookingId}</code> starting <strong>{booking.joiningDate}</strong>.
               </p>
               {room?.houseRules?.length > 0 && (
                 <ul>

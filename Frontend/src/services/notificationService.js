@@ -280,7 +280,10 @@ export function dispatchNotification({
     createdAt: nowIso,
   };
 
-  localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify([notification, ...existing].slice(0, 100)));
+  localStorage.setItem(
+    NOTIFICATIONS_KEY,
+    JSON.stringify([notification, ...existing].slice(0, 100))
+  );
 
   // Record delivery logs per channel (never log raw OTPs)
   const logs = readJson(LOGS_KEY, []);
@@ -349,14 +352,17 @@ export function getDeliveryLogsAdmin() {
 
 export function retryFailedNotification(id) {
   const list = readJson(NOTIFICATIONS_KEY, []);
-  const next = list.map((n) =>
-    n.id === id ? { ...n, status: DELIVERY_STATUS.SENT } : n
-  );
+  const next = list.map((n) => (n.id === id ? { ...n, status: DELIVERY_STATUS.SENT } : n));
   localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(next));
   return next;
 }
 
-export function sendAnnouncementAdmin({ targetUserId = null, title, message, channels = ['email', 'push'] }) {
+export function sendAnnouncementAdmin({
+  targetUserId = null,
+  title,
+  message,
+  channels = ['email', 'push'],
+}) {
   if (!title?.trim() || !message?.trim()) {
     throw new Error('Announcement title and message are required.');
   }

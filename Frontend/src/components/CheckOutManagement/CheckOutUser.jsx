@@ -1,13 +1,5 @@
 import React, { useState, useRef } from 'react';
-import {
-  LogOut,
-  Camera,
-  X,
-  CheckCircle2,
-  AlertCircle,
-  History,
-  CreditCard,
-} from 'lucide-react';
+import { LogOut, Camera, X, CheckCircle2, AlertCircle, History, CreditCard } from 'lucide-react';
 import {
   getUserCheckOutRequests,
   getUserStayHistory,
@@ -163,9 +155,7 @@ function CheckOutUser({ user, activeCheckIn, linkedBooking, onCheckOutSubmitted 
                     <button
                       type="button"
                       className="checkin-photo-remove"
-                      onClick={() =>
-                        setStudentPhotos((prev) => prev.filter((p) => p.id !== ph.id))
-                      }
+                      onClick={() => setStudentPhotos((prev) => prev.filter((p) => p.id !== ph.id))}
                     >
                       <X size={14} />
                     </button>
@@ -206,8 +196,8 @@ function CheckOutUser({ user, activeCheckIn, linkedBooking, onCheckOutSubmitted 
                       req.status === 'Completed' || req.status === 'Approved'
                         ? 'verified'
                         : req.status === 'Rejected'
-                        ? 'reported'
-                        : 'pending'
+                          ? 'reported'
+                          : 'pending'
                     }`}
                   >
                     {req.status}
@@ -268,7 +258,9 @@ function CheckOutUser({ user, activeCheckIn, linkedBooking, onCheckOutSubmitted 
           <span>Stay History ({stayHistory.length})</span>
         </h3>
         {stayHistory.length === 0 ? (
-          <p className="myroom-muted-note">Your completed stays will appear here after check-out.</p>
+          <p className="myroom-muted-note">
+            Your completed stays will appear here after check-out.
+          </p>
         ) : (
           <div className="dashboard-table-wrap">
             <table className="dashboard-table">

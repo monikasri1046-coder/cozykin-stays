@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Cozykin Stays",
+    "slug": "monika-sri",
+    "owner": "monikasrips-team",
+    "extra": { "eas": { "projectId": "1492734b-734d-46ec-b99c-be279ff02f2c" } },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a current photo for identity review.",
+          "photosPermission": "Select a current photo ID for review.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.cozykinstays.resident",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

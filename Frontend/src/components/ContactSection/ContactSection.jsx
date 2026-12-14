@@ -28,9 +28,14 @@ function ContactSection() {
     setError('');
     if (isApiEnabled()) {
       setBusy(true);
-      try { await apiRequest('/api/contact', { method: 'POST', body: formData }); }
-      catch (err) { setError(err.message); return; }
-      finally { setBusy(false); }
+      try {
+        await apiRequest('/api/contact', { method: 'POST', body: formData });
+      } catch (err) {
+        setError(err.message);
+        return;
+      } finally {
+        setBusy(false);
+      }
     }
     setSubmitted(true);
     setFormData({
@@ -49,8 +54,8 @@ function ContactSection() {
           <span className="section-badge">Get In Touch</span>
           <h2 className="section-title">Contact Us</h2>
           <p className="section-subtitle">
-            Have questions about listings, roommate matching, or safety? Send us a
-            message and our support team will get back to you.
+            Have questions about listings, roommate matching, or safety? Send us a message and our
+            support team will get back to you.
           </p>
         </div>
 
@@ -59,13 +64,15 @@ function ContactSection() {
           <div className="contact-info-card">
             <h3>Contact Information</h3>
             <p className="contact-info-note">
-              Sample contact details shown below can be updated anytime once your
-              backend or support desk is connected.
+              Sample contact details shown below can be updated anytime once your backend or support
+              desk is connected.
             </p>
 
             <div className="contact-info-list">
               <div className="contact-info-item">
-                <span className="contact-icon"><Mail size={20} /></span>
+                <span className="contact-icon">
+                  <Mail size={20} />
+                </span>
                 <div>
                   <strong>Email Address</strong>
                   <span>support@cozykinstays.example.com</span>
@@ -73,7 +80,9 @@ function ContactSection() {
               </div>
 
               <div className="contact-info-item">
-                <span className="contact-icon"><Phone size={20} /></span>
+                <span className="contact-icon">
+                  <Phone size={20} />
+                </span>
                 <div>
                   <strong>Phone Number</strong>
                   <span>+91 98765 43210</span>
@@ -81,7 +90,9 @@ function ContactSection() {
               </div>
 
               <div className="contact-info-item">
-                <span className="contact-icon"><MapPin size={20} /></span>
+                <span className="contact-icon">
+                  <MapPin size={20} />
+                </span>
                 <div>
                   <strong>Office Location</strong>
                   <span>42 Residency Road, Indiranagar, Bengaluru 560038</span>
@@ -89,7 +100,9 @@ function ContactSection() {
               </div>
 
               <div className="contact-info-item">
-                <span className="contact-icon"><Clock size={20} /></span>
+                <span className="contact-icon">
+                  <Clock size={20} />
+                </span>
                 <div>
                   <strong>Support Hours</strong>
                   <span>Mon – Sat, 9:00 AM – 7:00 PM</span>
@@ -104,9 +117,7 @@ function ContactSection() {
             {submitted && (
               <div className="contact-success">
                 <CheckCircle2 size={20} />
-                <span>
-                  Thank you for reaching out! Your message has been received.
-                </span>
+                <span>Thank you for reaching out! Your message has been received.</span>
               </div>
             )}
 

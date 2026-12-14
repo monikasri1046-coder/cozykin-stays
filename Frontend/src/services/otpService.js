@@ -129,8 +129,7 @@ function generateSecureSixDigitOtp() {
 }
 
 export async function sendOtp(channel, targetValue) {
-  const endpoint =
-    channel === 'email' ? '/api/auth/send-email-otp' : '/api/auth/send-mobile-otp';
+  const endpoint = channel === 'email' ? '/api/auth/send-email-otp' : '/api/auth/send-mobile-otp';
 
   if (API_BASE_URL) {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -143,7 +142,8 @@ export async function sendOtp(channel, targetValue) {
       throw new Error(data.message || `Failed to send ${channel} OTP.`);
     }
 
-    if (data.data?.delivered === false) throw new Error(data.data.providerNotice || 'Delivery failed.');
+    if (data.data?.delivered === false)
+      throw new Error(data.data.providerNotice || 'Delivery failed.');
     const current = getStoredOtpState();
     const now = Date.now();
     current[channel] = {
@@ -286,9 +286,7 @@ export async function verifyOtp(channel, targetValue, enteredOtp) {
     verified: true,
     state: current[channel],
     message:
-      channel === 'email'
-        ? 'Email verified successfully!'
-        : 'Mobile number verified successfully!',
+      channel === 'email' ? 'Email verified successfully!' : 'Mobile number verified successfully!',
   };
 }
 

@@ -1,3 +1,15 @@
+import { turnServers } from '../services/twilio.js';
+export async function getIceServers(req, res) {
+  await verifyActiveMatch(req.params.matchId, req.user.id);
+  res.set('Cache-Control', 'no-store');
+  let servers;
+  try {
+    servers = await turnServers();
+  } catch {
+    throw new AppError(503, 'Call relay unavailable. Please retry later.');
+  }
+  return sendSuccess(res, 200, 'Call servers retrieved.', servers);
+}
 import { v4 as uuidv4 } from 'uuid';
 import { query } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
@@ -36,10 +48,10 @@ export async function getMessages(req, res) {
   const { matchId } = req.params;
   await verifyActiveMatch(matchId, req.user.id);
 
-  await query('UPDATE roommate_chats SET is_read = 1 WHERE match_id = :1 AND receiver_id = :2 AND is_read = 0', [
-    matchId,
-    req.user.id,
-  ]);
+  await query(
+    'UPDATE roommate_chats SET is_read = 1 WHERE match_id = :1 AND receiver_id = :2 AND is_read = 0',
+    [matchId, req.user.id]
+  );
 
   const messages = await query(
     'SELECT * FROM roommate_chats WHERE match_id = :1 ORDER BY created_at ASC',

@@ -122,8 +122,8 @@ function VerificationStatusPage() {
           <div className="demo-warning-banner">
             <Info size={17} />
             <span>
-              <strong>DEMO – Not Real Government ID or Biometric Verification.</strong> Statuses shown
-              below are simulated for testing.
+              <strong>DEMO – Not Real Government ID or Biometric Verification.</strong> Statuses
+              shown below are simulated for testing.
             </span>
           </div>
         )}
@@ -236,8 +236,8 @@ function VerificationStatusPage() {
             </h3>
             <p>
               You can retry live selfie capture ({retriesLeft}{' '}
-              {retriesLeft === 1 ? 'retry' : 'retries'} remaining) or request a manual review by
-              our verification team.
+              {retriesLeft === 1 ? 'retry' : 'retries'} remaining) or request a manual review by our
+              verification team.
             </p>
             <div className="vs-recovery-actions">
               <button
@@ -263,9 +263,7 @@ function VerificationStatusPage() {
 
             {showManualForm && (
               <form className="vs-manual-form" onSubmit={handleManualReviewSubmit}>
-                <label htmlFor="vs-manual-notes">
-                  Optional Explanation for Manual Review
-                </label>
+                <label htmlFor="vs-manual-notes">Optional Explanation for Manual Review</label>
                 <textarea
                   id="vs-manual-notes"
                   rows={3}
@@ -273,11 +271,7 @@ function VerificationStatusPage() {
                   value={manualExplanation}
                   onChange={(e) => setManualExplanation(e.target.value)}
                 />
-                <button
-                  type="submit"
-                  className="btn btn-navy"
-                  disabled={isProcessing}
-                >
+                <button type="submit" className="btn btn-navy" disabled={isProcessing}>
                   Submit Manual Review Request
                 </button>
               </form>
@@ -321,9 +315,7 @@ function VerificationStatusPage() {
                     </span>
                   </div>
                   <p className="vs-history-note">{item.note}</p>
-                  <span className="vs-history-date">
-                    {new Date(item.date).toLocaleString()}
-                  </span>
+                  <span className="vs-history-date">{new Date(item.date).toLocaleString()}</span>
                 </div>
               ))}
             </div>

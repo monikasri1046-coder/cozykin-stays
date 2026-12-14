@@ -3,7 +3,8 @@
   min-height: 580px;
   display: flex;
   align-items: center;
-  background-image: url('/images/hero-apartment.jpg'),
+  background-image:
+    url('/images/hero-apartment.jpg'),
     linear-gradient(135deg, var(--navy-900) 0%, var(--navy-700) 100%);
   background-size: cover;
   background-position: center;

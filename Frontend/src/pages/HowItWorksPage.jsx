@@ -8,8 +8,8 @@ function HowItWorksPage() {
         <div className="container">
           <h1>How Cozykin Stays Works</h1>
           <p>
-            Get started in four easy steps—from creating your account to settling
-            into your new home.
+            Get started in four easy steps—from creating your account to settling into your new
+            home.
           </p>
         </div>
       </div>

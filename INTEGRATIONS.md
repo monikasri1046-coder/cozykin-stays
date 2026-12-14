@@ -4,14 +4,14 @@
 
 Use separate development and production accounts. The examples below are placeholders. Keep secrets in `Backend/.env` locally and use a managed secret store in deployment. Never paste actual values into README files, screenshots or tickets. Restart Express after changes. Restart Vite or rebuild the UI after frontend changes.
 
-| Feature | Who provides the credential | Required when |
-|---|---|---|
-| [Oracle](Backend/README.md#oracle-setup) | Database administrator or your local PDB setup | All live data |
-| [Application secrets](#application-secrets) | Generate locally | Sessions and private files |
-| [Razorpay](#razorpay) | Merchant dashboard plus a webhook secret you choose | Deposit payments, reconciliation and sandbox refunds |
-| [SMTP](#email-through-smtp) | Email provider | Email OTP, contact verification and password recovery |
-| [SMS](#sms-through-an-https-relay) | Messaging provider plus a relay you operate | Mobile OTP, including completion of registration |
-| [Socket.IO and TURN](#video-and-chat) | Existing app session and optional TURN service | Chat and video across different networks |
+| Feature                                     | Who provides the credential                         | Required when                                         |
+| ------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| [Oracle](Backend/README.md#oracle-setup)    | Database administrator or your local PDB setup      | All live data                                         |
+| [Application secrets](#application-secrets) | Generate locally                                    | Sessions and private files                            |
+| [Razorpay](#razorpay)                       | Merchant dashboard plus a webhook secret you choose | Deposit payments, reconciliation and sandbox refunds  |
+| [SMTP](#email-through-smtp)                 | Email provider                                      | Email OTP, contact verification and password recovery |
+| [SMS](#direct-twilio-sms)                   | Direct Twilio or your own HTTPS relay               | Mobile OTP, including completion of registration      |
+| [Socket.IO and TURN](#video-and-chat)       | Existing app session and optional TURN service      | Chat and video across different networks              |
 
 ## Application secrets
 
@@ -78,9 +78,32 @@ EMAIL_FROM="Cozykin Stays <sender@example.com>"
 
 SMTP acceptance alone cannot prove inbox delivery. Check app-password revocation, sender authorization, outbound network rules and the provider's mail logs if delivery fails. Leave host, username and password empty when email is intentionally disabled.
 
+## Twilio Verify trial
+
+[Trial limits](https://www.twilio.com/docs/usage/trials) restrict custom SMS bodies. Use the [built-in Verify trial](https://www.twilio.com/docs/usage/trials/try-out-verify) with `SMS_PROVIDER=verify`. In Identity → Verify → Overview → Try out Verify, copy the VA service SID from the request example into TWILIO_VERIFY_SERVICE_SID. Creating a custom service requires an upgrade. Save the AC account SID in TWILIO_ACCOUNT_SID. Under API keys & auth tokens create a Restricted key with Create on Verify verification and verification-check. Save the SK identifier as TWILIO_API_KEY and the one-time secret as TWILIO_API_SECRET in Backend/.env. No From number is needed for Verify. Use a verified trial recipient in the supported country.
+
+Restart the API after `npm.cmd --prefix Backend run integrations:check`. Request a mobile code on the registration screen, enter the received code and confirm reuse fails. [Verify](https://www.twilio.com/docs/verify/api/verification-check) checks the code against the verification SID stored in the existing otp_hash column. Keep TURN off until network traversal entitlement is confirmed.
+
+## Direct Twilio SMS
+
+Create an API key in the [Twilio Console](https://console.twilio.com/). Save its secret privately when issued. Check trial recipient verification, sender eligibility, pricing and [India messaging guidelines](https://www.twilio.com/en-us/guidelines/in/sms) before enabling delivery. Use a supported sender number with the [Messaging API](https://www.twilio.com/docs/messaging/api/message-resource). If the destination requires a registered template or sender outside this adapter's capabilities, configure a compliant relay.
+
+Set the following in Backend/.env and restart Express. Replace all examples. Keep the relay setting until the account is ready.
+
+```dotenv
+SMS_PROVIDER=twilio
+TWILIO_ACCOUNT_SID=AC...
+TWILIO_API_KEY=SK...
+TWILIO_API_SECRET=replace_privately
+TWILIO_FROM_NUMBER=+12025550123
+ENABLE_TWILIO_TURN=false
+```
+
+A successful SMS response indicates provider acceptance. Check actual arrival on the verified handset. The application invalidates the OTP on submission failure. To revert, select `SMS_PROVIDER=relay` and configure the relay below.
+
 ## SMS through an HTTPS relay
 
-**An external adapter is required.** [The OTP controller](Backend/controllers/authController.js) creates the code and calls a custom relay. This repository does not deploy that relay. A native provider messaging endpoint generally has different authentication, payload and response fields.
+**Only the relay option requires an external adapter.** [The OTP controller](Backend/controllers/authController.js) creates the code and calls a custom relay. This repository does not deploy that relay. A native provider messaging endpoint generally has different authentication, payload and response fields.
 
 ### Obtain messaging credentials
 
@@ -116,10 +139,18 @@ Content-Type: application/json
 
 Socket.IO uses the application's authenticated session. No separate chat API key is required. Forward the `/socket.io/` path with polling and WebSocket upgrades. The [live client](Frontend/src/live/Connections.jsx) uses Google STUN and optionally one TURN server.
 
-1. Obtain TURN access from your infrastructure administrator or a provider such as [Twilio Network Traversal](https://www.twilio.com/docs/stun-turn). For Twilio, use a trusted server with your account credentials to request a Network Traversal token. Select a TURN entry from its ICE servers and copy its URL, username and credential.
-2. For a short local test set `VITE_TURN_URL`, `VITE_TURN_USERNAME` and `VITE_TURN_CREDENTIAL` in `Frontend/.env` using that entry. Restart Vite. Temporary values stop working when they expire.
-3. In production, implement authenticated server-side issuance of short-lived ICE credentials and fetch them before placing a call. The current frontend reads build-time variables. **Never embed provider master credentials or a permanent TURN secret in the UI.** See [Vite environment exposure](https://vite.dev/guide/env-and-mode).
-4. Sign in as two matched users on separate devices using HTTPS. Allow camera and microphone access. Verify chat, two-way media across Wi-Fi and cellular, hangup, reconnect and blocking. Successful signaling alone does not prove the media path works.
+For Twilio set the three server-side Twilio account and API key fields above, confirm usage limits and set `ENABLE_TWILIO_TURN=true`. Leave VITE_TURN_URL empty. Restart the backend. Before calling, the web app requests `GET /api/chat/:matchId/ice-servers`. Express checks active membership and requests [temporary Twilio credentials](https://www.twilio.com/docs/stun-turn/api) valid for one hour. Disabled mode returns an empty list and leaves STUN available. An explicit VITE_TURN_URL overrides this for local testing with temporary credentials. Never place provider secrets in Vite. 4. Sign in as two matched users on separate devices using HTTPS. Allow camera and microphone access. Verify chat, two-way media across Wi-Fi and cellular, hangup, reconnect and blocking. Successful signaling alone does not prove the media path works.
+
+## Implementation plan
+
+Run `npm.cmd --prefix Backend run integrations:check` after editing Backend/.env. This reports missing fields locally. Restart services after changes. Keep test and production accounts separate.
+
+1. **Email and registration** — SMTP settings exist locally. Confirm sender authorization and test delivery to a controlled inbox. Enable one SMS route, then verify registration, wrong and expired codes, resend limits and password recovery. Check provider logs for delivery failures.
+2. **Razorpay test mode** — connect the existing web checkout and server verification using [test keys](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/) and the dedicated webhook secret described above. Provide a public HTTPS callback on a test deployment. Verify a successful payment, cancellation, invalid signature, duplicate webhook and refund reconciliation before enabling any live transactions.
+3. **Web calls** — enable TURN separately. Test with two matched residents on different networks, check a relay candidate in browser WebRTC diagnostics and confirm an unrelated account receives 403. Set usage alerts before wider access.
+4. **Android distribution** — follow [Android setup](Mobile/ANDROID_SETUP.md). Verify the Expo account and link EAS. Confirm the package ID and HTTPS test origin, then smoke-test the internal APK on Wi-Fi and mobile data.
+5. **Remaining mobile work** — implement encrypted device session storage and refresh rotation with revocation tests, then authenticated Socket.IO chat with reconnect and deduplication. Add [Expo push and FCM](https://docs.expo.dev/push-notifications/push-notifications-setup/) with per-device registration and logout cleanup. Integrate native Razorpay checkout with existing order verification, then native WebRTC using the same matched-user endpoint. Test these native dependencies in a [development build](https://docs.expo.dev/develop/development-builds/introduction/). Staff workflows stay on the web for now.
+6. **Identity review** — retain manual review for outdated childhood photos. Keep private documents behind staff authorization. Treat official Aadhaar verification as a separate integration pending authorized provider access and a reviewed consent and retention process.
 
 ## Release checklist
 
@@ -131,13 +162,13 @@ Socket.IO uses the application's authenticated session. No separate chat API key
 
 ## Troubleshooting
 
-| Symptom | Check first |
-|---|---|
-| Health succeeds but readiness fails | Oracle service, schema credentials, PDB, network access and missing migrations |
-| Browser shows static listings | VITE_DEMO_MODE, build-time API origin and GET /api/rooms response |
+| Symptom                                 | Check first                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Health succeeds but readiness fails     | Oracle service, schema credentials, PDB, network access and missing migrations           |
+| Browser shows static listings           | VITE_DEMO_MODE, build-time API origin and GET /api/rooms response                        |
 | Login succeeds then requests return 401 | Exact localhost hostname, credentials cookies, HTTPS, SameSite policy and token rotation |
-| OTP unavailable | SMTP app password or relay HTTPS, token, timeout and response format |
-| Checkout fails or remains pending | Matching key mode, provider capture status, order ID and signed webhook history |
-| Webhook returns 400 | Correct mode-specific webhook secret, original body and both provider headers |
-| Calls ring but media fails | Device permissions, HTTPS, TURN expiration and network restrictions |
-| Encrypted document cannot open | Original file key, persistent private volume and authorized user session |
+| OTP unavailable                         | SMTP app password or relay HTTPS, token, timeout and response format                     |
+| Checkout fails or remains pending       | Matching key mode, provider capture status, order ID and signed webhook history          |
+| Webhook returns 400                     | Correct mode-specific webhook secret, original body and both provider headers            |
+| Calls ring but media fails              | Device permissions, HTTPS, TURN expiration and network restrictions                      |
+| Encrypted document cannot open          | Original file key, persistent private volume and authorized user session                 |

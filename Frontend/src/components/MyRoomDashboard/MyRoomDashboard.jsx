@@ -73,8 +73,8 @@ function MyRoomDashboard({
         <BedDouble size={36} />
         <h3>No Active Room Yet</h3>
         <p>
-          You do not have an active checked-in room. Search available rooms, complete booking,
-          and finish check-in to unlock your My Room Dashboard.
+          You do not have an active checked-in room. Search available rooms, complete booking, and
+          finish check-in to unlock your My Room Dashboard.
         </p>
         <button type="button" className="btn btn-primary" onClick={onGoToFindRooms}>
           <Search size={17} />
@@ -85,8 +85,7 @@ function MyRoomDashboard({
   }
 
   // Case 3: Active Check-in Completed -> Full Module 16 My Room Dashboard
-  const linkedBooking =
-    userBookings.find((b) => b.bookingId === activeCheckIn.bookingId) || null;
+  const linkedBooking = userBookings.find((b) => b.bookingId === activeCheckIn.bookingId) || null;
   const room = getRoomById(activeCheckIn.roomId);
   const activeOccupants = getActiveOccupantsForRoom(activeCheckIn.roomId);
   const otherRoommates = activeOccupants.filter(
@@ -101,9 +100,7 @@ function MyRoomDashboard({
   );
   const elapsedStayDuration = calculateElapsedStayDuration(activeCheckIn.checkInDate);
 
-  const monthlyRent = Number(
-    linkedBooking?.rentDetails?.monthlyRent || room?.rent || 0
-  );
+  const monthlyRent = Number(linkedBooking?.rentDetails?.monthlyRent || room?.rent || 0);
   const advanceDeposit = Number(
     linkedBooking?.depositDetails?.advanceDeposit || room?.deposit || 0
   );
@@ -165,11 +162,7 @@ function MyRoomDashboard({
               <Users size={16} />
               <span>Request Roommate Replacement</span>
             </button>
-            <button
-              type="button"
-              className="btn btn-navy"
-              onClick={() => onRequestCheckOut?.()}
-            >
+            <button type="button" className="btn btn-navy" onClick={() => onRequestCheckOut?.()}>
               <DoorOpen size={16} />
               <span>Request Check-out</span>
             </button>
@@ -277,8 +270,8 @@ function MyRoomDashboard({
                   paymentStatus === 'Paid'
                     ? 'verified'
                     : paymentStatus === 'Overdue'
-                    ? 'reported'
-                    : 'pending'
+                      ? 'reported'
+                      : 'pending'
                 }`}
               >
                 {paymentStatus}

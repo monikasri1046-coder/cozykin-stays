@@ -61,11 +61,8 @@ function saveAllWorkflows(list) {
 export function getActiveReplacementWorkflow(userId) {
   const list = readAllWorkflows();
   return (
-    list.find(
-      (w) =>
-        String(w.userId) === String(userId || 'usr-101') &&
-        w.stage !== 'archived'
-    ) || null
+    list.find((w) => String(w.userId) === String(userId || 'usr-101') && w.stage !== 'archived') ||
+    null
   );
 }
 
@@ -100,8 +97,7 @@ export function initiateReplacementWorkflow({
     userName: userName || 'Cozykin Member',
     leavingTenantName: userName || 'Departing Tenant',
     remainingTenantName:
-      occupants.find((o) => String(o.userId) !== String(userId))?.userName ||
-      'Remaining Roommate',
+      occupants.find((o) => String(o.userId) !== String(userId))?.userName || 'Remaining Roommate',
     bookingId,
     roomId,
     roomNumber: roomNumber || room?.roomCode || 'RM-101',
@@ -138,9 +134,7 @@ export function initiateReplacementWorkflow({
     updatedAt: nowIso,
   };
 
-  const all = readAllWorkflows().filter(
-    (w) => String(w.userId) !== String(userId || 'usr-101')
-  );
+  const all = readAllWorkflows().filter((w) => String(w.userId) !== String(userId || 'usr-101'));
   saveAllWorkflows([workflow, ...all]);
   dispatchNotification({
     type: 'Replacement',
@@ -168,8 +162,7 @@ export function decideRemainingTenantOption(workflowId, choice) {
 
   if (choice === 'solo') {
     const singlePermitted =
-      (room?.capacity || 1) === 1 ||
-      (room?.sharingOption || '').toLowerCase().includes('solo');
+      (room?.capacity || 1) === 1 || (room?.sharingOption || '').toLowerCase().includes('solo');
 
     if (!singlePermitted) {
       all[idx] = {
@@ -300,7 +293,16 @@ export function scoreReplacementCandidate(prefs, candidate, room) {
   );
 
   const lifestyleScore = Math.round(
-    ((sleepingPts + foodPts + cleanPts + noisePts + smokePts + drinkPts + workPts + visPts + petPts + otherPts) /
+    ((sleepingPts +
+      foodPts +
+      cleanPts +
+      noisePts +
+      smokePts +
+      drinkPts +
+      workPts +
+      visPts +
+      petPts +
+      otherPts) /
       70) *
       100
   );
@@ -449,10 +451,8 @@ export function submitFinalConfirmation(workflowId, party, confirm) {
     return all[idx];
   }
 
-  const nextExisting =
-    party === 'existing' ? true : all[idx].existingTenantFinalConfirm;
-  const nextCandidate =
-    party === 'candidate' ? true : all[idx].candidateFinalConfirm;
+  const nextExisting = party === 'existing' ? true : all[idx].existingTenantFinalConfirm;
+  const nextCandidate = party === 'candidate' ? true : all[idx].candidateFinalConfirm;
   const bothConfirmed = nextExisting && nextCandidate;
 
   all[idx] = {
@@ -588,9 +588,7 @@ export function adminDecideReplacement({
 }
 
 export function resetReplacementWorkflow(userId) {
-  const all = readAllWorkflows().filter(
-    (w) => String(w.userId) !== String(userId || 'usr-101')
-  );
+  const all = readAllWorkflows().filter((w) => String(w.userId) !== String(userId || 'usr-101'));
   saveAllWorkflows(all);
   return null;
 }

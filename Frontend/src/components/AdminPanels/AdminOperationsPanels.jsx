@@ -53,7 +53,13 @@ export function AdminUserManagementPanel({ adminUser }) {
           placeholder="Search by name, email, mobile, or User ID..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{ flex: 1, minWidth: 220, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--slate-300)' }}
+          style={{
+            flex: 1,
+            minWidth: 220,
+            padding: '8px 12px',
+            borderRadius: 8,
+            border: '1px solid var(--slate-300)',
+          }}
         />
         <select
           value={categoryFilter}
@@ -85,13 +91,21 @@ export function AdminUserManagementPanel({ adminUser }) {
           <tbody>
             {filtered.map((u) => (
               <tr key={u.id}>
-                <td><code>{u.id}</code></td>
+                <td>
+                  <code>{u.id}</code>
+                </td>
                 <td>{u.name}</td>
-                <td>{u.email}<br /><small>{u.mobile}</small></td>
+                <td>
+                  {u.email}
+                  <br />
+                  <small>{u.mobile}</small>
+                </td>
                 <td>{u.category}</td>
                 <td>{u.verifiedStatus}</td>
                 <td>
-                  <span className={`status-pill ${u.status === 'Active' ? 'verified' : 'reported'}`}>
+                  <span
+                    className={`status-pill ${u.status === 'Active' ? 'verified' : 'reported'}`}
+                  >
                     {u.status}
                   </span>
                 </td>
@@ -131,10 +145,15 @@ export function AdminUserManagementPanel({ adminUser }) {
 
       {selectedUser && (
         <div className="info-tile">
-          <h3>User Details — {selectedUser.name} ({selectedUser.id})</h3>
+          <h3>
+            User Details — {selectedUser.name} ({selectedUser.id})
+          </h3>
           <p style={{ fontSize: '0.86rem', margin: '6px 0' }}>
-            City: <strong>{selectedUser.city}</strong> &bull; DOB: <strong>{selectedUser.dob}</strong> &bull;
-            Bookings: <strong>{allBookings.filter((b) => String(b.userId) === String(selectedUser.id)).length}</strong>
+            City: <strong>{selectedUser.city}</strong> &bull; DOB:{' '}
+            <strong>{selectedUser.dob}</strong> &bull; Bookings:{' '}
+            <strong>
+              {allBookings.filter((b) => String(b.userId) === String(selectedUser.id)).length}
+            </strong>
           </p>
         </div>
       )}
@@ -159,8 +178,12 @@ export function AdminCategoryPanel({ adminUser }) {
         <tbody>
           {categories.map((c) => (
             <tr key={c.id}>
-              <td><strong>{c.name}</strong></td>
-              <td>{c.minAge}–{c.maxAge} yrs</td>
+              <td>
+                <strong>{c.name}</strong>
+              </td>
+              <td>
+                {c.minAge}–{c.maxAge} yrs
+              </td>
               <td>
                 <span className={`status-pill ${c.eligible ? 'verified' : 'reported'}`}>
                   {c.eligible ? 'Enabled' : 'Disabled'}
@@ -220,7 +243,10 @@ export function AdminRoomManagementPanel({ adminUser }) {
   return (
     <div>
       {msg.text && (
-        <div className={msg.type === 'success' ? 'contact-success' : 'pref-error-banner'} style={{ marginBottom: 14 }}>
+        <div
+          className={msg.type === 'success' ? 'contact-success' : 'pref-error-banner'}
+          style={{ marginBottom: 14 }}
+        >
           {msg.type === 'success' ? <CheckCircle2 size={17} /> : <AlertCircle size={17} />}
           <span>{msg.text}</span>
         </div>
@@ -229,12 +255,44 @@ export function AdminRoomManagementPanel({ adminUser }) {
       <form className="co-card" style={{ marginBottom: 18 }} onSubmit={handleAdd}>
         <h3>Add New Room</h3>
         <div className="pref-form-grid">
-          <input type="text" required placeholder="Room Title" value={title} onChange={(e) => setTitle(e.target.value)} style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }} />
-          <input type="text" required placeholder="Location (e.g. Indiranagar, Bengaluru)" value={location} onChange={(e) => setLocation(e.target.value)} style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }} />
-          <input type="number" required placeholder="Monthly Rent (₹)" value={rent} onChange={(e) => setRent(e.target.value)} style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }} />
-          <input type="number" min="1" max="6" required placeholder="Capacity" value={capacity} onChange={(e) => setCapacity(e.target.value)} style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }} />
+          <input
+            type="text"
+            required
+            placeholder="Room Title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}
+          />
+          <input
+            type="text"
+            required
+            placeholder="Location (e.g. Indiranagar, Bengaluru)"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}
+          />
+          <input
+            type="number"
+            required
+            placeholder="Monthly Rent (₹)"
+            value={rent}
+            onChange={(e) => setRent(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}
+          />
+          <input
+            type="number"
+            min="1"
+            max="6"
+            required
+            placeholder="Capacity"
+            value={capacity}
+            onChange={(e) => setCapacity(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}
+          />
         </div>
-        <button type="submit" className="btn btn-primary" style={{ marginTop: 12 }}>Add Room</button>
+        <button type="submit" className="btn btn-primary" style={{ marginTop: 12 }}>
+          Add Room
+        </button>
       </form>
 
       <div className="dashboard-table-wrap">
@@ -252,16 +310,25 @@ export function AdminRoomManagementPanel({ adminUser }) {
           <tbody>
             {rooms.map((r) => (
               <tr key={r.id}>
-                <td><code>{r.roomCode}</code></td>
+                <td>
+                  <code>{r.roomCode}</code>
+                </td>
                 <td>{r.title}</td>
                 <td>{r.location}</td>
                 <td>₹{Number(r.rent).toLocaleString('en-IN')}</td>
-                <td>{r.availableBeds} / {r.capacity} Open</td>
+                <td>
+                  {r.availableBeds} / {r.capacity} Open
+                </td>
                 <td>
                   <button
                     type="button"
                     className="btn btn-outline"
-                    style={{ padding: '4px 9px', fontSize: '0.78rem', color: '#dc2626', borderColor: '#dc2626' }}
+                    style={{
+                      padding: '4px 9px',
+                      fontSize: '0.78rem',
+                      color: '#dc2626',
+                      borderColor: '#dc2626',
+                    }}
                     onClick={() => handleDelete(r.id)}
                   >
                     Delete
@@ -303,7 +370,9 @@ export function AdminOperationsExtras({ tab, adminUser }) {
           <tbody>
             {requests.map((r) => (
               <tr key={r.id}>
-                <td><code>{r.id}</code></td>
+                <td>
+                  <code>{r.id}</code>
+                </td>
                 <td>{r.senderName}</td>
                 <td>{r.receiverName}</td>
                 <td>{r.compatibilityPercentage}%</td>
@@ -335,11 +404,21 @@ export function AdminOperationsExtras({ tab, adminUser }) {
           <tbody>
             {checkIns.map((c) => (
               <tr key={c.checkInId}>
-                <td><code>{c.checkInId}</code></td>
-                <td><code>{c.bookingId}</code></td>
-                <td>{c.roomNumber} ({c.allocatedBed})</td>
-                <td>{c.checkInDate} {c.checkInTime}</td>
-                <td><span className="status-pill verified">{c.checkInStatus}</span></td>
+                <td>
+                  <code>{c.checkInId}</code>
+                </td>
+                <td>
+                  <code>{c.bookingId}</code>
+                </td>
+                <td>
+                  {c.roomNumber} ({c.allocatedBed})
+                </td>
+                <td>
+                  {c.checkInDate} {c.checkInTime}
+                </td>
+                <td>
+                  <span className="status-pill verified">{c.checkInStatus}</span>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -367,7 +446,9 @@ export function AdminOperationsExtras({ tab, adminUser }) {
           <tbody>
             {chatReports.map((r) => (
               <tr key={r.id}>
-                <td><code>{r.id}</code></td>
+                <td>
+                  <code>{r.id}</code>
+                </td>
                 <td>{r.reportedUserName}</td>
                 <td>{r.reason}</td>
                 <td>{r.description || '—'}</td>
@@ -409,8 +490,12 @@ export function AdminOperationsExtras({ tab, adminUser }) {
           <tbody>
             {calls.map((c) => (
               <tr key={c.callId}>
-                <td><code>{c.callId}</code></td>
-                <td>{c.callerId} → {c.receiverId}</td>
+                <td>
+                  <code>{c.callId}</code>
+                </td>
+                <td>
+                  {c.callerId} → {c.receiverId}
+                </td>
                 <td>{new Date(c.startTime).toLocaleString()}</td>
                 <td>{c.durationSeconds}s</td>
                 <td>{c.status}</td>
@@ -433,13 +518,20 @@ export function AdminOperationsExtras({ tab, adminUser }) {
             className="btn btn-primary"
             onClick={() => {
               triggerRentReminderNotification('usr-101', 'RM-101', '14,500', '01 Jan 2027');
-              setMsg({ type: 'success', text: 'Rent reminder notification dispatched via Module 21.' });
+              setMsg({
+                type: 'success',
+                text: 'Rent reminder notification dispatched via Module 21.',
+              });
             }}
           >
             Send Rent Reminder Notification
           </button>
         </div>
-        {msg.text && <div className="contact-success" style={{ marginBottom: 12 }}>{msg.text}</div>}
+        {msg.text && (
+          <div className="contact-success" style={{ marginBottom: 12 }}>
+            {msg.text}
+          </div>
+        )}
         <div className="dashboard-table-wrap">
           <table className="dashboard-table">
             <thead>
@@ -457,10 +549,14 @@ export function AdminOperationsExtras({ tab, adminUser }) {
                 const co = checkOuts.find((c) => c.bookingId === b.bookingId);
                 return (
                   <tr key={b.bookingId}>
-                    <td><code>{b.bookingId}</code></td>
+                    <td>
+                      <code>{b.bookingId}</code>
+                    </td>
                     <td>{b.userName}</td>
                     <td>₹{Number(b.rentDetails?.monthlyRent || 0).toLocaleString('en-IN')}</td>
-                    <td>₹{Number(b.depositDetails?.advanceDeposit || 0).toLocaleString('en-IN')}</td>
+                    <td>
+                      ₹{Number(b.depositDetails?.advanceDeposit || 0).toLocaleString('en-IN')}
+                    </td>
                     <td>{b.depositDetails?.paymentStatus || 'Pending'}</td>
                     <td>{co ? `Refund ₹${co.refundableDeposit} (${co.settlementStatus})` : '—'}</td>
                   </tr>
@@ -490,20 +586,30 @@ export function AdminOperationsExtras({ tab, adminUser }) {
           <tbody>
             {complaints.map((c) => (
               <tr key={c.id}>
-                <td><code>{c.id}</code></td>
+                <td>
+                  <code>{c.id}</code>
+                </td>
                 <td>{c.userName}</td>
                 <td>{c.category}</td>
                 <td>{c.description}</td>
-                <td><span className="status-pill pending">{c.status}</span></td>
+                <td>
+                  <span className="status-pill pending">{c.status}</span>
+                </td>
                 <td>
                   <select
                     value={c.status}
-                    onChange={(e) => setComplaints(updateComplaint(c.id, { status: e.target.value }, adminUser))}
+                    onChange={(e) =>
+                      setComplaints(updateComplaint(c.id, { status: e.target.value }, adminUser))
+                    }
                     style={{ padding: '4px 8px', borderRadius: 6 }}
                   >
-                    {['Pending', 'Under Review', 'In Progress', 'Resolved', 'Rejected'].map((st) => (
-                      <option key={st} value={st}>{st}</option>
-                    ))}
+                    {['Pending', 'Under Review', 'In Progress', 'Resolved', 'Rejected'].map(
+                      (st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      )
+                    )}
                   </select>
                 </td>
               </tr>
@@ -538,9 +644,18 @@ export function AdminOperationsExtras({ tab, adminUser }) {
     return (
       <div>
         <div className="co-info-grid" style={{ marginBottom: 16 }}>
-          <div><span>Monthly Bookings</span><strong>{bookings.length}</strong></div>
-          <div><span>Active Check-ins</span><strong>{checkIns.filter((c) => c.checkInStatus === 'Checked In').length}</strong></div>
-          <div><span>Completed Check-outs</span><strong>{checkOuts.filter((c) => c.status === 'Completed').length}</strong></div>
+          <div>
+            <span>Monthly Bookings</span>
+            <strong>{bookings.length}</strong>
+          </div>
+          <div>
+            <span>Active Check-ins</span>
+            <strong>{checkIns.filter((c) => c.checkInStatus === 'Checked In').length}</strong>
+          </div>
+          <div>
+            <span>Completed Check-outs</span>
+            <strong>{checkOuts.filter((c) => c.status === 'Completed').length}</strong>
+          </div>
         </div>
         <button type="button" className="btn btn-primary" onClick={exportCsv}>
           <Download size={16} /> Export Report (CSV / Excel)
@@ -563,26 +678,56 @@ export function AdminOperationsExtras({ tab, adminUser }) {
           }
         }}
       >
-        {msg.text && <div className="contact-success" style={{ marginBottom: 12 }}>{msg.text}</div>}
+        {msg.text && (
+          <div className="contact-success" style={{ marginBottom: 12 }}>
+            {msg.text}
+          </div>
+        )}
         <div className="pref-form-grid">
           <div className="form-group">
             <label>Minimum Age Eligibility</label>
-            <input type="number" value={settings.minAgeEligibility} onChange={(e) => setSettings({ ...settings, minAgeEligibility: Number(e.target.value) })} />
+            <input
+              type="number"
+              value={settings.minAgeEligibility}
+              onChange={(e) =>
+                setSettings({ ...settings, minAgeEligibility: Number(e.target.value) })
+              }
+            />
           </div>
           <div className="form-group">
             <label>Maximum Age Eligibility</label>
-            <input type="number" value={settings.maxAgeEligibility} onChange={(e) => setSettings({ ...settings, maxAgeEligibility: Number(e.target.value) })} />
+            <input
+              type="number"
+              value={settings.maxAgeEligibility}
+              onChange={(e) =>
+                setSettings({ ...settings, maxAgeEligibility: Number(e.target.value) })
+              }
+            />
           </div>
           <div className="form-group">
             <label>Notice Period (Days)</label>
-            <input type="number" value={settings.noticePeriodDays} onChange={(e) => setSettings({ ...settings, noticePeriodDays: Number(e.target.value) })} />
+            <input
+              type="number"
+              value={settings.noticePeriodDays}
+              onChange={(e) =>
+                setSettings({ ...settings, noticePeriodDays: Number(e.target.value) })
+              }
+            />
           </div>
           <div className="form-group">
             <label>Rent Reminder (Days Before)</label>
-            <input type="number" value={settings.rentReminderDaysBefore} onChange={(e) => setSettings({ ...settings, rentReminderDaysBefore: Number(e.target.value) })} />
+            <input
+              type="number"
+              value={settings.rentReminderDaysBefore}
+              onChange={(e) =>
+                setSettings({ ...settings, rentReminderDaysBefore: Number(e.target.value) })
+              }
+            />
           </div>
         </div>
-        <button type="submit" className="btn btn-primary">Save Settings</button>
+        <button type="submit" className="btn btn-primary">
+          Save Settings
+        </button>
       </form>
     );
   }
@@ -600,14 +745,23 @@ export function AdminOperationsExtras({ tab, adminUser }) {
 
     return (
       <div>
-        {msg.text && <div className="contact-success" style={{ marginBottom: 12 }}>{msg.text}</div>}
+        {msg.text && (
+          <div className="contact-success" style={{ marginBottom: 12 }}>
+            {msg.text}
+          </div>
+        )}
         <form
           className="co-card"
           style={{ marginBottom: 16 }}
           onSubmit={(e) => {
             e.preventDefault();
             try {
-              setAdmins(createAdminAccount({ name: newAdminName, email: newAdminEmail, role: newAdminRole }, adminUser));
+              setAdmins(
+                createAdminAccount(
+                  { name: newAdminName, email: newAdminEmail, role: newAdminRole },
+                  adminUser
+                )
+              );
               setNewAdminName('');
               setNewAdminEmail('');
               setMsg({ type: 'success', text: 'Admin account created.' });
@@ -618,30 +772,72 @@ export function AdminOperationsExtras({ tab, adminUser }) {
         >
           <h3>Create Admin Account (Super Admin Only)</h3>
           <div className="pref-form-grid">
-            <input type="text" required placeholder="Admin Name" value={newAdminName} onChange={(e) => setNewAdminName(e.target.value)} style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }} />
-            <input type="email" required placeholder="Admin Email" value={newAdminEmail} onChange={(e) => setNewAdminEmail(e.target.value)} style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }} />
-            <select value={newAdminRole} onChange={(e) => setNewAdminRole(e.target.value)} style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}>
-              {['User Management Admin', 'Booking Admin', 'Room Management Admin', 'Verification Admin', 'Payment Admin', 'Support Admin'].map((r) => (
-                <option key={r} value={r}>{r}</option>
+            <input
+              type="text"
+              required
+              placeholder="Admin Name"
+              value={newAdminName}
+              onChange={(e) => setNewAdminName(e.target.value)}
+              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}
+            />
+            <input
+              type="email"
+              required
+              placeholder="Admin Email"
+              value={newAdminEmail}
+              onChange={(e) => setNewAdminEmail(e.target.value)}
+              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}
+            />
+            <select
+              value={newAdminRole}
+              onChange={(e) => setNewAdminRole(e.target.value)}
+              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}
+            >
+              {[
+                'User Management Admin',
+                'Booking Admin',
+                'Room Management Admin',
+                'Verification Admin',
+                'Payment Admin',
+                'Support Admin',
+              ].map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
               ))}
             </select>
           </div>
-          <button type="submit" className="btn btn-primary" style={{ marginTop: 12 }}>Create Admin</button>
+          <button type="submit" className="btn btn-primary" style={{ marginTop: 12 }}>
+            Create Admin
+          </button>
         </form>
 
         <div className="dashboard-table-wrap">
           <table className="dashboard-table">
             <thead>
-              <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
             </thead>
             <tbody>
               {admins.map((a) => (
                 <tr key={a.id}>
-                  <td><code>{a.id}</code></td>
+                  <td>
+                    <code>{a.id}</code>
+                  </td>
                   <td>{a.name}</td>
                   <td>{a.email}</td>
                   <td>{a.role}</td>
-                  <td><span className={`status-pill ${a.active ? 'verified' : 'reported'}`}>{a.active ? 'Active' : 'Inactive'}</span></td>
+                  <td>
+                    <span className={`status-pill ${a.active ? 'verified' : 'reported'}`}>
+                      {a.active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
                   <td>
                     <button
                       type="button"
@@ -669,13 +865,24 @@ export function AdminOperationsExtras({ tab, adminUser }) {
       <div className="dashboard-table-wrap">
         <table className="dashboard-table">
           <thead>
-            <tr><th>Log ID</th><th>Admin</th><th>Action</th><th>Record</th><th>Details</th><th>Timestamp</th></tr>
+            <tr>
+              <th>Log ID</th>
+              <th>Admin</th>
+              <th>Action</th>
+              <th>Record</th>
+              <th>Details</th>
+              <th>Timestamp</th>
+            </tr>
           </thead>
           <tbody>
             {auditLogs.map((l) => (
               <tr key={l.logId}>
-                <td><code>{l.logId}</code></td>
-                <td>{l.adminName} ({l.adminId})</td>
+                <td>
+                  <code>{l.logId}</code>
+                </td>
+                <td>
+                  {l.adminName} ({l.adminId})
+                </td>
                 <td>{l.action}</td>
                 <td>{l.affectedRecord}</td>
                 <td>{l.details}</td>

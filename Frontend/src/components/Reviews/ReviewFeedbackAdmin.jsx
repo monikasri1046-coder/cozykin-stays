@@ -102,9 +102,7 @@ function ReviewFeedbackAdmin() {
                     {rev.roomNumber})
                   </strong>
                   <span
-                    className={`status-pill ${
-                      rev.status === 'Approved' ? 'verified' : 'reported'
-                    }`}
+                    className={`status-pill ${rev.status === 'Approved' ? 'verified' : 'reported'}`}
                   >
                     {rev.status}
                     {rev.reported ? ' • Reported' : ''}

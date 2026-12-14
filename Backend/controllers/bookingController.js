@@ -9,9 +9,13 @@ export async function createBooking(req, res) {
   if (!roomId || !joiningDate || !stayDurationMonths) {
     throw new AppError(400, 'roomId, joiningDate, and stayDurationMonths are required.');
   }
-  if (!Number.isInteger(Number(stayDurationMonths)) || Number(stayDurationMonths) < 1 ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(joiningDate) || !Number.isFinite(Date.parse(joiningDate)) ||
-      new Date(joiningDate).toISOString().slice(0, 10) !== joiningDate) {
+  if (
+    !Number.isInteger(Number(stayDurationMonths)) ||
+    Number(stayDurationMonths) < 1 ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(joiningDate) ||
+    !Number.isFinite(Date.parse(joiningDate)) ||
+    new Date(joiningDate).toISOString().slice(0, 10) !== joiningDate
+  ) {
     throw new AppError(400, 'Enter a valid joining date and positive whole months.');
   }
   if (agreementAccepted !== true) {
@@ -45,7 +49,15 @@ export async function createBooking(req, res) {
          id, user_id, room_id, joining_date, stay_duration_months, monthly_rent, security_deposit,
          agreement_accepted, agreement_accepted_at, status
        ) VALUES (:1, :2, :3, TO_DATE(:4, 'YYYY-MM-DD'), :5, :6, :7, 1, CURRENT_TIMESTAMP, 'Pending')`,
-      [bookingId, req.user.id, roomId, joiningDate, Number(stayDurationMonths), room.monthly_rent, room.security_deposit]
+      [
+        bookingId,
+        req.user.id,
+        roomId,
+        joiningDate,
+        Number(stayDurationMonths),
+        room.monthly_rent,
+        room.security_deposit,
+      ]
     );
 
     return {
@@ -91,22 +103,30 @@ export async function adminReviewBooking(req, res) {
   let targetUserId = null;
   let confirmed = false;
   await withTransaction(async (conn) => {
-    const [bookings] = await conn.execute('SELECT * FROM bookings WHERE id = :1 FOR UPDATE', [bookingId]);
+    const [bookings] = await conn.execute('SELECT * FROM bookings WHERE id = :1 FOR UPDATE', [
+      bookingId,
+    ]);
     if (bookings.length === 0) throw new AppError(404, 'Booking not found.');
     const b = bookings[0];
     if (b.status !== 'Pending') throw new AppError(409, 'Booking already reviewed.');
     targetUserId = b.user_id;
 
     if (decision === 'Approved') {
-      const [rooms] = await conn.execute('SELECT available_beds, availability_status FROM rooms WHERE id = :1 FOR UPDATE', [b.room_id]);
+      const [rooms] = await conn.execute(
+        'SELECT available_beds, availability_status FROM rooms WHERE id = :1 FOR UPDATE',
+        [b.room_id]
+      );
       if (rooms[0].availability_status !== 'Available' || rooms[0].available_beds < 1) {
         throw new AppError(409, 'Room no longer has available beds.');
       }
       confirmed = b.security_deposit === 0;
       if (confirmed) {
-        await conn.execute(`UPDATE rooms SET available_beds=available_beds-1,
+        await conn.execute(
+          `UPDATE rooms SET available_beds=available_beds-1,
           availability_status=CASE WHEN available_beds=1 THEN 'Fully Occupied' ELSE 'Available' END
-          WHERE id=:1`, [b.room_id]);
+          WHERE id=:1`,
+          [b.room_id]
+        );
       }
       await conn.execute(
         'UPDATE bookings SET status = :1, admin_notes = :2, approved_by = :3, approved_at = CURRENT_TIMESTAMP WHERE id = :4',
@@ -133,8 +153,9 @@ export async function adminReviewBooking(req, res) {
     targetRole: 'user',
     category: 'Booking',
     title: `Booking ${decision}`,
-    message: confirmed ? `Booking ${bookingId} is confirmed. No deposit is due.` :
-      decision === 'Approved'
+    message: confirmed
+      ? `Booking ${bookingId} is confirmed. No deposit is due.`
+      : decision === 'Approved'
         ? `Your booking ${bookingId} is approved! Complete payment to confirm your room.`
         : `Your booking ${bookingId} was rejected. ${notes || ''}`,
     actionTab: 'my-bookings',
@@ -146,17 +167,20 @@ export async function adminReviewBooking(req, res) {
 export async function cancelBooking(req, res) {
   const { bookingId } = req.params;
   await withTransaction(async (conn) => {
-    const [rows] = await conn.execute('SELECT * FROM bookings WHERE id = :1 AND user_id = :2 FOR UPDATE', [
-      bookingId,
-      req.user.id,
-    ]);
+    const [rows] = await conn.execute(
+      'SELECT * FROM bookings WHERE id = :1 AND user_id = :2 FOR UPDATE',
+      [bookingId, req.user.id]
+    );
     if (rows.length === 0) throw new AppError(404, 'Booking not found.');
     const b = rows[0];
-    if (!['Pending','Payment Pending','Confirmed'].includes(b.status)) {
+    if (!['Pending', 'Payment Pending', 'Confirmed'].includes(b.status)) {
       throw new AppError(400, `Booking cannot be cancelled from ${b.status} status.`);
     }
 
-    const [active] = await conn.execute("SELECT id FROM room_memberships WHERE booking_id=:1 AND status IN ('Active','LeavingPending')", [bookingId]);
+    const [active] = await conn.execute(
+      "SELECT id FROM room_memberships WHERE booking_id=:1 AND status IN ('Active','LeavingPending')",
+      [bookingId]
+    );
     if (active.length) throw new AppError(409, 'Use checkout for an active stay.');
     await conn.execute("UPDATE bookings SET status = 'Cancelled' WHERE id = :1", [bookingId]);
     if (b.status === 'Confirmed') {

@@ -109,14 +109,16 @@ function validatePreferences(prefs) {
     errs.budgetRange = 'Maximum budget must be greater than or equal to minimum budget.';
   }
   if (!prefs.preferredLocation.trim()) errs.preferredLocation = 'Preferred location is required.';
-  if (!prefs.roomSharingPreference) errs.roomSharingPreference = 'Please select room sharing preference.';
+  if (!prefs.roomSharingPreference)
+    errs.roomSharingPreference = 'Please select room sharing preference.';
   if (!prefs.bathroomPreference) errs.bathroomPreference = 'Please select bathroom preference.';
   if (!prefs.acPreference) errs.acPreference = 'Please select AC preference.';
   if (!prefs.sleepingTime) errs.sleepingTime = 'Please select sleeping time.';
   if (!prefs.wakeUpTime) errs.wakeUpTime = 'Please select wake-up time.';
   if (!prefs.foodHabits) errs.foodHabits = 'Please select your food habits.';
   if (!prefs.smokingPreference) errs.smokingPreference = 'Please select your smoking preference.';
-  if (!prefs.drinkingPreference) errs.drinkingPreference = 'Please select your drinking preference.';
+  if (!prefs.drinkingPreference)
+    errs.drinkingPreference = 'Please select your drinking preference.';
   if (!prefs.cleanliness) errs.cleanliness = 'Please select cleanliness preference.';
   if (!prefs.noisePreference) errs.noisePreference = 'Please select noise preference.';
   if (!prefs.visitors) errs.visitors = 'Please select visitors preference.';
@@ -151,9 +153,7 @@ function UserDashboard() {
   }, [requestedTab]);
 
   // Module 10: Match Requests & Two-Way Mutual Match state
-  const [matchRequests, setMatchRequests] = useState(() =>
-    getMatchRequests(user?.id, user?.name)
-  );
+  const [matchRequests, setMatchRequests] = useState(() => getMatchRequests(user?.id, user?.name));
   const [matchFilter, setMatchFilter] = useState('all'); // 'all' | 'pending' | 'accepted' | 'rejected'
   const [matchNotice, setMatchNotice] = useState('');
   const [userBookings, setUserBookings] = useState(() => getUserBookings(user?.id));
@@ -272,10 +272,7 @@ function UserDashboard() {
     const hasChanges =
       JSON.stringify(preferenceForm) !==
       JSON.stringify(savedPreferences || DEFAULT_USER_PREFERENCES);
-    if (
-      hasChanges &&
-      !window.confirm('Discard unsaved changes and reset preferences?')
-    ) {
+    if (hasChanges && !window.confirm('Discard unsaved changes and reset preferences?')) {
       return;
     }
     setPreferenceForm(savedPreferences ? { ...savedPreferences } : DEFAULT_USER_PREFERENCES);
@@ -401,8 +398,8 @@ function UserDashboard() {
             <div>
               <h1>Welcome, {user?.name || 'Member'}!</h1>
               <p>
-                Welcome to your Cozykin Stays dashboard. Explore accommodation options, connect
-                with compatible roommates, and manage your preferences.
+                Welcome to your Cozykin Stays dashboard. Explore accommodation options, connect with
+                compatible roommates, and manage your preferences.
               </p>
             </div>
           </div>
@@ -479,10 +476,7 @@ function UserDashboard() {
                   <span>{completionPercent}%</span>
                 </div>
                 <div className="completion-bar-track">
-                  <div
-                    className="completion-bar-fill"
-                    style={{ width: `${completionPercent}%` }}
-                  />
+                  <div className="completion-bar-fill" style={{ width: `${completionPercent}%` }} />
                 </div>
               </div>
 
@@ -648,10 +642,10 @@ function UserDashboard() {
                               bkg.bookingStatus === BOOKING_STATUS.CHECKED_IN
                                 ? 'verified'
                                 : bkg.bookingStatus === BOOKING_STATUS.REJECTED ||
-                                  bkg.bookingStatus === BOOKING_STATUS.AVAILABILITY_FAILED ||
-                                  bkg.bookingStatus === BOOKING_STATUS.CANCELLED
-                                ? 'reported'
-                                : 'pending';
+                                    bkg.bookingStatus === BOOKING_STATUS.AVAILABILITY_FAILED ||
+                                    bkg.bookingStatus === BOOKING_STATUS.CANCELLED
+                                  ? 'reported'
+                                  : 'pending';
                             return (
                               <tr key={bkg.bookingId}>
                                 <td>
@@ -713,7 +707,9 @@ function UserDashboard() {
                                       Cancel
                                     </button>
                                   ) : (
-                                    <span style={{ fontSize: '0.78rem', color: 'var(--slate-500)' }}>
+                                    <span
+                                      style={{ fontSize: '0.78rem', color: 'var(--slate-500)' }}
+                                    >
                                       —
                                     </span>
                                   )}
@@ -770,350 +766,369 @@ function UserDashboard() {
             </>
           )}
 
-          {activeTab === 'leave-requests' && (() => {
-            const activeCheckIn = userCheckIns.find((c) => c.checkInStatus === 'Checked In');
-            const linkedBkg = activeCheckIn
-              ? userBookings.find((b) => b.bookingId === activeCheckIn.bookingId)
-              : null;
-            const effectiveCtx =
-              leaveContext ||
-              (activeCheckIn
-                ? {
-                    bookingId: activeCheckIn.bookingId,
-                    roomId: activeCheckIn.roomId,
-                    roomNumber: activeCheckIn.roomNumber,
-                    allocatedBed: activeCheckIn.allocatedBed,
-                    joiningDate: linkedBkg?.joiningDate || activeCheckIn.checkInDate,
-                  }
-                : null);
-
-            const todayStr = new Date().toLocaleDateString('en-CA');
-            const calculatedNotice = calculateNoticePeriodDays(todayStr, leaveDate);
-            const noticeSatisfied =
-              calculatedNotice !== null && calculatedNotice >= REQUIRED_NOTICE_DAYS;
-
-            const confirmedMutualMatches = matchRequests.filter(
-              (m) => m.mutualMatchStatus === MUTUAL_MATCH_STATUS.CONFIRMED
-            );
-
-            const handleLeaveSubmit = async (e) => {
-              e.preventDefault();
-              setLeaveFeedback({ type: '', text: '' });
-              try {
-                const updated = await submitLeaveRequest({
-                  userId: user?.id,
-                  userName: user?.name,
-                  bookingId: effectiveCtx?.bookingId,
-                  roomId: effectiveCtx?.roomId,
-                  roomNumber: effectiveCtx?.roomNumber,
-                  allocatedBed: effectiveCtx?.allocatedBed,
-                  joiningDate: effectiveCtx?.joiningDate,
-                  requestDate: todayStr,
-                  expectedLeavingDate: leaveDate,
-                  leavingReason: leaveReason,
-                  additionalNotes: leaveNotes,
-                });
-                setLeaveRequests(updated);
-                setLeaveDate('');
-                setLeaveReason('');
-                setLeaveNotes('');
-                setLeaveFeedback({
-                  type: 'success',
-                  text: 'Leave request submitted! Status: Pending Admin Approval.',
-                });
-              } catch (err) {
-                setLeaveFeedback({
-                  type: 'error',
-                  text: err.message || 'Unable to submit leave request.',
-                });
-              }
-            };
-
-            return (
-              <>
-                <div className="dashboard-panel-header">
-                  <h2>Normal Leave Request &amp; Replacement Workflow</h2>
-                </div>
-
-                {leaveFeedback.text && (
-                  <div
-                    className={
-                      leaveFeedback.type === 'success' ? 'contact-success' : 'pref-error-banner'
+          {activeTab === 'leave-requests' &&
+            (() => {
+              const activeCheckIn = userCheckIns.find((c) => c.checkInStatus === 'Checked In');
+              const linkedBkg = activeCheckIn
+                ? userBookings.find((b) => b.bookingId === activeCheckIn.bookingId)
+                : null;
+              const effectiveCtx =
+                leaveContext ||
+                (activeCheckIn
+                  ? {
+                      bookingId: activeCheckIn.bookingId,
+                      roomId: activeCheckIn.roomId,
+                      roomNumber: activeCheckIn.roomNumber,
+                      allocatedBed: activeCheckIn.allocatedBed,
+                      joiningDate: linkedBkg?.joiningDate || activeCheckIn.checkInDate,
                     }
-                    style={{ marginBottom: 16 }}
-                    role="status"
-                  >
-                    {leaveFeedback.type === 'success' ? (
-                      <CheckCircle2 size={18} />
-                    ) : (
-                      <AlertCircle size={18} />
-                    )}
-                    <span>{leaveFeedback.text}</span>
+                  : null);
+
+              const todayStr = new Date().toLocaleDateString('en-CA');
+              const calculatedNotice = calculateNoticePeriodDays(todayStr, leaveDate);
+              const noticeSatisfied =
+                calculatedNotice !== null && calculatedNotice >= REQUIRED_NOTICE_DAYS;
+
+              const confirmedMutualMatches = matchRequests.filter(
+                (m) => m.mutualMatchStatus === MUTUAL_MATCH_STATUS.CONFIRMED
+              );
+
+              const handleLeaveSubmit = async (e) => {
+                e.preventDefault();
+                setLeaveFeedback({ type: '', text: '' });
+                try {
+                  const updated = await submitLeaveRequest({
+                    userId: user?.id,
+                    userName: user?.name,
+                    bookingId: effectiveCtx?.bookingId,
+                    roomId: effectiveCtx?.roomId,
+                    roomNumber: effectiveCtx?.roomNumber,
+                    allocatedBed: effectiveCtx?.allocatedBed,
+                    joiningDate: effectiveCtx?.joiningDate,
+                    requestDate: todayStr,
+                    expectedLeavingDate: leaveDate,
+                    leavingReason: leaveReason,
+                    additionalNotes: leaveNotes,
+                  });
+                  setLeaveRequests(updated);
+                  setLeaveDate('');
+                  setLeaveReason('');
+                  setLeaveNotes('');
+                  setLeaveFeedback({
+                    type: 'success',
+                    text: 'Leave request submitted! Status: Pending Admin Approval.',
+                  });
+                } catch (err) {
+                  setLeaveFeedback({
+                    type: 'error',
+                    text: err.message || 'Unable to submit leave request.',
+                  });
+                }
+              };
+
+              return (
+                <>
+                  <div className="dashboard-panel-header">
+                    <h2>Normal Leave Request &amp; Replacement Workflow</h2>
                   </div>
-                )}
 
-                {!effectiveCtx ? (
-                  <div className="info-tile" style={{ marginBottom: 20 }}>
-                    <p>
-                      Only users with an active completed check-in (Module 15) can submit a normal
-                      leave request.
-                    </p>
-                  </div>
-                ) : (
-                  <form className="pref-section-block" onSubmit={handleLeaveSubmit}>
-                    <h3 className="pref-section-title">
-                      Leave Request — Room {effectiveCtx.roomNumber} (
-                      {effectiveCtx.allocatedBed || 'Bed 1'}) &bull; Booking{' '}
-                      <code>{effectiveCtx.bookingId}</code>
-                    </h3>
-
-                    <div className="pref-form-grid">
-                      <div className="form-group">
-                        <label htmlFor="leave-req-date">Request Date</label>
-                        <input id="leave-req-date" type="date" value={todayStr} disabled />
-                      </div>
-
-                      <div className="form-group">
-                        <label htmlFor="leave-date">Expected Leaving Date *</label>
-                        <input
-                          id="leave-date"
-                          type="date"
-                          min={todayStr}
-                          required
-                          value={leaveDate}
-                          onChange={(e) => setLeaveDate(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label htmlFor="leave-reason">Leaving Reason *</label>
-                        <input
-                          id="leave-reason"
-                          type="text"
-                          required
-                          placeholder="e.g. Job relocation / Course completed"
-                          value={leaveReason}
-                          onChange={(e) => setLeaveReason(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="form-group">
-                        <label htmlFor="leave-notes">Additional Notes</label>
-                        <input
-                          id="leave-notes"
-                          type="text"
-                          placeholder="Optional handover or departure notes"
-                          value={leaveNotes}
-                          onChange={(e) => setLeaveNotes(e.target.value)}
-                        />
-                      </div>
+                  {leaveFeedback.text && (
+                    <div
+                      className={
+                        leaveFeedback.type === 'success' ? 'contact-success' : 'pref-error-banner'
+                      }
+                      style={{ marginBottom: 16 }}
+                      role="status"
+                    >
+                      {leaveFeedback.type === 'success' ? (
+                        <CheckCircle2 size={18} />
+                      ) : (
+                        <AlertCircle size={18} />
+                      )}
+                      <span>{leaveFeedback.text}</span>
                     </div>
+                  )}
 
-                    {calculatedNotice !== null && (
-                      <div
-                        className={`idv-age-banner ${
-                          noticeSatisfied ? 'eligible' : 'ineligible'
-                        }`}
-                        style={{ marginBottom: 14 }}
-                      >
-                        {noticeSatisfied ? <CheckCircle2 size={17} /> : <AlertCircle size={17} />}
-                        <span>
-                          Calculated Notice Period: <strong>{calculatedNotice} days</strong>{' '}
-                          (Required policy: {REQUIRED_NOTICE_DAYS} days).{' '}
-                          {noticeSatisfied
-                            ? 'Notice period satisfied.'
-                            : 'Warning: Notice period insufficient — admin review applies.'}
-                        </span>
+                  {!effectiveCtx ? (
+                    <div className="info-tile" style={{ marginBottom: 20 }}>
+                      <p>
+                        Only users with an active completed check-in (Module 15) can submit a normal
+                        leave request.
+                      </p>
+                    </div>
+                  ) : (
+                    <form className="pref-section-block" onSubmit={handleLeaveSubmit}>
+                      <h3 className="pref-section-title">
+                        Leave Request — Room {effectiveCtx.roomNumber} (
+                        {effectiveCtx.allocatedBed || 'Bed 1'}) &bull; Booking{' '}
+                        <code>{effectiveCtx.bookingId}</code>
+                      </h3>
+
+                      <div className="pref-form-grid">
+                        <div className="form-group">
+                          <label htmlFor="leave-req-date">Request Date</label>
+                          <input id="leave-req-date" type="date" value={todayStr} disabled />
+                        </div>
+
+                        <div className="form-group">
+                          <label htmlFor="leave-date">Expected Leaving Date *</label>
+                          <input
+                            id="leave-date"
+                            type="date"
+                            min={todayStr}
+                            required
+                            value={leaveDate}
+                            onChange={(e) => setLeaveDate(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label htmlFor="leave-reason">Leaving Reason *</label>
+                          <input
+                            id="leave-reason"
+                            type="text"
+                            required
+                            placeholder="e.g. Job relocation / Course completed"
+                            value={leaveReason}
+                            onChange={(e) => setLeaveReason(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label htmlFor="leave-notes">Additional Notes</label>
+                          <input
+                            id="leave-notes"
+                            type="text"
+                            placeholder="Optional handover or departure notes"
+                            value={leaveNotes}
+                            onChange={(e) => setLeaveNotes(e.target.value)}
+                          />
+                        </div>
                       </div>
-                    )}
 
-                    <button type="submit" className="btn btn-primary">
-                      Submit Request
-                    </button>
-                  </form>
-                )}
+                      {calculatedNotice !== null && (
+                        <div
+                          className={`idv-age-banner ${
+                            noticeSatisfied ? 'eligible' : 'ineligible'
+                          }`}
+                          style={{ marginBottom: 14 }}
+                        >
+                          {noticeSatisfied ? <CheckCircle2 size={17} /> : <AlertCircle size={17} />}
+                          <span>
+                            Calculated Notice Period: <strong>{calculatedNotice} days</strong>{' '}
+                            (Required policy: {REQUIRED_NOTICE_DAYS} days).{' '}
+                            {noticeSatisfied
+                              ? 'Notice period satisfied.'
+                              : 'Warning: Notice period insufficient — admin review applies.'}
+                          </span>
+                        </div>
+                      )}
 
-                <h3 style={{ fontSize: '1.05rem', marginBottom: 12 }}>
-                  Leave Request &amp; Replacement Status
-                </h3>
-                {leaveRequests.length === 0 ? (
-                  <p style={{ fontSize: '0.9rem', color: 'var(--slate-500)' }}>
-                    No leave requests submitted yet.
-                  </p>
-                ) : (
-                  <div className="match-requests-list">
-                    {leaveRequests.map((req) => {
-                      const pillClass =
-                        req.status === LEAVE_STATUS.COMPLETED ||
-                        req.status === LEAVE_STATUS.CHECKED_OUT ||
-                        req.status === LEAVE_STATUS.APPROVED
-                          ? 'verified'
-                          : req.status === LEAVE_STATUS.REJECTED
-                          ? 'reported'
-                          : 'pending';
+                      <button type="submit" className="btn btn-primary">
+                        Submit Request
+                      </button>
+                    </form>
+                  )}
 
-                      return (
-                        <div key={req.requestId} className="info-tile">
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              flexWrap: 'wrap',
-                              gap: 8,
-                              marginBottom: 8,
-                            }}
-                          >
-                            <strong>
-                              {req.requestId} &bull; Room {req.roomNumber} ({req.allocatedBed}) &bull;
-                              Booking {req.bookingId}
-                            </strong>
-                            <span className={`status-pill ${pillClass}`}>{req.status}</span>
-                          </div>
+                  <h3 style={{ fontSize: '1.05rem', marginBottom: 12 }}>
+                    Leave Request &amp; Replacement Status
+                  </h3>
+                  {leaveRequests.length === 0 ? (
+                    <p style={{ fontSize: '0.9rem', color: 'var(--slate-500)' }}>
+                      No leave requests submitted yet.
+                    </p>
+                  ) : (
+                    <div className="match-requests-list">
+                      {leaveRequests.map((req) => {
+                        const pillClass =
+                          req.status === LEAVE_STATUS.COMPLETED ||
+                          req.status === LEAVE_STATUS.CHECKED_OUT ||
+                          req.status === LEAVE_STATUS.APPROVED
+                            ? 'verified'
+                            : req.status === LEAVE_STATUS.REJECTED
+                              ? 'reported'
+                              : 'pending';
 
-                          <p style={{ fontSize: '0.85rem', color: 'var(--slate-600)', marginBottom: 6 }}>
-                            <strong>Request Date:</strong> {req.requestDate} &bull;{' '}
-                            <strong>Expected Leaving:</strong> {req.expectedLeavingDate} &bull;{' '}
-                            <strong>Notice:</strong> {req.noticePeriodDays} days (
-                            {req.noticePeriodSatisfied ? 'Policy Met' : 'Insufficient'})
-                          </p>
-                          <p style={{ fontSize: '0.85rem', color: 'var(--slate-600)', marginBottom: 8 }}>
-                            <strong>Reason:</strong> {req.leavingReason}
-                            {req.rejectionReason && (
-                              <span style={{ color: '#dc2626', marginLeft: 10 }}>
-                                • Rejection Reason: {req.rejectionReason}
-                              </span>
-                            )}
-                          </p>
-
-                          {/* Remaining Roommate Notification & YES/NO Choice */}
-                          {req.status === LEAVE_STATUS.AWAITING_ROOMMATE && (
-                            <div
-                              style={{
-                                padding: 12,
-                                borderRadius: 8,
-                                backgroundColor: 'var(--white)',
-                                border: '1px solid var(--slate-200)',
-                                marginBottom: 8,
-                              }}
-                            >
-                              <p style={{ fontSize: '0.85rem', marginBottom: 8 }}>
-                                <strong>Remaining Roommate Notification:</strong> Scheduled
-                                departure on {req.expectedLeavingDate}. Do remaining roommates
-                                require a replacement?
-                              </p>
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                                <button
-                                  type="button"
-                                  className="btn btn-primary"
-                                  style={{ padding: '6px 12px', fontSize: '0.82rem' }}
-                                  onClick={async () => {
-                                    await submitRoommateReplacementResponse(req.requestId, 'YES');
-                                    setLeaveRequests(getUserLeaveRequests(user?.id));
-                                  }}
-                                >
-                                  YES – Need Replacement
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-outline"
-                                  style={{ padding: '6px 12px', fontSize: '0.82rem' }}
-                                  onClick={async () => {
-                                    await submitRoommateReplacementResponse(req.requestId, 'NO');
-                                    setLeaveRequests(getUserLeaveRequests(user?.id));
-                                  }}
-                                >
-                                  NO – Do Not Need Replacement
-                                </button>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Replacement Matching Integration (Module 10/11/12) */}
-                          {req.status === LEAVE_STATUS.REPLACEMENT_SEARCHING && (
+                        return (
+                          <div key={req.requestId} className="info-tile">
                             <div
                               style={{
                                 display: 'flex',
+                                justifyContent: 'space-between',
                                 flexWrap: 'wrap',
                                 gap: 8,
                                 marginBottom: 8,
                               }}
                             >
-                              <button
-                                type="button"
-                                className="btn btn-navy"
-                                style={{ padding: '6px 12px', fontSize: '0.82rem' }}
-                                onClick={() => handleTabSelect('find-roommates')}
+                              <strong>
+                                {req.requestId} &bull; Room {req.roomNumber} ({req.allocatedBed})
+                                &bull; Booking {req.bookingId}
+                              </strong>
+                              <span className={`status-pill ${pillClass}`}>{req.status}</span>
+                            </div>
+
+                            <p
+                              style={{
+                                fontSize: '0.85rem',
+                                color: 'var(--slate-600)',
+                                marginBottom: 6,
+                              }}
+                            >
+                              <strong>Request Date:</strong> {req.requestDate} &bull;{' '}
+                              <strong>Expected Leaving:</strong> {req.expectedLeavingDate} &bull;{' '}
+                              <strong>Notice:</strong> {req.noticePeriodDays} days (
+                              {req.noticePeriodSatisfied ? 'Policy Met' : 'Insufficient'})
+                            </p>
+                            <p
+                              style={{
+                                fontSize: '0.85rem',
+                                color: 'var(--slate-600)',
+                                marginBottom: 8,
+                              }}
+                            >
+                              <strong>Reason:</strong> {req.leavingReason}
+                              {req.rejectionReason && (
+                                <span style={{ color: '#dc2626', marginLeft: 10 }}>
+                                  • Rejection Reason: {req.rejectionReason}
+                                </span>
+                              )}
+                            </p>
+
+                            {/* Remaining Roommate Notification & YES/NO Choice */}
+                            {req.status === LEAVE_STATUS.AWAITING_ROOMMATE && (
+                              <div
+                                style={{
+                                  padding: 12,
+                                  borderRadius: 8,
+                                  backgroundColor: 'var(--white)',
+                                  border: '1px solid var(--slate-200)',
+                                  marginBottom: 8,
+                                }}
                               >
-                                Find Replacement Roommate (Module 10)
-                              </button>
-                              {confirmedMutualMatches.length > 0 && (
+                                <p style={{ fontSize: '0.85rem', marginBottom: 8 }}>
+                                  <strong>Remaining Roommate Notification:</strong> Scheduled
+                                  departure on {req.expectedLeavingDate}. Do remaining roommates
+                                  require a replacement?
+                                </p>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary"
+                                    style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                                    onClick={async () => {
+                                      await submitRoommateReplacementResponse(req.requestId, 'YES');
+                                      setLeaveRequests(getUserLeaveRequests(user?.id));
+                                    }}
+                                  >
+                                    YES – Need Replacement
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-outline"
+                                    style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                                    onClick={async () => {
+                                      await submitRoommateReplacementResponse(req.requestId, 'NO');
+                                      setLeaveRequests(getUserLeaveRequests(user?.id));
+                                    }}
+                                  >
+                                    NO – Do Not Need Replacement
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Replacement Matching Integration (Module 10/11/12) */}
+                            {req.status === LEAVE_STATUS.REPLACEMENT_SEARCHING && (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  flexWrap: 'wrap',
+                                  gap: 8,
+                                  marginBottom: 8,
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  className="btn btn-navy"
+                                  style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                                  onClick={() => handleTabSelect('find-roommates')}
+                                >
+                                  Find Replacement Roommate (Module 10)
+                                </button>
+                                {confirmedMutualMatches.length > 0 && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary"
+                                    style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                                    onClick={async () => {
+                                      const m = confirmedMutualMatches[0];
+                                      const candId =
+                                        m.direction === 'Sent' ? m.receiverId : m.senderId;
+                                      const candName =
+                                        m.direction === 'Sent' ? m.receiverName : m.senderName;
+                                      await confirmReplacementCandidate(
+                                        req.requestId,
+                                        candId,
+                                        candName
+                                      );
+                                      setLeaveRequests(getUserLeaveRequests(user?.id));
+                                    }}
+                                  >
+                                    Confirm Mutual Match as Replacement
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            {req.replacementCandidateName && (
+                              <p
+                                style={{
+                                  fontSize: '0.84rem',
+                                  color: 'var(--teal-600)',
+                                  marginBottom: 8,
+                                }}
+                              >
+                                Confirmed Replacement Candidate:{' '}
+                                <strong>{req.replacementCandidateName}</strong>
+                              </p>
+                            )}
+
+                            {/* Scheduled Check-out Action */}
+                            {req.adminDecision === 'Approved' &&
+                              !req.checkOutDate &&
+                              req.status !== LEAVE_STATUS.AWAITING_ROOMMATE && (
                                 <button
                                   type="button"
                                   className="btn btn-primary"
                                   style={{ padding: '6px 12px', fontSize: '0.82rem' }}
                                   onClick={async () => {
-                                    const m = confirmedMutualMatches[0];
-                                    const candId =
-                                      m.direction === 'Sent' ? m.receiverId : m.senderId;
-                                    const candName =
-                                      m.direction === 'Sent' ? m.receiverName : m.senderName;
-                                    await confirmReplacementCandidate(
-                                      req.requestId,
-                                      candId,
-                                      candName
-                                    );
+                                    await completeScheduledCheckOut(req.requestId);
                                     setLeaveRequests(getUserLeaveRequests(user?.id));
+                                    setUserCheckIns(getUserCheckIns(user?.id));
+                                    setUserBookings(getUserBookings(user?.id));
+                                    setLeaveFeedback({
+                                      type: 'success',
+                                      text: 'Scheduled check-out completed! Bed allocation released.',
+                                    });
                                   }}
                                 >
-                                  Confirm Mutual Match as Replacement
+                                  Complete Scheduled Check-out
                                 </button>
                               )}
-                            </div>
-                          )}
 
-                          {req.replacementCandidateName && (
-                            <p style={{ fontSize: '0.84rem', color: 'var(--teal-600)', marginBottom: 8 }}>
-                              Confirmed Replacement Candidate:{' '}
-                              <strong>{req.replacementCandidateName}</strong>
-                            </p>
-                          )}
-
-                          {/* Scheduled Check-out Action */}
-                          {req.adminDecision === 'Approved' &&
-                            !req.checkOutDate &&
-                            req.status !== LEAVE_STATUS.AWAITING_ROOMMATE && (
-                              <button
-                                type="button"
-                                className="btn btn-primary"
-                                style={{ padding: '6px 12px', fontSize: '0.82rem' }}
-                                onClick={async () => {
-                                  await completeScheduledCheckOut(req.requestId);
-                                  setLeaveRequests(getUserLeaveRequests(user?.id));
-                                  setUserCheckIns(getUserCheckIns(user?.id));
-                                  setUserBookings(getUserBookings(user?.id));
-                                  setLeaveFeedback({
-                                    type: 'success',
-                                    text: 'Scheduled check-out completed! Bed allocation released.',
-                                  });
-                                }}
-                              >
-                                Complete Scheduled Check-out
-                              </button>
+                            {req.checkOutDate && (
+                              <p style={{ fontSize: '0.82rem', color: '#15803d', fontWeight: 600 }}>
+                                Checked out on {req.checkOutDate} at {req.checkOutTime}.
+                              </p>
                             )}
-
-                          {req.checkOutDate && (
-                            <p style={{ fontSize: '0.82rem', color: '#15803d', fontWeight: 600 }}>
-                              Checked out on {req.checkOutDate} at {req.checkOutTime}.
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            );
-          })()}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
           {activeTab === 'find-roommates' && (
             <>
@@ -1146,9 +1161,7 @@ function UserDashboard() {
               {preferenceFeedback.text && (
                 <div
                   className={
-                    preferenceFeedback.type === 'success'
-                      ? 'contact-success'
-                      : 'pref-error-banner'
+                    preferenceFeedback.type === 'success' ? 'contact-success' : 'pref-error-banner'
                   }
                   role="status"
                 >
@@ -1611,226 +1624,226 @@ function UserDashboard() {
             </>
           )}
 
-          {activeTab === 'matches-requests' && (() => {
-            const pendingList = matchRequests.filter(
-              (r) => r.overallRequestStatus === MATCH_STATUS.PENDING
-            );
-            const acceptedList = matchRequests.filter(
-              (r) => r.mutualMatchStatus === MUTUAL_MATCH_STATUS.CONFIRMED
-            );
-            const rejectedList = matchRequests.filter(
-              (r) => r.overallRequestStatus === MATCH_STATUS.REJECTED
-            );
+          {activeTab === 'matches-requests' &&
+            (() => {
+              const pendingList = matchRequests.filter(
+                (r) => r.overallRequestStatus === MATCH_STATUS.PENDING
+              );
+              const acceptedList = matchRequests.filter(
+                (r) => r.mutualMatchStatus === MUTUAL_MATCH_STATUS.CONFIRMED
+              );
+              const rejectedList = matchRequests.filter(
+                (r) => r.overallRequestStatus === MATCH_STATUS.REJECTED
+              );
 
-            const visibleRequests =
-              matchFilter === 'pending'
-                ? pendingList
-                : matchFilter === 'accepted'
-                ? acceptedList
-                : matchFilter === 'rejected'
-                ? rejectedList
-                : matchRequests;
+              const visibleRequests =
+                matchFilter === 'pending'
+                  ? pendingList
+                  : matchFilter === 'accepted'
+                    ? acceptedList
+                    : matchFilter === 'rejected'
+                      ? rejectedList
+                      : matchRequests;
 
-            return (
-              <>
-                <div className="dashboard-panel-header">
-                  <div>
-                    <h2>My Matches &amp; Requests</h2>
-                    <p className="pref-subtitle">
-                      Two-way mutual acceptance is required before Chat &amp; Video Call unlocks.
-                    </p>
+              return (
+                <>
+                  <div className="dashboard-panel-header">
+                    <div>
+                      <h2>My Matches &amp; Requests</h2>
+                      <p className="pref-subtitle">
+                        Two-way mutual acceptance is required before Chat &amp; Video Call unlocks.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => handleTabSelect('find-roommates')}
+                    >
+                      Find More Roommates
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-outline"
-                    onClick={() => handleTabSelect('find-roommates')}
-                  >
-                    Find More Roommates
-                  </button>
-                </div>
 
-                {matchNotice && (
-                  <div className="contact-success" role="status" style={{ marginBottom: 16 }}>
-                    <CheckCircle2 size={18} />
-                    <span>{matchNotice}</span>
+                  {matchNotice && (
+                    <div className="contact-success" role="status" style={{ marginBottom: 16 }}>
+                      <CheckCircle2 size={18} />
+                      <span>{matchNotice}</span>
+                    </div>
+                  )}
+
+                  <div className="match-filter-tabs">
+                    <button
+                      type="button"
+                      className={`match-tab-btn ${matchFilter === 'all' ? 'active' : ''}`}
+                      onClick={() => setMatchFilter('all')}
+                    >
+                      All ({matchRequests.length})
+                    </button>
+                    <button
+                      type="button"
+                      className={`match-tab-btn ${matchFilter === 'pending' ? 'active' : ''}`}
+                      onClick={() => setMatchFilter('pending')}
+                    >
+                      Pending Requests ({pendingList.length})
+                    </button>
+                    <button
+                      type="button"
+                      className={`match-tab-btn ${matchFilter === 'accepted' ? 'active' : ''}`}
+                      onClick={() => setMatchFilter('accepted')}
+                    >
+                      Accepted / Mutual Matches ({acceptedList.length})
+                    </button>
+                    <button
+                      type="button"
+                      className={`match-tab-btn ${matchFilter === 'rejected' ? 'active' : ''}`}
+                      onClick={() => setMatchFilter('rejected')}
+                    >
+                      Rejected Requests ({rejectedList.length})
+                    </button>
                   </div>
-                )}
 
-                <div className="match-filter-tabs">
-                  <button
-                    type="button"
-                    className={`match-tab-btn ${matchFilter === 'all' ? 'active' : ''}`}
-                    onClick={() => setMatchFilter('all')}
-                  >
-                    All ({matchRequests.length})
-                  </button>
-                  <button
-                    type="button"
-                    className={`match-tab-btn ${matchFilter === 'pending' ? 'active' : ''}`}
-                    onClick={() => setMatchFilter('pending')}
-                  >
-                    Pending Requests ({pendingList.length})
-                  </button>
-                  <button
-                    type="button"
-                    className={`match-tab-btn ${matchFilter === 'accepted' ? 'active' : ''}`}
-                    onClick={() => setMatchFilter('accepted')}
-                  >
-                    Accepted / Mutual Matches ({acceptedList.length})
-                  </button>
-                  <button
-                    type="button"
-                    className={`match-tab-btn ${matchFilter === 'rejected' ? 'active' : ''}`}
-                    onClick={() => setMatchFilter('rejected')}
-                  >
-                    Rejected Requests ({rejectedList.length})
-                  </button>
-                </div>
+                  {visibleRequests.length === 0 ? (
+                    <div className="info-tile">
+                      <p>No match requests in this category yet.</p>
+                    </div>
+                  ) : (
+                    <div className="match-requests-list">
+                      {visibleRequests.map((req) => {
+                        const isSent = req.direction === 'Sent';
+                        const otherName = isSent ? req.receiverName : req.senderName;
+                        const otherAge = isSent ? req.receiverAge : req.senderAge;
+                        const otherCategory = isSent ? req.receiverCategory : req.senderCategory;
+                        const otherLocation = isSent ? req.receiverLocation : req.senderLocation;
+                        const otherImage = isSent ? req.receiverImage : req.senderImage;
 
-                {visibleRequests.length === 0 ? (
-                  <div className="info-tile">
-                    <p>No match requests in this category yet.</p>
-                  </div>
-                ) : (
-                  <div className="match-requests-list">
-                    {visibleRequests.map((req) => {
-                      const isSent = req.direction === 'Sent';
-                      const otherName = isSent ? req.receiverName : req.senderName;
-                      const otherAge = isSent ? req.receiverAge : req.senderAge;
-                      const otherCategory = isSent ? req.receiverCategory : req.senderCategory;
-                      const otherLocation = isSent ? req.receiverLocation : req.senderLocation;
-                      const otherImage = isSent ? req.receiverImage : req.senderImage;
+                        const isConfirmed = req.mutualMatchStatus === MUTUAL_MATCH_STATUS.CONFIRMED;
+                        const isRejected = req.overallRequestStatus === MATCH_STATUS.REJECTED;
 
-                      const isConfirmed =
-                        req.mutualMatchStatus === MUTUAL_MATCH_STATUS.CONFIRMED;
-                      const isRejected = req.overallRequestStatus === MATCH_STATUS.REJECTED;
-
-                      return (
-                        <div key={req.id} className="match-request-card">
-                          <div className="match-req-left">
-                            {otherImage && (
-                              <img src={otherImage} alt={otherName} className="match-req-avatar" />
-                            )}
-                            <div>
-                              <div className="match-req-title-row">
-                                <h3>
-                                  {otherName} {otherAge ? `(${otherAge} yrs)` : ''}
-                                </h3>
-                                <span className="status-pill verified">
-                                  <Sparkles size={12} style={{ marginRight: 4 }} />
-                                  {req.compatibilityPercentage}% Match
-                                </span>
-                                <span
-                                  className={`status-pill ${
-                                    isConfirmed
-                                      ? 'verified'
-                                      : isRejected
-                                      ? 'reported'
-                                      : 'pending'
-                                  }`}
-                                >
-                                  {req.mutualMatchStatus}
-                                </span>
+                        return (
+                          <div key={req.id} className="match-request-card">
+                            <div className="match-req-left">
+                              {otherImage && (
+                                <img
+                                  src={otherImage}
+                                  alt={otherName}
+                                  className="match-req-avatar"
+                                />
+                              )}
+                              <div>
+                                <div className="match-req-title-row">
+                                  <h3>
+                                    {otherName} {otherAge ? `(${otherAge} yrs)` : ''}
+                                  </h3>
+                                  <span className="status-pill verified">
+                                    <Sparkles size={12} style={{ marginRight: 4 }} />
+                                    {req.compatibilityPercentage}% Match
+                                  </span>
+                                  <span
+                                    className={`status-pill ${
+                                      isConfirmed ? 'verified' : isRejected ? 'reported' : 'pending'
+                                    }`}
+                                  >
+                                    {req.mutualMatchStatus}
+                                  </span>
+                                </div>
+                                <p className="match-req-meta">
+                                  {otherCategory} &bull; {otherLocation}
+                                </p>
+                                <p className="match-req-meta">
+                                  <strong>Direction:</strong> {req.direction} &bull;{' '}
+                                  <strong>Date:</strong>{' '}
+                                  {new Date(req.createdAt).toLocaleDateString()} &bull;{' '}
+                                  <strong>Sender:</strong> {req.senderAcceptanceStatus} &bull;{' '}
+                                  <strong>Receiver:</strong> {req.receiverAcceptanceStatus}
+                                </p>
                               </div>
-                              <p className="match-req-meta">
-                                {otherCategory} &bull; {otherLocation}
-                              </p>
-                              <p className="match-req-meta">
-                                <strong>Direction:</strong> {req.direction} &bull;{' '}
-                                <strong>Date:</strong>{' '}
-                                {new Date(req.createdAt).toLocaleDateString()} &bull;{' '}
-                                <strong>Sender:</strong> {req.senderAcceptanceStatus} &bull;{' '}
-                                <strong>Receiver:</strong> {req.receiverAcceptanceStatus}
-                              </p>
                             </div>
-                          </div>
 
-                          <div className="match-req-actions">
-                            {/* Received & awaiting receiver decision */}
-                            {!isSent &&
-                              req.overallRequestStatus === MATCH_STATUS.PENDING &&
-                              req.receiverAcceptanceStatus === MATCH_STATUS.PENDING && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="btn btn-primary"
-                                    onClick={() => handleMatchDecision(req.id, 'accept')}
-                                  >
-                                    Accept
-                                  </button>
+                            <div className="match-req-actions">
+                              {/* Received & awaiting receiver decision */}
+                              {!isSent &&
+                                req.overallRequestStatus === MATCH_STATUS.PENDING &&
+                                req.receiverAcceptanceStatus === MATCH_STATUS.PENDING && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary"
+                                      onClick={() => handleMatchDecision(req.id, 'accept')}
+                                    >
+                                      Accept
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-outline"
+                                      onClick={() => handleMatchDecision(req.id, 'reject')}
+                                    >
+                                      Reject
+                                    </button>
+                                  </>
+                                )}
+
+                              {/* Sent & receiver accepted, awaiting sender confirmation */}
+                              {isSent &&
+                                req.overallRequestStatus === MATCH_STATUS.PENDING &&
+                                req.receiverAcceptanceStatus === MATCH_STATUS.ACCEPTED &&
+                                req.senderAcceptanceStatus === MATCH_STATUS.PENDING && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary"
+                                      onClick={() => handleMatchDecision(req.id, 'accept')}
+                                    >
+                                      Confirm Mutual Match
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-outline"
+                                      onClick={() => handleMatchDecision(req.id, 'reject')}
+                                    >
+                                      Reject
+                                    </button>
+                                  </>
+                                )}
+
+                              {/* Sent & still awaiting receiver */}
+                              {isSent &&
+                                req.overallRequestStatus === MATCH_STATUS.PENDING &&
+                                req.receiverAcceptanceStatus === MATCH_STATUS.PENDING && (
                                   <button
                                     type="button"
                                     className="btn btn-outline"
-                                    onClick={() => handleMatchDecision(req.id, 'reject')}
+                                    onClick={() => handleMatchCancel(req.id)}
                                   >
-                                    Reject
+                                    Cancel Request
                                   </button>
-                                </>
-                              )}
+                                )}
 
-                            {/* Sent & receiver accepted, awaiting sender confirmation */}
-                            {isSent &&
-                              req.overallRequestStatus === MATCH_STATUS.PENDING &&
-                              req.receiverAcceptanceStatus === MATCH_STATUS.ACCEPTED &&
-                              req.senderAcceptanceStatus === MATCH_STATUS.PENDING && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="btn btn-primary"
-                                    onClick={() => handleMatchDecision(req.id, 'accept')}
-                                  >
-                                    Confirm Mutual Match
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-outline"
-                                    onClick={() => handleMatchDecision(req.id, 'reject')}
-                                  >
-                                    Reject
-                                  </button>
-                                </>
-                              )}
-
-                            {/* Sent & still awaiting receiver */}
-                            {isSent &&
-                              req.overallRequestStatus === MATCH_STATUS.PENDING &&
-                              req.receiverAcceptanceStatus === MATCH_STATUS.PENDING && (
+                              {/* Mutual Match Confirmed -> Unlock Next Module */}
+                              {isConfirmed && (
                                 <button
                                   type="button"
-                                  className="btn btn-outline"
-                                  onClick={() => handleMatchCancel(req.id)}
+                                  className="btn btn-primary"
+                                  onClick={() => handleTabSelect('messages-calls')}
                                 >
-                                  Cancel Request
+                                  Proceed to Next Module
                                 </button>
                               )}
 
-                            {/* Mutual Match Confirmed -> Unlock Next Module */}
-                            {isConfirmed && (
-                              <button
-                                type="button"
-                                className="btn btn-primary"
-                                onClick={() => handleTabSelect('messages-calls')}
-                              >
-                                Proceed to Next Module
-                              </button>
-                            )}
-
-                            {/* Rejected or Pending -> Next Module Locked */}
-                            {!isConfirmed && (
-                              <span className="match-locked-note">
-                                <Lock size={13} />
-                                {isRejected ? 'Rejected • Locked' : 'Next Module Locked'}
-                              </span>
-                            )}
+                              {/* Rejected or Pending -> Next Module Locked */}
+                              {!isConfirmed && (
+                                <span className="match-locked-note">
+                                  <Lock size={13} />
+                                  {isRejected ? 'Rejected • Locked' : 'Next Module Locked'}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            );
-          })()}
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
           {activeTab === 'messages-calls' && (
             <>
@@ -1904,36 +1917,37 @@ function UserDashboard() {
             </>
           )}
 
-          {activeTab === 'checkout' && (() => {
-            const activeCheckIn =
-              userCheckIns.find((c) => c.checkInStatus === 'Checked In') || null;
-            const linkedBooking = activeCheckIn
-              ? userBookings.find((b) => b.bookingId === activeCheckIn.bookingId) || null
-              : null;
-            return (
-              <>
-                <div className="dashboard-panel-header">
-                  <h2>Check-out Management &amp; Stay History</h2>
-                  <button
-                    type="button"
-                    className="btn btn-outline"
-                    onClick={() => handleTabSelect('my-room')}
-                  >
-                    Back to My Room
-                  </button>
-                </div>
-                <CheckOutUser
-                  user={user}
-                  activeCheckIn={activeCheckIn}
-                  linkedBooking={linkedBooking}
-                  onCheckOutSubmitted={() => {
-                    setUserBookings(getUserBookings(user?.id));
-                    setUserCheckIns(getUserCheckIns(user?.id));
-                  }}
-                />
-              </>
-            );
-          })()}
+          {activeTab === 'checkout' &&
+            (() => {
+              const activeCheckIn =
+                userCheckIns.find((c) => c.checkInStatus === 'Checked In') || null;
+              const linkedBooking = activeCheckIn
+                ? userBookings.find((b) => b.bookingId === activeCheckIn.bookingId) || null
+                : null;
+              return (
+                <>
+                  <div className="dashboard-panel-header">
+                    <h2>Check-out Management &amp; Stay History</h2>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => handleTabSelect('my-room')}
+                    >
+                      Back to My Room
+                    </button>
+                  </div>
+                  <CheckOutUser
+                    user={user}
+                    activeCheckIn={activeCheckIn}
+                    linkedBooking={linkedBooking}
+                    onCheckOutSubmitted={() => {
+                      setUserBookings(getUserBookings(user?.id));
+                      setUserCheckIns(getUserCheckIns(user?.id));
+                    }}
+                  />
+                </>
+              );
+            })()}
 
           {activeTab === 'reviews' && (
             <>

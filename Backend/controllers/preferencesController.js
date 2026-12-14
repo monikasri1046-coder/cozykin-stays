@@ -2,7 +2,10 @@ import { query } from '../config/database.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 export async function getMyPreferences(req, res) {
-  const rows = await query('SELECT * FROM user_preferences WHERE user_id = :1 FETCH FIRST 1 ROWS ONLY', [req.user.id]);
+  const rows = await query(
+    'SELECT * FROM user_preferences WHERE user_id = :1 FETCH FIRST 1 ROWS ONLY',
+    [req.user.id]
+  );
   return sendSuccess(res, 200, 'Preferences retrieved.', rows[0] || null);
 }
 
@@ -56,6 +59,9 @@ export async function upsertMyPreferences(req, res) {
     [...params, ...params]
   );
 
-  const saved = await query('SELECT * FROM user_preferences WHERE user_id = :1 FETCH FIRST 1 ROWS ONLY', [req.user.id]);
+  const saved = await query(
+    'SELECT * FROM user_preferences WHERE user_id = :1 FETCH FIRST 1 ROWS ONLY',
+    [req.user.id]
+  );
   return sendSuccess(res, 200, 'Roommate preferences saved successfully.', saved[0]);
 }

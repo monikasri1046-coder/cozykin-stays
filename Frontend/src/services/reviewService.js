@@ -41,8 +41,7 @@ export function getEligibleStaysForReview(userId) {
   const reviewedBookingIds = new Set(existingReviews.map((r) => r.bookingId));
 
   return history.filter(
-    (stay) =>
-      stay.checkoutStatus === 'Completed' && !reviewedBookingIds.has(stay.bookingId)
+    (stay) => stay.checkoutStatus === 'Completed' && !reviewedBookingIds.has(stay.bookingId)
   );
 }
 

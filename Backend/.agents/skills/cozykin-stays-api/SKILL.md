@@ -9,22 +9,24 @@ Work from Backend. Start with the [route inventory](references/routes.md) and co
 
 ## Trace a change
 
-- Check migrations/001_initial_schema_oracle.sql for constraints, role values, flags and foreign keys. npm run migrate applies 001, 003, 004 and 005, then optionally bootstraps the configured superadmin. For an existing 001 installation use npm run migrate:workflows for the contact and leave tables only. Use npm run migrate:notifications to add the recipient state table on an existing schema. Use npm run migrate:payments for payment events and refund dispatches. Inspect 002_plsql_triggers_and_procs.sql separately for timestamp triggers, OTP cleanup and availability logic. Verify the target schema before applying DDL. Use config/environment.js for configuration and keep secrets out of frontend variables.
+- Check migrations/001_initial_schema_oracle.sql for constraints, role values, flags and foreign keys. npm run migrate applies 001, 003, 004, 005 and 006, then optionally bootstraps the configured superadmin. For an existing 001 installation use npm run migrate:workflows for the contact and leave tables only. Use npm run migrate:notifications to add the recipient state table on an existing schema. Use npm run migrate:payments for payment events and refund dispatches. Inspect 002_plsql_triggers_and_procs.sql separately for timestamp triggers, OTP cleanup and availability logic. Verify the target schema before applying DDL. Use config/environment.js for configuration and keep secrets out of frontend variables.
 - config/database.js uses Oracle binds such as :1. query returns lowercased rows and auto-commits writes. Within withTransaction use the supplied connection and destructure const [rows] = await conn.execute(...). Throw to roll back. Use executeWrite for standalone DML returning rowsAffected. For updates that must detect missing records, extend the wrapper or check existence under lock.
 - Follow utils/apiResponse.js and asyncHandler. Validate inputs with the route schema where present and read req.validatedBody there. Other controllers read req.body. Parse numeric flags and multipart booleans explicitly. Return only fields the caller may see. Keep binary downloads separate from JSON.
 - Authenticate before role, permission and ownership checks. requireVerifiedUser checks both OTP flags and Verified for ordinary users. requirePermission currently grants admins with an empty permission list full access, as well as wildcard admins and superadmins. Test this explicitly when changing permissions. The client cannot enforce access.
 
 ## Module boundaries
 
-| Area | Implementation checks |
-|---|---|
-| auth, users, verification | Trace sessions through authMiddleware and refresh. Check emailService delivery independently of OTP creation. Keep identity files in the encrypted private vault via uploadMiddleware and utils/encryption.js. Use authorized document streaming. |
-| rooms, bookings, payments, stay | Preserve room deactivation, booking ownership and status transitions. Test capacity under concurrent payment confirmations, cancellation and checkout. Inspect services/paymentService.js before assuming provider availability. |
-| preferences, roommates, replacements | Reuse utils/compatibility.js. Preserve blocks, mutual acceptance and membership changes. Verify candidate visibility and finalize within a transaction. |
-| chat, notifications | Persist messages through REST. Check match membership on every signal and broadcast. Use services/notificationService.js for stored notifications and notification:new. |
-| reviews, complaints, admin, super-admin | Check completed stays, moderation permissions and admin scope. Use services/auditService.js for privileged actions. Keep audit records distinct from user notifications. |
+| Area                                    | Implementation checks                                                                                                                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| auth, users, verification               | Trace sessions through authMiddleware and refresh. Check emailService delivery independently of OTP creation. Keep identity files in the encrypted private vault via uploadMiddleware and utils/encryption.js. Use authorized document streaming. |
+| rooms, bookings, payments, stay         | Preserve room deactivation, booking ownership and status transitions. Test capacity under concurrent payment confirmations, cancellation and checkout. Inspect services/paymentService.js before assuming provider availability.                  |
+| preferences, roommates, replacements    | Reuse utils/compatibility.js. Preserve blocks, mutual acceptance and membership changes. Verify candidate visibility and finalize within a transaction.                                                                                           |
+| chat, notifications                     | Persist messages through REST. Check match membership on every signal and broadcast. Use services/notificationService.js for stored notifications and notification:new.                                                                           |
+| reviews, complaints, admin, super-admin | Check completed stays, moderation permissions and admin scope. Use services/auditService.js for privileged actions. Keep audit records distinct from user notifications.                                                                          |
 
 ## Integration invariants
+
+- Use migrate:identity for verification events. Direct Aadhaar submissions are disabled. The user lock serializes assisted requests and review decisions. Require the latest event revision and explicit evidence confirmation to approve. Never describe manual review as biometric authentication.
 
 - Registration accepts ages 18 through 40 inclusive. Check calendar birthdays and invalid dates against the frontend age helper.
 

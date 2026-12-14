@@ -222,8 +222,8 @@ function SuperAdminDashboard() {
               </div>
               <p>
                 <Key size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                Promote or demote account roles (`user`, `admin`, `superadmin`) securely via
-                backend authorization.
+                Promote or demote account roles (`user`, `admin`, `superadmin`) securely via backend
+                authorization.
               </p>
             </>
           )}
@@ -233,7 +233,9 @@ function SuperAdminDashboard() {
               <div className="dashboard-panel-header">
                 <h2>Manage Permissions</h2>
               </div>
-              <p>Configure fine-grained permissions for listing approvals, user bans, and payouts.</p>
+              <p>
+                Configure fine-grained permissions for listing approvals, user bans, and payouts.
+              </p>
             </>
           )}
 

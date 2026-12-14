@@ -12,7 +12,10 @@ async function startServer() {
     await testConnection();
     console.log(`Connected to Oracle Database (${env.oracle.connectString}).`);
   } catch (err) {
-    console.error('Oracle unavailable. Check listener, service name and credentials with npm run db:check.', err.message);
+    console.error(
+      'Oracle unavailable. Check listener, service name and credentials with npm run db:check.',
+      err.message
+    );
     process.exitCode = 1;
     return;
   }

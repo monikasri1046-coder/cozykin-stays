@@ -12,10 +12,7 @@ import {
   CalendarCheck,
   AlertCircle,
 } from 'lucide-react';
-import {
-  getRoomsInventory,
-  checkRoomAvailability,
-} from '../../services/roomBookingService';
+import { getRoomsInventory, checkRoomAvailability } from '../../services/roomBookingService';
 import { getAccommodationRatings } from '../../services/reviewService';
 import BookingManagement from '../BookingManagement/BookingManagement';
 import './FindRoomSection.css';
@@ -88,8 +85,7 @@ function FindRoomSection({ initialLocation = '', embedded = false, onSelectRoom 
       room.apartmentSize === appliedFilters.roomType;
 
     const matchesFurnishing =
-      appliedFilters.furnishing === 'All' ||
-      room.furnishing === appliedFilters.furnishing;
+      appliedFilters.furnishing === 'All' || room.furnishing === appliedFilters.furnishing;
 
     return matchesLocation && matchesBudget && matchesType && matchesFurnishing;
   });
@@ -143,8 +139,8 @@ function FindRoomSection({ initialLocation = '', embedded = false, onSelectRoom 
           <span className="section-badge">Browse Spaces</span>
           <h2 className="section-title">Find Your Ideal Accommodation</h2>
           <p className="section-subtitle">
-            Explore comfortable and affordable accommodation options that match
-            your budget, preferred location, and lifestyle.
+            Explore comfortable and affordable accommodation options that match your budget,
+            preferred location, and lifestyle.
           </p>
         </div>
       )}
@@ -189,11 +185,7 @@ function FindRoomSection({ initialLocation = '', embedded = false, onSelectRoom 
 
           <div className="filter-field">
             <label htmlFor="room-type">Accommodation Type</label>
-            <select
-              id="room-type"
-              value={roomType}
-              onChange={(e) => setRoomType(e.target.value)}
-            >
+            <select id="room-type" value={roomType} onChange={(e) => setRoomType(e.target.value)}>
               <option value="All">All Types</option>
               <option value="Single Room">Single Room</option>
               <option value="Shared Room">Shared Room</option>
@@ -236,7 +228,9 @@ function FindRoomSection({ initialLocation = '', embedded = false, onSelectRoom 
       {/* Room Cards Grid */}
       {filteredRooms.length === 0 ? (
         <div className="empty-state">
-          <p>No accommodations match your current filters. Try adjusting your budget or location.</p>
+          <p>
+            No accommodations match your current filters. Try adjusting your budget or location.
+          </p>
         </div>
       ) : (
         <div className="rooms-grid">
@@ -297,9 +291,7 @@ function FindRoomSection({ initialLocation = '', embedded = false, onSelectRoom 
                       </span>
                     ))}
                     {room.facilities.length > 3 && (
-                      <span className="facility-tag more">
-                        +{room.facilities.length - 3} more
-                      </span>
+                      <span className="facility-tag more">+{room.facilities.length - 3} more</span>
                     )}
                   </div>
 

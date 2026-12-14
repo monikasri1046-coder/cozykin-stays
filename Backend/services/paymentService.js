@@ -11,7 +11,8 @@ export async function createGatewayOrder({ amountInr, receiptId, notes = {} }) {
     return {
       configured: false,
       orderId: null,
-      message: 'Payment gateway credentials (PAYMENT_GATEWAY_KEY, PAYMENT_GATEWAY_SECRET) are not configured.',
+      message:
+        'Payment gateway credentials (PAYMENT_GATEWAY_KEY, PAYMENT_GATEWAY_SECRET) are not configured.',
     };
   }
 
@@ -63,8 +64,11 @@ export function verifyWebhookSignature(rawBody, signatureHeader) {
 }
 
 function matchesSignature(expected, actual) {
-  return typeof actual === 'string' && /^[a-f0-9]{64}$/i.test(actual) &&
-    crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'));
+  return (
+    typeof actual === 'string' &&
+    /^[a-f0-9]{64}$/i.test(actual) &&
+    crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'))
+  );
 }
 
 async function gatewayRequest(path, options = {}) {
@@ -73,7 +77,11 @@ async function gatewayRequest(path, options = {}) {
   const response = await fetch('https://api.razorpay.com/v1/' + path, {
     ...options,
     signal: AbortSignal.timeout(12000),
-    headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/json', ...options.headers },
+    headers: {
+      Authorization: 'Basic ' + auth,
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
   if (!response.ok) throw new AppError(502, 'Payment provider returned HTTP ' + response.status);
   return response.json();
@@ -84,17 +92,26 @@ export function fetchPayment(id) {
 }
 
 export function sandboxRefundsEnabled() {
-  return !env.isProd && isPaymentGatewayConfigured() && env.payment.keyId.startsWith('rzp_test_')
-    && process.env.ENABLE_SANDBOX_REFUNDS === 'true';
+  return (
+    !env.isProd &&
+    isPaymentGatewayConfigured() &&
+    env.payment.keyId.startsWith('rzp_test_') &&
+    process.env.ENABLE_SANDBOX_REFUNDS === 'true'
+  );
 }
 
 export function sendSandboxRefund(refund) {
   if (!sandboxRefundsEnabled()) throw new AppError(503, 'Sandbox refunds are disabled.');
-  if (refund.gateway_refund_id) return gatewayRequest('refunds/' + encodeURIComponent(refund.gateway_refund_id));
+  if (refund.gateway_refund_id)
+    return gatewayRequest('refunds/' + encodeURIComponent(refund.gateway_refund_id));
   return gatewayRequest('payments/' + encodeURIComponent(refund.gateway_payment_id) + '/refund', {
     method: 'POST',
     headers: { 'X-Refund-Idempotency': refund.id },
-    body: JSON.stringify({ amount: Math.round(refund.amount * 100), speed: 'normal', receipt: refund.id,
-      notes: { refundId: refund.id } }),
+    body: JSON.stringify({
+      amount: Math.round(refund.amount * 100),
+      speed: 'normal',
+      receipt: refund.id,
+      notes: { refundId: refund.id },
+    }),
   });
 }

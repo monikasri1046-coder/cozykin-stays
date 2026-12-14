@@ -42,6 +42,11 @@ async function runMigrations() {
   });
 
   try {
+    if (process.argv.includes('--identity-only')) {
+      await executeSqlStatements(connection, path.join(__dirname, '006_verification_events.sql'));
+      console.log('Verification events ready.');
+      return;
+    }
     if (process.argv.includes('--payments-only')) {
       await executeSqlStatements(connection, path.join(__dirname, '005_payment_events.sql'));
       console.log('Payment event and refund dispatch tables ready.');
@@ -62,10 +67,15 @@ async function runMigrations() {
     await executeSqlStatements(connection, path.join(__dirname, '003_workflows.sql'));
     await executeSqlStatements(connection, path.join(__dirname, '004_notification_state.sql'));
     await executeSqlStatements(connection, path.join(__dirname, '005_payment_events.sql'));
+    await executeSqlStatements(connection, path.join(__dirname, '006_verification_events.sql'));
     console.log('Oracle schema applied successfully.');
 
     // One-time environment-controlled Super Admin bootstrap
-    if (env.superAdminBootstrap.email && env.superAdminBootstrap.password && env.superAdminBootstrap.mobile) {
+    if (
+      env.superAdminBootstrap.email &&
+      env.superAdminBootstrap.password &&
+      env.superAdminBootstrap.mobile
+    ) {
       const existing = await connection.execute(
         "SELECT u.id FROM users u JOIN roles r ON u.role_id = r.id WHERE r.name = 'superadmin' FETCH FIRST 1 ROWS ONLY"
       );

@@ -67,8 +67,7 @@ export function calculateElapsedStayDuration(checkInDateStr, moveOutDateStr = nu
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
     return '0 months, 0 days';
   }
-  let months =
-    (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+  let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
   let days = end.getDate() - start.getDate();
   if (days < 0) {
     months = Math.max(0, months - 1);

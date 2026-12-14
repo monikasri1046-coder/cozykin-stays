@@ -42,8 +42,7 @@ export function calculateStayDurationMonthsDays(joiningDateStr, leavingDateStr) 
     return { months: 0, days: 0, totalDays: 0, label: '0 Months' };
   }
 
-  let months =
-    (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+  let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
   let days = end.getDate() - start.getDate();
   if (days < 0) {
     months = Math.max(0, months - 1);
@@ -121,9 +120,7 @@ export function submitCheckOutRequest({
   const all = readJson(CHECKOUT_REQUESTS_KEY, []);
   const duplicate = all.find(
     (r) =>
-      r.bookingId === activeCheckIn.bookingId &&
-      r.status !== 'Rejected' &&
-      r.status !== 'Completed'
+      r.bookingId === activeCheckIn.bookingId && r.status !== 'Rejected' && r.status !== 'Completed'
   );
   if (duplicate) {
     throw new Error('An active check-out request already exists for this booking.');
@@ -209,10 +206,8 @@ export function adminUpdateCheckOut({
   const nowIso = new Date().toISOString();
 
   const nextActualDate = actualLeavingDate || req.actualLeavingDate;
-  const nextPendingRent =
-    pendingRent !== undefined ? Number(pendingRent) : req.pendingRent;
-  const nextDamage =
-    damageCharges !== undefined ? Number(damageCharges) : req.damageCharges;
+  const nextPendingRent = pendingRent !== undefined ? Number(pendingRent) : req.pendingRent;
+  const nextDamage = damageCharges !== undefined ? Number(damageCharges) : req.damageCharges;
   const nextOther = otherCharges !== undefined ? Number(otherCharges) : req.otherCharges;
 
   const financials = calculateFinancialSettlement({
@@ -261,9 +256,7 @@ export function adminUpdateCheckOut({
     // Update leaving tenant's booking status without touching other tenants' bookings
     const allBookings = readJson(USER_BOOKINGS_KEY, []);
     const nextBookings = allBookings.map((b) =>
-      b.bookingId === req.bookingId
-        ? { ...b, bookingStatus: 'Checked Out', updatedAt: nowIso }
-        : b
+      b.bookingId === req.bookingId ? { ...b, bookingStatus: 'Checked Out', updatedAt: nowIso } : b
     );
     localStorage.setItem(USER_BOOKINGS_KEY, JSON.stringify(nextBookings));
 
@@ -276,9 +269,7 @@ export function adminUpdateCheckOut({
 
     updated.status = 'Completed';
     updated.settlementStatus =
-      updated.settlementStatus === 'Pending Inspection'
-        ? 'Settled'
-        : updated.settlementStatus;
+      updated.settlementStatus === 'Pending Inspection' ? 'Settled' : updated.settlementStatus;
 
     // Save to Stay History
     const history = readJson(STAY_HISTORY_KEY, []);

@@ -60,8 +60,8 @@ function SmartReplacementAdmin() {
                     wf.adminStatus === 'Approved'
                       ? 'verified'
                       : wf.adminStatus === 'Rejected'
-                      ? 'reported'
-                      : 'pending'
+                        ? 'reported'
+                        : 'pending'
                   }`}
                 >
                   Admin: {wf.adminStatus}
@@ -90,13 +90,21 @@ function SmartReplacementAdmin() {
                       placeholder="Admin comments / rejection reason..."
                       value={comments}
                       onChange={(e) => setComments(e.target.value)}
-                      style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 6,
+                        border: '1px solid var(--slate-300)',
+                      }}
                     />
                     <input
                       type="date"
                       value={checkInDateOverride}
                       onChange={(e) => setCheckInDateOverride(e.target.value)}
-                      style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--slate-300)' }}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 6,
+                        border: '1px solid var(--slate-300)',
+                      }}
                     />
                   </div>
                   <div className="sr-btn-row">

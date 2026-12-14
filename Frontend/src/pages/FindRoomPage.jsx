@@ -12,8 +12,8 @@ function FindRoomPage() {
         <div className="container">
           <h1>Find Your Ideal Accommodation</h1>
           <p>
-            Search single rooms, shared rooms, 1BHK, and 2BHK apartments tailored
-            to your budget and preferred neighborhood.
+            Search single rooms, shared rooms, 1BHK, and 2BHK apartments tailored to your budget and
+            preferred neighborhood.
           </p>
         </div>
       </div>

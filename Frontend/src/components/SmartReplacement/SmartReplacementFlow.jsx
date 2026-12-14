@@ -149,9 +149,7 @@ function SmartReplacementFlow({ user, activeCheckIn }) {
                 </div>
                 <div>
                   <span>Booking &amp; Agreement</span>
-                  <strong>
-                    {activeCheckIn.bookingId} (Active)
-                  </strong>
+                  <strong>{activeCheckIn.bookingId} (Active)</strong>
                 </div>
               </div>
 
@@ -229,7 +227,12 @@ function SmartReplacementFlow({ user, activeCheckIn }) {
         <div className="sr-card">
           <h3>Solo Stay Confirmed</h3>
           <p>{workflow.soloStayMessage}</p>
-          <button type="button" className="btn btn-outline" onClick={handleReset} style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={handleReset}
+            style={{ marginTop: 12 }}
+          >
             Start New Replacement Workflow
           </button>
         </div>
@@ -300,78 +303,79 @@ function SmartReplacementFlow({ user, activeCheckIn }) {
       )}
 
       {/* Stage 4: Smart Replacement Search & Lifestyle Compatibility */}
-      {workflow?.stage === REPLACEMENT_STAGES.SEARCH_RESULTS && (() => {
-        const candidates = searchEligibleReplacementCandidates(workflow);
-        return (
-          <div className="sr-card">
-            <div className="sr-head-row">
-              <h3>4. Smart Replacement Search ({candidates.length} Eligible Candidates)</h3>
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() =>
-                  setWorkflow({ ...workflow, stage: REPLACEMENT_STAGES.PREFERENCES })
-                }
-              >
-                Edit Preferences
-              </button>
-            </div>
+      {workflow?.stage === REPLACEMENT_STAGES.SEARCH_RESULTS &&
+        (() => {
+          const candidates = searchEligibleReplacementCandidates(workflow);
+          return (
+            <div className="sr-card">
+              <div className="sr-head-row">
+                <h3>4. Smart Replacement Search ({candidates.length} Eligible Candidates)</h3>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() =>
+                    setWorkflow({ ...workflow, stage: REPLACEMENT_STAGES.PREFERENCES })
+                  }
+                >
+                  Edit Preferences
+                </button>
+              </div>
 
-            {candidates.length === 0 ? (
-              <p>No eligible, verified replacement candidates match your criteria.</p>
-            ) : (
-              <div className="sr-candidates-grid">
-                {candidates.map((cand) => (
-                  <div key={cand.id} className="sr-candidate-card">
-                    <div className="sr-cand-top">
-                      <img src={cand.image} alt={cand.name} className="sr-cand-avatar" />
-                      <div>
-                        <h4>
-                          {cand.name}, {cand.age}
-                        </h4>
-                        <p>{cand.preferredLocation}</p>
-                        <div className="sr-badges">
-                          <span className="status-pill verified">{cand.verifiedStatus}</span>
-                          <span className="compatibility-pill">
-                            <Sparkles size={12} /> {cand.compatibility.score}% Match
-                          </span>
+              {candidates.length === 0 ? (
+                <p>No eligible, verified replacement candidates match your criteria.</p>
+              ) : (
+                <div className="sr-candidates-grid">
+                  {candidates.map((cand) => (
+                    <div key={cand.id} className="sr-candidate-card">
+                      <div className="sr-cand-top">
+                        <img src={cand.image} alt={cand.name} className="sr-cand-avatar" />
+                        <div>
+                          <h4>
+                            {cand.name}, {cand.age}
+                          </h4>
+                          <p>{cand.preferredLocation}</p>
+                          <div className="sr-badges">
+                            <span className="status-pill verified">{cand.verifiedStatus}</span>
+                            <span className="compatibility-pill">
+                              <Sparkles size={12} /> {cand.compatibility.score}% Match
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="sr-score-mini">
-                      <span>Budget: {cand.compatibility.budgetScore}%</span>
-                      <span>Location: {cand.compatibility.locationScore}%</span>
-                      <span>Lifestyle: {cand.compatibility.lifestyleScore}%</span>
-                    </div>
+                      <div className="sr-score-mini">
+                        <span>Budget: {cand.compatibility.budgetScore}%</span>
+                        <span>Location: {cand.compatibility.locationScore}%</span>
+                        <span>Lifestyle: {cand.compatibility.lifestyleScore}%</span>
+                      </div>
 
-                    <p style={{ fontSize: '0.84rem', marginBottom: 10 }}>
-                      <strong>Monthly Budget:</strong> ₹{cand.budget.toLocaleString('en-IN')}/mo
-                    </p>
+                      <p style={{ fontSize: '0.84rem', marginBottom: 10 }}>
+                        <strong>Monthly Budget:</strong> ₹{cand.budget.toLocaleString('en-IN')}/mo
+                      </p>
 
-                    <div className="sr-btn-row">
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        onClick={() => setProfileModal(cand)}
-                      >
-                        View Profile
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => setWorkflow(selectReplacementCandidate(workflow.id, cand))}
-                      >
-                        Send Interest
-                      </button>
+                      <div className="sr-btn-row">
+                        <button
+                          type="button"
+                          className="btn btn-outline"
+                          onClick={() => setProfileModal(cand)}
+                        >
+                          View Profile
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => setWorkflow(selectReplacementCandidate(workflow.id, cand))}
+                        >
+                          Send Interest
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })()}
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
       {/* Stage 5: Mutual Acceptance */}
       {workflow?.stage === REPLACEMENT_STAGES.MUTUAL_ACCEPTANCE && (
@@ -428,11 +432,16 @@ function SmartReplacementFlow({ user, activeCheckIn }) {
 
           {videoOpen && (
             <div className="video-call-panel" style={{ borderRadius: 8, marginBottom: 12 }}>
-              <strong>Optional WebRTC Video Session Active with {workflow.selectedCandidate?.name}</strong>
+              <strong>
+                Optional WebRTC Video Session Active with {workflow.selectedCandidate?.name}
+              </strong>
             </div>
           )}
 
-          <div className="chat-demo-messages" style={{ border: '1px solid var(--slate-200)', borderRadius: 8, marginBottom: 10 }}>
+          <div
+            className="chat-demo-messages"
+            style={{ border: '1px solid var(--slate-200)', borderRadius: 8, marginBottom: 10 }}
+          >
             {(workflow.chatMessages || []).map((m, i) => (
               <div key={i} className={`chat-bubble ${m.sender === 'You' ? 'self' : 'other'}`}>
                 <strong>{m.sender}:</strong> {m.text} <small>({m.time})</small>
@@ -529,8 +538,8 @@ function SmartReplacementFlow({ user, activeCheckIn }) {
           </div>
           <p>
             Replacement request <code>{workflow.id}</code> for{' '}
-            <strong>{workflow.selectedCandidate?.name}</strong> has been sent to the Admin
-            Dashboard for approval.
+            <strong>{workflow.selectedCandidate?.name}</strong> has been sent to the Admin Dashboard
+            for approval.
           </p>
           {workflow.adminComments && (
             <p className="emg-admin-note" style={{ marginTop: 10 }}>

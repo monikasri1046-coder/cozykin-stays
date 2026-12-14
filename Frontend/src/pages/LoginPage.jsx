@@ -1,19 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import {
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  LogIn,
-  AlertCircle,
-  Info,
-} from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, LogIn, AlertCircle, Info } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import {
-  validateIdentifier,
-  getDashboardPathByRole,
-} from '../services/authService';
+import { validateIdentifier, getDashboardPathByRole } from '../services/authService';
 import './AuthPages.css';
 import './Login.css';
 
@@ -92,16 +81,17 @@ function LoginPage() {
         rememberMe,
       });
       const redirectTarget =
-        authenticatedUser.role === 'user' && location.state?.from
-          ? location.state.from
-          : getDashboardPathByRole(authenticatedUser.role);
+        authenticatedUser.role === 'user' &&
+        ['Pending', 'Under Review', 'Rejected'].includes(authenticatedUser.verificationStatus)
+          ? '/user-dashboard?tab=Verification'
+          : authenticatedUser.role === 'user' && location.state?.from
+            ? location.state.from
+            : getDashboardPathByRole(authenticatedUser.role);
       navigate(redirectTarget, {
         replace: true,
       });
     } catch (err) {
-      setAuthError(
-        err.message || 'Invalid credentials. Please check your details and try again.'
-      );
+      setAuthError(err.message || 'Invalid credentials. Please check your details and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -157,9 +147,7 @@ function LoginPage() {
                 onBlur={() => handleBlur('identifier')}
               />
             </div>
-            {showError('identifier') && (
-              <p className="login-field-error">{errors.identifier}</p>
-            )}
+            {showError('identifier') && <p className="login-field-error">{errors.identifier}</p>}
           </div>
 
           <div className="form-group">
@@ -189,9 +177,7 @@ function LoginPage() {
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            {showError('password') && (
-              <p className="login-field-error">{errors.password}</p>
-            )}
+            {showError('password') && <p className="login-field-error">{errors.password}</p>}
           </div>
 
           <div className="login-options-row">
@@ -223,37 +209,39 @@ function LoginPage() {
           Don&apos;t have an account? <Link to="/register">Create New Account</Link>
         </p>
 
-        {import.meta.env.VITE_DEMO_MODE === 'true' && <div className="demo-auth-box">
-          <button
-            type="button"
-            className="demo-auth-toggle"
-            onClick={() => setShowDemoInfo((prev) => !prev)}
-            aria-expanded={showDemoInfo}
-          >
-            <Info size={15} />
-            <span>{showDemoInfo ? 'Hide Demo Credentials' : 'View Demo Test Credentials'}</span>
-          </button>
+        {import.meta.env.VITE_DEMO_MODE === 'true' && (
+          <div className="demo-auth-box">
+            <button
+              type="button"
+              className="demo-auth-toggle"
+              onClick={() => setShowDemoInfo((prev) => !prev)}
+              aria-expanded={showDemoInfo}
+            >
+              <Info size={15} />
+              <span>{showDemoInfo ? 'Hide Demo Credentials' : 'View Demo Test Credentials'}</span>
+            </button>
 
-          {showDemoInfo && (
-            <div className="demo-auth-list">
-              <p className="demo-auth-note">
-                Development test accounts (role is assigned automatically by the auth service):
-              </p>
-              <ul>
-                <li>
-                  <strong>User:</strong> <code>user@cozykin.com</code> / <code>User@1234</code>
-                </li>
-                <li>
-                  <strong>Admin:</strong> <code>admin@cozykin.com</code> / <code>Admin@1234</code>
-                </li>
-                <li>
-                  <strong>Super Admin:</strong> <code>superadmin@cozykin.com</code> /{' '}
-                  <code>Super@1234</code>
-                </li>
-              </ul>
-            </div>
-          )}
-        </div>}
+            {showDemoInfo && (
+              <div className="demo-auth-list">
+                <p className="demo-auth-note">
+                  Development test accounts (role is assigned automatically by the auth service):
+                </p>
+                <ul>
+                  <li>
+                    <strong>User:</strong> <code>user@cozykin.com</code> / <code>User@1234</code>
+                  </li>
+                  <li>
+                    <strong>Admin:</strong> <code>admin@cozykin.com</code> / <code>Admin@1234</code>
+                  </li>
+                  <li>
+                    <strong>Super Admin:</strong> <code>superadmin@cozykin.com</code> /{' '}
+                    <code>Super@1234</code>
+                  </li>
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

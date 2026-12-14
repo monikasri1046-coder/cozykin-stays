@@ -4,13 +4,22 @@ import request from 'supertest';
 import app from '../app.js';
 
 try {
-  const ddl = ['001_initial_schema_oracle.sql','003_workflows.sql','004_notification_state.sql','005_payment_events.sql']
-    .map(name => readFileSync(new URL('../migrations/' + name, import.meta.url), 'utf8')).join('\n');
+  const ddl = [
+    '001_initial_schema_oracle.sql',
+    '003_workflows.sql',
+    '004_notification_state.sql',
+    '005_payment_events.sql',
+    '006_verification_events.sql',
+  ]
+    .map((name) => readFileSync(new URL('../migrations/' + name, import.meta.url), 'utf8'))
+    .join('\n');
   const columns = await query('SELECT table_name, column_name FROM user_tab_columns');
-  const actual = new Set(columns.map(c => c.table_name + '.' + c.column_name));
+  const actual = new Set(columns.map((c) => c.table_name + '.' + c.column_name));
   const missing = [];
-  for (const [,table,body] of ddl.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/gi)) {
-    for (const [,column] of body.matchAll(/^\s*(\w+)\s+(?:VARCHAR2|NUMBER|DATE|TIMESTAMP|CLOB|BLOB)\b/gmi)) {
+  for (const [, table, body] of ddl.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/gi)) {
+    for (const [, column] of body.matchAll(
+      /^\s*(\w+)\s+(?:VARCHAR2|NUMBER|DATE|TIMESTAMP|CLOB|BLOB)\b/gim
+    )) {
       const name = (table + '.' + column).toUpperCase();
       if (!actual.has(name)) missing.push(name);
     }
@@ -21,7 +30,9 @@ try {
   if (rooms.length) {
     const path = '/api/rooms/' + encodeURIComponent(rooms[0].id);
     await request(app).get(path).expect(200);
-    await request(app).get(path + '/availability').expect(200);
+    await request(app)
+      .get(path + '/availability')
+      .expect(200);
   }
   console.log('Oracle columns and public room routes OK. Active listings:', rooms.length);
 } catch (error) {

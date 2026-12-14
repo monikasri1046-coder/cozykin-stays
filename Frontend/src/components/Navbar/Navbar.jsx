@@ -13,7 +13,12 @@ function Navbar() {
 
   const handleLogout = async () => {
     closeMenu();
-    try { await logout(); } catch (error) { window.alert(error.message); return; }
+    try {
+      await logout();
+    } catch (error) {
+      window.alert(error.message);
+      return;
+    }
     navigate('/login', { replace: true });
   };
 
@@ -65,9 +70,7 @@ function Navbar() {
                 <NavLink
                   to={item.path}
                   onClick={closeMenu}
-                  className={({ isActive }) =>
-                    isActive ? 'nav-link active' : 'nav-link'
-                  }
+                  className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
                 >
                   {item.label}
                 </NavLink>
@@ -78,18 +81,10 @@ function Navbar() {
           <div className="nav-auth">
             {isAuthenticated ? (
               <>
-                <Link
-                  to={getDashboardPath()}
-                  className="btn-nav-register"
-                  onClick={closeMenu}
-                >
+                <Link to={getDashboardPath()} className="btn-nav-register" onClick={closeMenu}>
                   Dashboard
                 </Link>
-                <button
-                  type="button"
-                  className="btn-nav-login"
-                  onClick={handleLogout}
-                >
+                <button type="button" className="btn-nav-login" onClick={handleLogout}>
                   Logout
                 </button>
               </>

@@ -34,12 +34,7 @@ export const EMERGENCY_STATUS = {
   NO_REPLACEMENT_FOUND: 'No Replacement Found',
 };
 
-export const ALLOWED_DOC_TYPES = [
-  'application/pdf',
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-];
+export const ALLOWED_DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
 export const MAX_DOC_BYTES = 5 * 1024 * 1024; // 5 MB
 
 function readJson(key, fallback) {
@@ -103,7 +98,9 @@ export async function submitEmergencyLeaveRequest({
   additionalDetails = '',
 }) {
   if (!bookingId || !roomId) {
-    throw new Error('Only users with an active checked-in room can submit an emergency leave request.');
+    throw new Error(
+      'Only users with an active checked-in room can submit an emergency leave request.'
+    );
   }
   if (!emergencyReason) {
     throw new Error('Please select an Emergency Reason.');
