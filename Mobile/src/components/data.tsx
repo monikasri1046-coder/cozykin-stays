@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
-import { api } from '../api/client';
+import { api, watchChat } from '../api/client';
 import { Btn, Card, Input, s, colors } from './ui';
 
 export type Run = (job: () => Promise<void>) => void;
@@ -44,6 +44,9 @@ export function Resource<T>({
   const [state, set] = useState<{ path: string; data?: T; error?: string }>();
   const [version, update] = useState(0);
   const reload = useCallback(() => update((n) => n + 1), []);
+  useEffect(() => {
+    if (path.startsWith('/chat/')) return watchChat(reload);
+  }, [path, reload]);
   useEffect(() => {
     let active = true,
       loading = false;
@@ -169,7 +172,7 @@ export function Action({
       await api(path, method === 'DELETE' ? undefined : payload, method);
       if (method === 'POST') set({});
       saved(true);
-      done?.();
+      await done?.();
     });
   }
   return (

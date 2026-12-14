@@ -1,3 +1,4 @@
+import { io } from 'socket.io-client';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
@@ -80,4 +81,22 @@ export type Booking = {
   status: string;
   monthly_rent: number;
   joining_date: string;
+  join_day: string;
+  check_in_open: boolean;
+  security_deposit: number;
 };
+
+export function watchChat(refresh: () => void) {
+  const socket = io(origin, {
+    auth: { token: access },
+    transports: Platform.OS === 'web' ? ['websocket'] : ['polling'],
+  });
+  socket.on('notification:new', (event) => {
+    if (event?.category === 'Chat') refresh();
+  });
+  socket.on('chat:blocked', refresh);
+  socket.on('connect', refresh);
+  return () => {
+    socket.disconnect();
+  };
+}

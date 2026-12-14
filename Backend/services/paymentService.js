@@ -19,6 +19,8 @@ export async function createGatewayOrder({ amountInr, receiptId, notes = {} }) {
   const auth = Buffer.from(`${env.payment.keyId}:${env.payment.keySecret}`).toString('base64');
   const response = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
+    signal: AbortSignal.timeout(12000),
+    redirect: 'error',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Basic ${auth}`,
@@ -32,8 +34,13 @@ export async function createGatewayOrder({ amountInr, receiptId, notes = {} }) {
   });
 
   const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data?.error?.description || 'Failed to create payment gateway order.');
+  if (
+    !response.ok ||
+    !data?.id ||
+    data.currency !== 'INR' ||
+    data.amount !== Math.round(Number(amountInr) * 100)
+  ) {
+    throw new AppError(502, 'Payment provider could not confirm the order. Please retry.');
   }
 
   return {

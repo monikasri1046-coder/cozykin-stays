@@ -40,6 +40,32 @@ test('TURN is opt-in and only returns temporary ICE fields', async () => {
   assert.deepEqual(actual, [{ urls: server.url, username: 'temporary', credential: 'temporary' }]);
 });
 
+test('dedicated TURN credentials stay separate and incomplete pairs never fall back', async () => {
+  const key = 'SK' + 'c'.repeat(32);
+  const options = { ...env, ENABLE_TWILIO_TURN: 'true', TWILIO_TURN_API_KEY: key };
+  await assert.rejects(
+    turnServers(options, () => assert.fail()),
+    /incomplete/
+  );
+  options.TWILIO_TURN_API_SECRET = 'only-turn';
+  await turnServers(options, async (_, { headers }) => {
+    assert.equal(
+      headers.Authorization,
+      'Basic ' + Buffer.from(key + ':only-turn').toString('base64')
+    );
+    return Response.json({
+      ice_servers: [{ url: 'turn:example.test', username: 'u', credential: 'p' }],
+    });
+  });
+  await sendTwilioOtp('+919999999999', '012345', options, async (_, { headers }) => {
+    assert.equal(
+      headers.Authorization,
+      'Basic ' + Buffer.from(env.TWILIO_API_KEY + ':example').toString('base64')
+    );
+    return Response.json({ sid: 'SM1', status: 'queued' });
+  });
+});
+
 test('Verify binds approval to the issued SID and phone', async () => {
   const { startVerification, checkVerification } = await import('../services/twilio.js');
   const options = { ...env, TWILIO_VERIFY_SERVICE_SID: 'VA' + 'a'.repeat(32) };

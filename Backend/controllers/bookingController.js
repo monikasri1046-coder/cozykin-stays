@@ -10,7 +10,8 @@ export async function createBooking(req, res) {
     throw new AppError(400, 'roomId, joiningDate, and stayDurationMonths are required.');
   }
   if (
-    !Number.isInteger(Number(stayDurationMonths)) ||
+    !['string', 'number'].includes(typeof stayDurationMonths) ||
+    !Number.isSafeInteger(Number(stayDurationMonths)) ||
     Number(stayDurationMonths) < 1 ||
     !/^\d{4}-\d{2}-\d{2}$/.test(joiningDate) ||
     !Number.isFinite(Date.parse(joiningDate)) ||
@@ -18,6 +19,8 @@ export async function createBooking(req, res) {
   ) {
     throw new AppError(400, 'Enter a valid joining date and positive whole months.');
   }
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format();
+  if (joiningDate < today) throw new AppError(400, 'Joining date cannot be in the past.');
   if (agreementAccepted !== true) {
     throw new AppError(400, 'You must accept the room booking agreement to proceed.');
   }
@@ -83,14 +86,24 @@ export async function createBooking(req, res) {
 
 export async function getMyBookings(req, res) {
   const rows = await query(
-    `SELECT b.*, r.room_number, r.room_name, r.location, r.address, r.electricity_charges, r.water_charges, r.internet_charges
+    `SELECT b.*, TO_CHAR(b.joining_date,'YYYY-MM-DD') AS join_day,
+       r.room_number, r.room_name, r.location, r.address, r.electricity_charges, r.water_charges, r.internet_charges
      FROM bookings b
      JOIN rooms r ON b.room_id = r.id
      WHERE b.user_id = :1
      ORDER BY b.created_at DESC`,
     [req.user.id]
   );
-  return sendSuccess(res, 200, 'Bookings retrieved.', rows);
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format();
+  return sendSuccess(
+    res,
+    200,
+    'Bookings retrieved.',
+    rows.map((row) => ({
+      ...row,
+      check_in_open: row.status === 'Confirmed' && row.join_day <= today,
+    }))
+  );
 }
 
 export async function adminReviewBooking(req, res) {

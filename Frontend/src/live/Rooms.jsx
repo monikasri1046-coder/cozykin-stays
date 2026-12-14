@@ -134,7 +134,11 @@ function Details({ id, refresh }) {
                 refresh();
               }}
             >
-              <Field name="joiningDate" type="date" />
+              <Field
+                name="joiningDate"
+                type="date"
+                min={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format()}
+              />
               <Field name="stayDurationMonths" type="number" min="1" />
               <Field
                 name="agreementAccepted"

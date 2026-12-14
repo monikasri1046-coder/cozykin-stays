@@ -17,84 +17,103 @@ import { reconcilePayment, reconcileRefund } from '../services/settlementService
 
 export async function createPaymentOrder(req, res) {
   const { bookingId, replacementRequestId, paymentPurpose, amount, idempotencyKey } = req.body;
-  if (bookingId) {
-    const [booking] = await query(
-      'SELECT status, security_deposit FROM bookings WHERE id=:1 AND user_id=:2',
+  if (
+    paymentPurpose !== 'BookingDeposit' ||
+    !['number', 'string'].includes(typeof amount) ||
+    !/^\d{1,8}(?:\.\d{1,2})?$/.test(String(amount)) ||
+    Number(amount) <= 0 ||
+    [bookingId, replacementRequestId].some(
+      (id) => id != null && (typeof id !== 'string' || !id.trim() || id.length > 40)
+    ) ||
+    (idempotencyKey != null &&
+      (typeof idempotencyKey !== 'string' || !idempotencyKey.trim() || idempotencyKey.length > 100))
+  ) {
+    throw new AppError(400, 'Invalid payment purpose, amount or reference.');
+  }
+  if (!bookingId || replacementRequestId)
+    throw new AppError(400, 'Deposits require only a booking reference.');
+  const result = await withTransaction(async (conn) => {
+    const [[booking]] = await conn.execute(
+      'SELECT status, security_deposit FROM bookings WHERE id=:1 AND user_id=:2 FOR UPDATE',
       [bookingId, req.user.id]
     );
     if (!booking) throw new AppError(404, 'Booking not found.');
-    if (
-      paymentPurpose === 'BookingDeposit' &&
-      (booking.status !== 'Payment Pending' || Number(amount) !== booking.security_deposit)
-    ) {
+    if (booking.status !== 'Payment Pending' || Number(amount) !== booking.security_deposit)
       throw new AppError(409, 'Refresh the booking to check the deposit due.');
-    }
-  } else if (paymentPurpose === 'BookingDeposit') throw new AppError(400, 'Booking required.');
-  if (!paymentPurpose || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
-    throw new AppError(400, 'Valid paymentPurpose and positive amount are required.');
-  }
-
-  if (idempotencyKey) {
-    const existing = await query(
-      'SELECT * FROM payments WHERE idempotency_key = :1 FETCH FIRST 1 ROWS ONLY',
-      [idempotencyKey]
+    const [existing] = await conn.execute(
+      "SELECT * FROM payments WHERE booking_id=:1 AND payment_purpose='BookingDeposit' AND status='Pending' ORDER BY created_at DESC FETCH FIRST 1 ROWS ONLY",
+      [bookingId]
     );
     if (existing.length > 0) {
       const previous = existing[0];
       if (
         previous.user_id !== req.user.id ||
         previous.booking_id !== (bookingId || null) ||
+        previous.replacement_request_id !== (replacementRequestId || null) ||
         previous.payment_purpose !== paymentPurpose ||
         previous.amount !== Number(amount)
       ) {
         throw new AppError(409, 'Order key already in use.');
       }
-      return sendSuccess(res, 200, 'Existing order.', {
-        gatewayConfigured: true,
-        keyId: env.payment.keyId,
-        orderId: previous.gateway_order_id,
-        amount: Math.round(previous.amount * 100),
-        currency: previous.currency,
-        paymentId: previous.id,
-      });
+      return [
+        200,
+        'Existing order.',
+        {
+          gatewayConfigured: true,
+          keyId: env.payment.keyId,
+          orderId: previous.gateway_order_id,
+          amount: Math.round(previous.amount * 100),
+          currency: previous.currency,
+          paymentId: previous.id,
+        },
+      ];
     }
-  }
 
-  const paymentId = `PAY-${uuidv4().slice(0, 8).toUpperCase()}`;
-  const gatewayOrder = await createGatewayOrder({
-    amountInr: Number(amount),
-    receiptId: paymentId,
-    notes: { userId: req.user.id, bookingId: bookingId || '', purpose: paymentPurpose },
-  });
-
-  if (!gatewayOrder.configured) {
-    return sendSuccess(res, 200, 'Payment gateway not configured yet.', {
-      paymentId,
-      gatewayConfigured: false,
-      message: gatewayOrder.message,
+    const paymentId = `PAY-${uuidv4().slice(0, 8).toUpperCase()}`;
+    const gatewayOrder = await createGatewayOrder({
+      amountInr: Number(amount),
+      receiptId: paymentId,
+      notes: { userId: req.user.id, bookingId: bookingId || '', purpose: paymentPurpose },
     });
-  }
 
-  await query(
-    `INSERT INTO payments (id, user_id, booking_id, replacement_request_id, payment_purpose, amount, gateway_order_id, idempotency_key, status)
+    if (!gatewayOrder.configured) {
+      return [
+        200,
+        'Payment gateway not configured yet.',
+        {
+          paymentId,
+          gatewayConfigured: false,
+          message: gatewayOrder.message,
+        },
+      ];
+    }
+
+    await conn.execute(
+      `INSERT INTO payments (id, user_id, booking_id, replacement_request_id, payment_purpose, amount, gateway_order_id, idempotency_key, status)
      VALUES (:1, :2, :3, :4, :5, :6, :7, :8, 'Pending')`,
-    [
-      paymentId,
-      req.user.id,
-      bookingId || null,
-      replacementRequestId || null,
-      paymentPurpose,
-      Number(amount),
-      gatewayOrder.orderId,
-      idempotencyKey || null,
-    ]
-  );
+      [
+        paymentId,
+        req.user.id,
+        bookingId || null,
+        replacementRequestId || null,
+        paymentPurpose,
+        Number(amount),
+        gatewayOrder.orderId,
+        'deposit-' + bookingId,
+      ]
+    );
 
-  return sendSuccess(res, 201, 'Payment order created.', {
-    paymentId,
-    gatewayConfigured: true,
-    ...gatewayOrder,
+    return [
+      201,
+      'Payment order created.',
+      {
+        paymentId,
+        gatewayConfigured: true,
+        ...gatewayOrder,
+      },
+    ];
   });
+  return sendSuccess(res, ...result);
 }
 
 export async function verifyPayment(req, res) {

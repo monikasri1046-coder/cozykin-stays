@@ -132,7 +132,7 @@ async function populate(conn, hashes, checkPassword) {
       id: 'SAMPLE-BOOKING',
       user_id: resident,
       room_id: room[0].id,
-      joining_date: new Date(Date.now() + 7 * 86400000),
+      joining_date: new Date(),
       stay_duration_months: 6,
       monthly_rent: room[0].monthly_rent,
       security_deposit: room[0].security_deposit,

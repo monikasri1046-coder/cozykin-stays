@@ -95,10 +95,22 @@ export default function App() {
       if (!open || open !== room.id) {
         expand(room.id);
         showDetails(room.id);
+        setDate('');
+        setMonths('6');
         setAgree(false);
         return;
       }
       if (!agree || !date) throw Error('Choose a date and accept the room terms.');
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) ||
+        new Date(date).toISOString().slice(0, 10) !== date
+      )
+        throw Error('Enter a valid joining date in YYYY-MM-DD format.');
+      if (date < new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format())
+        throw Error('Joining date cannot be in the past.');
+      if (!/^\d+$/.test(months) || !Number.isSafeInteger(Number(months)) || Number(months) < 1)
+        throw Error('Enter a positive whole number of months.');
       await api('/bookings', {
         roomId: room.id,
         joiningDate: date,
@@ -262,12 +274,10 @@ export default function App() {
                     <Text style={s.name}>{b.room_name}</Text>
                     <Text style={s.text}>
                       {money(b.monthly_rent)} per month ·{' '}
-                      {new Date(b.joining_date).toLocaleDateString('en-IN')}
+                      {b.join_day || new Date(b.joining_date).toLocaleDateString('en-IN')}
                     </Text>
-                    {b.status === 'Payment Pending' && (
-                      <Text style={s.text}>Open the web dashboard to pay the deposit.</Text>
-                    )}
-                    <BookingActions booking={b} reload={() => run(load)} />
+                    <Text style={s.text}>{money(b.security_deposit)} deposit</Text>
+                    <BookingActions booking={b} reload={load} />
                   </Card>
                 ))}
               </>

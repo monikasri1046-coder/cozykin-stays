@@ -23,12 +23,14 @@ export function endConversation(first, second) {
 }
 
 export function attachRealtime(server) {
-  const io = new Server(server, { cors: { origin: env.frontendUrl, credentials: true } });
+  const origins = [env.frontendUrl];
+  if (env.nodeEnv === 'development') origins.push('http://localhost:8081');
+  const io = new Server(server, { cors: { origin: origins, credentials: true } });
   active = io;
   setSocketIo(io);
   io.use((socket, next) => {
     const req = socket.request;
-    if (req.headers.origin && req.headers.origin !== env.frontendUrl)
+    if (req.headers.origin && !origins.includes(req.headers.origin))
       return next(Error('Invalid origin.'));
     cookieParser()(req, {}, () => {
       if (socket.handshake.auth?.token)

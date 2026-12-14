@@ -3,6 +3,7 @@ import { Image, Text, View } from 'react-native';
 import { Booking, origin } from '../api/client';
 import { Action, cash, day, Flow, List, Resource } from '../components/data';
 import { Btn, Card, Consent, s } from '../components/ui';
+import { Deposit } from './Deposit';
 
 type Stay = {
   id: string;
@@ -92,7 +93,13 @@ export function RoomDetail({ id }: { id: string }) {
   );
 }
 
-export function BookingActions({ booking: b, reload }: { booking: Booking; reload: () => void }) {
+export function BookingActions({
+  booking: b,
+  reload,
+}: {
+  booking: Booking;
+  reload: () => Promise<void>;
+}) {
   const [agree, set] = useState(false);
   const { go } = useContext(Flow);
   if (b.status === 'Completed')
@@ -137,6 +144,11 @@ export function BookingActions({ booking: b, reload }: { booking: Booking; reloa
         {(rows) =>
           rows.some((m) => m.booking_id === b.id) ? (
             <Btn title="View my stay" onPress={() => go('My stay')} />
+          ) : b.check_in_open === false ? (
+            <>
+              <Text style={s.text}>Check-in opens on {b.join_day} (India time).</Text>
+              {cancel}
+            </>
           ) : (
             <>
               <Consent value={agree} set={set} text="I accept the check-in agreement" />
@@ -154,7 +166,14 @@ export function BookingActions({ booking: b, reload }: { booking: Booking; reloa
         }
       </Resource>
     );
-  return ['Pending', 'Payment Pending'].includes(b.status) ? cancel : null;
+  if (b.status === 'Payment Pending')
+    return (
+      <>
+        <Deposit booking={b} reload={reload} />
+        {cancel}
+      </>
+    );
+  return b.status === 'Pending' ? cancel : null;
 }
 
 export function MyStay() {

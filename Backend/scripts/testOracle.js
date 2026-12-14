@@ -1,7 +1,6 @@
 import http from 'node:http';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
-import { attachRealtime } from '../services/realtimeService.js';
 const { io } = createRequire(new URL('../../Frontend/package.json', import.meta.url))(
   'socket.io-client'
 );
@@ -13,7 +12,7 @@ import nodemailer from 'nodemailer';
 import request from 'supertest';
 import { env } from '../config/environment.js';
 import { getPool, setCustomPool, closePool } from '../config/database.js';
-import { mkdtempSync, readdirSync, unlinkSync, rmdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, unlinkSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -27,6 +26,7 @@ const workspace = process.cwd();
 const scratch = mkdtempSync(join(tmpdir(), 'cozykin-oracle-'));
 process.chdir(scratch);
 const { default: app } = await import('../app.js').finally(() => process.chdir(workspace));
+const { attachRealtime } = await import('../services/realtimeService.js');
 const execute = async (sql, params = []) => {
   try {
     return await db.execute(sql, params, { autoCommit: false });
@@ -61,7 +61,7 @@ async function connect(client) {
   await once(socket, 'connect', { signal: AbortSignal.timeout(5000) });
   return socket;
 }
-async function account(role) {
+async function account(role, testPasswordChange = false) {
   const id = randomUUID();
   const email = id + '@example.test';
   const mobile = '9' + randomInt(100000000, 999999999);
@@ -79,6 +79,20 @@ async function account(role) {
     .expect(200);
   credentials.set(client, login.headers['set-cookie'].map((c) => c.split(';')[0]).join('; '));
   assert.equal((await call(client, 'get', 'users/me')).id, id);
+  if (testPasswordChange) {
+    const other = request.agent(app);
+    await other.post('/api/auth/login').send({ identifier: email, password }).expect(200);
+    const newPassword = randomUUID() + 'Ax1!';
+    await call(client, 'post', 'auth/change-password', { currentPassword: password, newPassword });
+    await other.get('/api/users/me').expect(401);
+    await other.post('/api/auth/refresh').send({}).expect(401);
+    await other.post('/api/auth/login').send({ identifier: email, password }).expect(401);
+    await other
+      .post('/api/auth/login')
+      .send({ identifier: email, password: newPassword })
+      .expect(200);
+    await client.get('/api/users/me').expect(200);
+  }
   return client;
 }
 
@@ -88,7 +102,7 @@ try {
   const admin = await account('superadmin');
   const user = await account('user');
   const peer = await account('user');
-  const manager = await account('admin');
+  const manager = await account('admin', true);
   const managerId = (await call(manager, 'get', 'users/me')).id;
   await call(admin, 'patch', 'super-admin/admins/' + managerId, { permissions: ['rooms'] });
   await call(manager, 'get', 'admin/security', undefined, 403);
@@ -386,9 +400,10 @@ try {
     'super-admin/audit-logs',
   ])
     await call(admin, 'get', path);
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format();
   const { bookingId } = await call(user, 'post', 'bookings', {
     roomId: id,
-    joiningDate: '2030-01-01',
+    joiningDate: today,
     stayDurationMonths: 3,
     agreementAccepted: true,
   });
@@ -417,7 +432,14 @@ try {
     amount: 500000,
   };
   const attempts = [];
+  let ordersCreated = 0;
   globalThis.fetch = async (url, options) => {
+    if (url.endsWith('/orders')) {
+      ordersCreated++;
+      const order = JSON.parse(options.body);
+      assert.equal(order.amount, captured.amount);
+      return Response.json({ id: orderId, amount: order.amount, currency: order.currency });
+    }
     if (url.endsWith('/payments/' + paymentId)) return Response.json(captured);
     if (url.endsWith('/payments/' + paymentId + '/refund')) {
       attempts.push([options.headers['X-Refund-Idempotency'], options.body]);
@@ -442,11 +464,26 @@ try {
   const signature = createHmac('sha256', env.payment.keySecret)
     .update(orderId + '|' + paymentId)
     .digest('hex');
-  await execute(
-    `INSERT INTO payments (id,user_id,booking_id,payment_purpose,amount,gateway_order_id,status)
-    SELECT :1,user_id,id,'BookingDeposit',security_deposit,:2,'Pending' FROM bookings WHERE id=:3`,
-    [randomUUID(), orderId, bookingId]
+  const deposit = {
+    bookingId,
+    paymentPurpose: 'BookingDeposit',
+    amount: 5000,
+    idempotencyKey: 'deposit-' + bookingId,
+  };
+  await call(peer, 'post', 'payments/orders', deposit, 404);
+  await call(user, 'post', 'payments/orders', { ...deposit, amount: 50 }, 409);
+  await call(user, 'post', 'payments/orders', { ...deposit, amount: 5000.001 }, 400);
+  const created = await call(user, 'post', 'payments/orders', deposit, 201);
+  const retry = await call(
+    user,
+    'post',
+    'payments/orders',
+    { ...deposit, idempotencyKey: randomUUID() },
+    200
   );
+  assert.equal(created.orderId, orderId);
+  assert.equal(retry.paymentId, created.paymentId);
+  assert.equal(ordersCreated, 1);
   await call(peer, 'post', 'payments/verify', { orderId, paymentId, signature }, 403);
   await webhook('payment.captured', { ...captured, amount: 100 }, randomUUID(), 409);
   const eventId = randomUUID();
@@ -518,7 +555,7 @@ try {
   await call(admin, 'put', 'rooms/' + id, { securityDeposit: 0 });
   const stay = await call(user, 'post', 'bookings', {
     roomId: id,
-    joiningDate: '2026-01-01',
+    joiningDate: today,
     stayDurationMonths: 6,
     agreementAccepted: true,
   });
@@ -526,6 +563,20 @@ try {
     decision: 'Approved',
   });
   assert.equal((await call(user, 'get', 'rooms/' + id + '/availability')).available_beds, 0);
+  await execute('SAVEPOINT before_early_checkin');
+  await execute('UPDATE bookings SET joining_date=joining_date+1 WHERE id=:1', [stay.bookingId]);
+  const myStay = async () =>
+    (await call(user, 'get', 'bookings/my')).find((b) => b.id === stay.bookingId);
+  assert.equal((await myStay()).check_in_open, false);
+  await call(
+    user,
+    'post',
+    'stay/check-in',
+    { bookingId: stay.bookingId, agreementAccepted: true },
+    409
+  );
+  await execute('ROLLBACK TO before_early_checkin');
+  assert.equal((await myStay()).check_in_open, true);
   await call(user, 'post', 'stay/check-in', { bookingId: stay.bookingId, agreementAccepted: true });
   await call(user, 'post', 'bookings/' + stay.bookingId + '/cancel', {}, 409);
   const leave = await call(user, 'post', 'leave-requests', {
@@ -547,7 +598,7 @@ try {
   });
   await execute('SAVEPOINT before_replacement');
   const replacement = await call(user, 'post', 'replacements', {
-    expectedLeavingDate: '2030-01-01',
+    expectedLeavingDate: '2099-01-01',
     reason: 'Test',
   });
   const workflow = 'replacements/' + replacement.id;
@@ -566,7 +617,7 @@ try {
   await execute('ROLLBACK TO before_replacement');
   const checkout = await call(user, 'post', 'stay/check-out', {
     bookingId: stay.bookingId,
-    requestedLeavingDate: '2027-01-01',
+    requestedLeavingDate: '2099-01-01',
   });
   const finish = 'stay/admin/check-out/' + checkout.id + '/complete';
   await call(admin, 'patch', finish, { decision: 'Completed' });
@@ -618,7 +669,8 @@ try {
     if (/^DOC-[0-9A-F]{8}\.enc$/.test(file)) unlinkSync(join(vault, file));
   }
   rmdirSync(vault);
-  rmdirSync(join(scratch, 'uploads', 'public'));
+  const publicDir = join(scratch, 'uploads', 'public');
+  if (existsSync(publicDir)) rmdirSync(publicDir);
   rmdirSync(join(scratch, 'uploads'));
   rmdirSync(scratch);
 }

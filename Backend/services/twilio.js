@@ -43,7 +43,15 @@ export async function sendTwilioOtp(to, otp, env = process.env, send = fetch) {
 
 export async function turnServers(env = process.env, send = fetch) {
   if (env.ENABLE_TWILIO_TURN !== 'true') return [];
-  const result = await request('Tokens', { Ttl: '3600' }, env, send);
+  const credentials =
+    env.TWILIO_TURN_API_KEY || env.TWILIO_TURN_API_SECRET
+      ? {
+          TWILIO_ACCOUNT_SID: env.TWILIO_ACCOUNT_SID,
+          TWILIO_API_KEY: env.TWILIO_TURN_API_KEY,
+          TWILIO_API_SECRET: env.TWILIO_TURN_API_SECRET,
+        }
+      : env;
+  const result = await request('Tokens', { Ttl: '3600' }, credentials, send);
   const servers = result.ice_servers
     .filter((s) => /^turns?:/.test(s.urls || s.url) && s.username && s.credential)
     .map(({ urls, url, username, credential }) => ({ urls: urls || url, username, credential }));

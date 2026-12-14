@@ -25,6 +25,11 @@ try {
     }
   }
   if (missing.length) throw Error('Missing columns: ' + missing.join(', '));
+  const capacity = await query(
+    "SELECT status, validated FROM user_constraints WHERE table_name='ROOMS' AND constraint_name='CK_ROOMS_CAPACITY'"
+  );
+  if (capacity[0]?.status !== 'ENABLED' || capacity[0]?.validated !== 'VALIDATED')
+    throw Error('Room capacity constraint missing or inactive. Run npm run migrate.');
   const list = await request(app).get('/api/rooms').expect(200);
   const rooms = list.body.data;
   if (rooms.length) {

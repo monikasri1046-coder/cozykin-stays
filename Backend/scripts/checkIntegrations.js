@@ -12,5 +12,9 @@ if (provider === 'verify') check('Twilio Verify', [...twilio, 'TWILIO_VERIFY_SER
 else if (provider === 'twilio') check('Twilio SMS', [...twilio, 'TWILIO_FROM_NUMBER']);
 else if (provider === 'relay') check('SMS relay', ['SMS_ENDPOINT', 'SMS_TOKEN']);
 else console.log('Unknown SMS_PROVIDER');
-if (process.env.ENABLE_TWILIO_TURN === 'true') check('Twilio TURN', twilio);
+const turn =
+  process.env.TWILIO_TURN_API_KEY || process.env.TWILIO_TURN_API_SECRET
+    ? ['TWILIO_ACCOUNT_SID', 'TWILIO_TURN_API_KEY', 'TWILIO_TURN_API_SECRET']
+    : twilio;
+if (process.env.ENABLE_TWILIO_TURN === 'true') check('Twilio TURN', turn);
 else console.log('Twilio TURN disabled');

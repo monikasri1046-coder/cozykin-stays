@@ -68,6 +68,14 @@ async function runMigrations() {
     await executeSqlStatements(connection, path.join(__dirname, '004_notification_state.sql'));
     await executeSqlStatements(connection, path.join(__dirname, '005_payment_events.sql'));
     await executeSqlStatements(connection, path.join(__dirname, '006_verification_events.sql'));
+    const capacity = await connection.execute(
+      "SELECT status, validated FROM user_constraints WHERE table_name='ROOMS' AND constraint_name='CK_ROOMS_CAPACITY'"
+    );
+    if (!capacity.rows.length) {
+      await executeSqlStatements(connection, path.join(__dirname, '007_room_capacity.sql'));
+    } else if (capacity.rows[0][0] !== 'ENABLED' || capacity.rows[0][1] !== 'VALIDATED') {
+      throw Error('Check CK_ROOMS_CAPACITY before continuing. It must be enabled and validated.');
+    }
     console.log('Oracle schema applied successfully.');
 
     // One-time environment-controlled Super Admin bootstrap

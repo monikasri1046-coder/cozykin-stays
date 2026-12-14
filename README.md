@@ -1,5 +1,7 @@
 # Cozykin Stays
 
+[Local startup and code review](LOCAL_AUDIT.md)
+
 [Android phone setup](Mobile/ANDROID_SETUP.md) · [Integration rollout](INTEGRATIONS.md#implementation-plan)
 
 ## Formatting
@@ -92,3 +94,7 @@ For a CRUD check, create a uniquely named room as manager. Refresh the public li
 There is one Git repository at the project root and a `.gitignore` in Frontend, Backend and Mobile plus the root. Keep local environment files, uploads, dependencies and generated output outside Git. Run `git status --short` from the root. Review [frontend conventions](Frontend/.agents/skills/cozykin-stays-architecture/SKILL.md) and [backend conventions](Backend/.agents/skills/cozykin-stays-api/SKILL.md) when extending modules.
 
 **Release status** — Provider sandbox transactions, actual OTP delivery and two-device media still need staging verification. The [release checklist](INTEGRATIONS.md#release-checklist) covers those checks.
+
+## Engineering handbook
+
+[Open the project handbook](docs/Cozykin-Stays-Handbook.pdf) for architecture, workflows, local setup, integrations, Oracle definitions, HTTP routes and source file responsibilities. To regenerate it from the repository root, install ReportLab in a Python environment and run `python docs/handbook.py`. Review the narrative sections manually when business rules change.

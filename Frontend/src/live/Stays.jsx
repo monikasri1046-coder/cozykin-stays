@@ -17,8 +17,18 @@ async function payDeposit(booking) {
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-      script.onload = resolve;
-      script.onerror = () => reject(Error('Payment checkout could not load.'));
+      const fail = () => {
+        clearTimeout(timer);
+        script.remove();
+        reject(Error('Payment checkout could not load. Please retry.'));
+      };
+      const timer = setTimeout(fail, 15000);
+      script.onload = () => {
+        clearTimeout(timer);
+        if (window.Razorpay) resolve();
+        else fail();
+      };
+      script.onerror = fail;
       document.head.append(script);
     });
   const receipt = await new Promise((resolve, reject) => {
@@ -32,6 +42,8 @@ async function payDeposit(booking) {
     });
     checkout.open();
   });
+  if (receipt.razorpay_order_id !== order.orderId)
+    throw Error('Unexpected payment reference. Check payment history before retrying.');
   const result = await api('/payments/verify', {
     method: 'POST',
     body: {
@@ -56,7 +68,8 @@ export function Bookings({ admin }) {
             {b.room_name} · {b.status}
           </h3>
           <p>
-            {b.full_name || b.location} · {day(b.joining_date)} · {b.stay_duration_months} months
+            {b.full_name || b.location} · {b.join_day || day(b.joining_date)} ·{' '}
+            {b.stay_duration_months} months
           </p>
           <p>
             {money(b.monthly_rent)} / month · {money(b.security_deposit)} deposit
@@ -84,24 +97,28 @@ export function Bookings({ admin }) {
                   done={reload}
                 />
               )}
-              {b.status === 'Confirmed' && !stay.data.some((m) => m.booking_id === b.id) && (
-                <Action path="/stay/check-in" multipart label="Check in" done={stay.reload}>
-                  <input type="hidden" name="bookingId" value={b.id} />
-                  <Field
-                    type="file"
-                    name="conditionPhotos"
-                    multiple
-                    required={false}
-                    accept="image/*"
-                  />
-                  <Field
-                    type="checkbox"
-                    name="agreementAccepted"
-                    value="true"
-                    label="I accept the check-in agreement"
-                  />
-                </Action>
-              )}
+              {b.status === 'Confirmed' &&
+                !stay.data.some((m) => m.booking_id === b.id) &&
+                (b.check_in_open === false ? (
+                  <p>Check-in opens on {b.join_day} (India time).</p>
+                ) : (
+                  <Action path="/stay/check-in" multipart label="Check in" done={stay.reload}>
+                    <input type="hidden" name="bookingId" value={b.id} />
+                    <Field
+                      type="file"
+                      name="conditionPhotos"
+                      multiple
+                      required={false}
+                      accept="image/*"
+                    />
+                    <Field
+                      type="checkbox"
+                      name="agreementAccepted"
+                      value="true"
+                      label="I accept the check-in agreement"
+                    />
+                  </Action>
+                ))}
               {b.status === 'Completed' && (
                 <details>
                   <summary>Review stay</summary>

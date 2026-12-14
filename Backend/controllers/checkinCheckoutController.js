@@ -16,7 +16,7 @@ export async function performCheckIn(req, res) {
 
   const result = await withTransaction(async (conn) => {
     const [bookings] = await conn.execute(
-      'SELECT * FROM bookings WHERE id = :1 AND user_id = :2 FOR UPDATE',
+      "SELECT b.*, TO_CHAR(b.joining_date, 'YYYY-MM-DD') AS join_day FROM bookings b WHERE b.id = :1 AND b.user_id = :2 FOR UPDATE",
       [bookingId, req.user.id]
     );
     if (bookings.length === 0) throw new AppError(404, 'Booking not found.');
@@ -28,6 +28,9 @@ export async function performCheckIn(req, res) {
       );
     }
 
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format();
+    if (!earlyCheckinApproved && b.join_day > today)
+      throw new AppError(409, 'Check-in opens on ' + b.join_day + ' (India time).');
     await conn.execute('SELECT id FROM rooms WHERE id=:1 FOR UPDATE', [b.room_id]);
     const [existingChk] = await conn.execute(
       'SELECT id FROM check_in_records WHERE booking_id = :1 FETCH FIRST 1 ROWS ONLY',

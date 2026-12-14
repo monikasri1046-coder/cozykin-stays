@@ -491,10 +491,11 @@ export async function login(req, res) {
   const { accessToken, refreshToken } = issueTokens(user, sessionId, rememberMe);
 
   await withTransaction(async (conn) => {
-    await conn.execute(
-      'UPDATE users SET failed_login_attempts = 0, lockout_until = NULL WHERE id = :1',
-      [user.id]
+    const [, updated] = await conn.execute(
+      'UPDATE users SET failed_login_attempts = 0, lockout_until = NULL WHERE id = :1 AND password_hash = :2 AND account_status = :3',
+      [user.id, user.password_hash, user.account_status]
     );
+    if (!updated) throw new AppError(401, 'Account changed. Please sign in again.');
     await conn.execute(
       `INSERT INTO user_sessions (id, user_id, refresh_token_hash, device_name, browser, ip_address, expires_at)
        VALUES (:1, :2, :3, :4, :5, :6, CURRENT_TIMESTAMP + NUMTODSINTERVAL(:7, 'SECOND'))`,
@@ -635,11 +636,22 @@ export async function changePassword(req, res) {
     'SELECT password_hash FROM users WHERE id = :1 FETCH FIRST 1 ROWS ONLY',
     [req.user.id]
   );
-  const valid = await verifyPassword(currentPassword, rows[0].password_hash);
+  const valid = await verifyPassword(currentPassword, rows[0]?.password_hash);
   if (!valid) throw new AppError(401, 'Current password is incorrect.');
 
   const hash = await hashPassword(newPassword);
-  await query('UPDATE users SET password_hash = :1 WHERE id = :2', [hash, req.user.id]);
+  await withTransaction(async (conn) => {
+    const [, changed] = await conn.execute(
+      'UPDATE users SET password_hash=:1 WHERE id=:2 AND password_hash=:3',
+      [hash, req.user.id, rows[0].password_hash]
+    );
+    if (!changed) throw new AppError(409, 'Password already changed. Please sign in again.');
+    await conn.execute(
+      'UPDATE user_sessions SET is_active=0, revoked_at=CURRENT_TIMESTAMP WHERE user_id=:1 AND is_active=1 AND id<>:2',
+      [req.user.id, req.user.sessionId || 'no-current-session']
+    );
+  });
+  disconnectSessions(req.user.id, { except: req.user.sessionId });
   return sendSuccess(res, 200, 'Password updated successfully.');
 }
 
