@@ -2,6 +2,7 @@
   "name": "cozykin-stays-tools",
   "private": true,
   "scripts": {
+    "phone:usb": "npm --prefix Mobile run phone:usb",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

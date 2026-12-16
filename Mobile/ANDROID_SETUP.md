@@ -1,5 +1,9 @@
 # Run Cozykin Stays on your Android phone
 
+## USB fallback for failed downloads
+
+Keep the backend running on port 5000. The USB launcher starts Expo on 8081 automatically if needed. Keep its terminal open. Leave EXPO_PUBLIC_API_URL blank. Install Expo Go. Connect one Android phone with a data cable, enable Developer options and USB debugging, then allow this trusted computer. From the project root or Mobile run `npm run phone:usb`. This forwards the two ports and opens Expo Go directly. Keep the cable connected. Disable USB debugging after testing. On another laptop install [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools) with adb on PATH. See [React Native USB instructions](https://reactnative.dev/docs/running-on-device).
+
 ## Install once
 
 - Phone — install [Expo Go for Android](https://expo.dev/go) and use Chrome for the API check. This project targets Expo SDK 58. Check the supported SDK on the download page. If the store app reports an incompatible version, select the matching official Android download or use the preview APK below.

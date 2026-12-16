@@ -2,6 +2,21 @@
 
 [Project setup](../README.md) · [Frontend](../Frontend/README.md) · [Credentials and deployment](../INTEGRATIONS.md) · [API inventory](.agents/skills/cozykin-stays-api/references/routes.md)
 
+## Switch Oracle databases
+
+From Backend, set ORACLE_PROFILE=local or ORACLE_PROFILE=docker in .env and restart the API. The web and mobile clients keep using the same API address. The profiles use separate schemas. Switching does not copy records, seed or migrate. Use the corresponding file encryption key for any existing private uploads.
+
+| Profile | Credentials                                   | Service                                              |
+| ------- | --------------------------------------------- | ---------------------------------------------------- |
+| local   | ORACLE_LOCAL_USER and ORACLE_LOCAL_PASSWORD   | ORACLE_LOCAL_CONNECT_STRING=127.0.0.1:1521/XEPDB1    |
+| docker  | ORACLE_DOCKER_USER and ORACLE_DOCKER_PASSWORD | ORACLE_DOCKER_CONNECT_STRING=127.0.0.1:1522/FREEPDB1 |
+
+For simultaneous operation, publish Docker port 1521 on host port 1522 using 127.0.0.1:1522:1521. Match the published port and actual PDB name. This project's previous Docker endpoint used 1521, which conflicts with the local listener. Changing the endpoint does not start a container.
+
+Run npm run db:ping -- local or npm run db:ping -- docker to test one profile without changing the default. Confirm the schema and PDB with npm run db:ping before running migrations, seeds or cleanup. Run npm run db:check to validate the selected schema and room endpoints, then npm start.
+
+A PowerShell override such as $env:ORACLE_PROFILE='docker' takes precedence until Remove-Item Env:ORACLE_PROFILE or terminal close. Old deployments without ORACLE_PROFILE still read ORACLE_USER, ORACLE_PASSWORD and ORACLE_CONNECT_STRING.
+
 ## Oracle setup
 
 Run commands in Backend unless noted. Install dependencies with `npm ci` and copy [.env.example](.env.example) to .env only if missing. Install frontend dependencies too for the Socket.IO integration test.
@@ -17,7 +32,7 @@ UNDEFINE app_password
 GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE TO cozykin_stays;
 ```
 
-3. Set `ORACLE_USER`, `ORACLE_PASSWORD` and `ORACLE_CONNECT_STRING` in Backend/.env. Use the actual service such as `localhost:1521/XEPDB1` or `localhost:1521/FREEPDB1`. Test interactively with `sqlplus cozykin_stays@localhost:1521/XEPDB1` and enter the password at the prompt. Keep privileged DBA credentials out of the app.
+3. Select the profile below in Backend/.env. Keep privileged DBA credentials out of the app.
 4. Pool defaults for `ORACLE_POOL_MIN`, `ORACLE_POOL_MAX` and `ORACLE_POOL_INCREMENT` are 2, 10 and 1. Leave `ORACLE_CLIENT_LIB_DIR` empty for Thin mode. For Thick mode install compatible Oracle Instant Client libraries and set their directory. See [node-oracledb installation](https://node-oracledb.readthedocs.io/en/latest/user_guide/installation.html).
 5. Set [application secrets and first administrator](../INTEGRATIONS.md#application-secrets). On an empty schema run `npm run migrate` then `npm run db:check`. The Node runner applies 001, 003, 004, 005, 006 and 007. Review [optional PL/SQL](migrations/002_plsql_triggers_and_procs.sql) with your DBA separately before enabling triggers or procedures. These may need additional grants. Oracle DDL may commit independently. Back up existing schemas before upgrades.
 

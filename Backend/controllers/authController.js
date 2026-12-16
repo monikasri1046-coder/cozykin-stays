@@ -195,6 +195,20 @@ export async function register(req, res) {
   });
 }
 
+export function mobileVerificationError(error) {
+  console.warn('Twilio Verify failed', error.httpStatus, error.providerCode);
+  if (error.providerCode === 21608)
+    return new AppError(
+      403,
+      'This number needs approval in Twilio. Contact the app administrator to verify it before retrying.'
+    );
+  if (error.httpStatus === 429 || error.providerCode === 60203)
+    return new AppError(429, 'Too many verification requests. Please wait before trying again.');
+  if (error.providerCode === 60200)
+    return new AppError(400, 'Invalid verification details. Check the mobile number or code.');
+  return new AppError(503, 'Mobile verification unavailable. Please try again later.');
+}
+
 async function createAndSendOtp({ channel, target, purpose, userId = null }) {
   if (
     channel === 'email'
@@ -210,8 +224,8 @@ async function createAndSendOtp({ channel, target, purpose, userId = null }) {
   if (useVerify) {
     try {
       otpHash = await startVerification('+91' + normalizedTarget);
-    } catch {
-      throw new AppError(503, 'Mobile verification unavailable. Please try again later.');
+    } catch (error) {
+      throw mobileVerificationError(error);
     }
   }
 
@@ -355,8 +369,8 @@ export async function verifyChannelOtp({ channel, target, otp, purpose }) {
   if (channel === 'mobile' && record.otp_hash.startsWith('VE')) {
     try {
       valid = await checkVerification(record.otp_hash, '+91' + normalizedTarget, otp);
-    } catch {
-      throw new AppError(503, 'Mobile verification unavailable. Please try again later.');
+    } catch (error) {
+      throw mobileVerificationError(error);
     }
   }
   if (!valid) {

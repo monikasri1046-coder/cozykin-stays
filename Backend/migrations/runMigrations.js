@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { requirePassword } from '../config/oracleProfile.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import oracledb from 'oracledb';
@@ -31,6 +32,7 @@ async function executeSqlStatements(connection, filePath) {
 }
 
 async function runMigrations() {
+  requirePassword(env.oracle);
   if (env.oracle.clientLibDir) {
     oracledb.initOracleClient({ libDir: env.oracle.clientLibDir });
   }

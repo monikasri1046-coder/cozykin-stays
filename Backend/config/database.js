@@ -1,4 +1,5 @@
 import oracledb from 'oracledb';
+import { requirePassword } from './oracleProfile.js';
 import { env } from './environment.js';
 
 oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
@@ -30,6 +31,7 @@ function normalizeRows(rows) {
 
 export async function getPool() {
   if (pool) return pool;
+  requirePassword(env.oracle);
   connecting ??= oracledb
     .createPool({
       user: env.oracle.user,

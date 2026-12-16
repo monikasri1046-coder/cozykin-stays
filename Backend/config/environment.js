@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { oracleProfile } from './oracleProfile.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -12,9 +13,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
   oracle: {
-    user: process.env.ORACLE_USER || 'cozykin_stays',
-    password: process.env.ORACLE_PASSWORD || '',
-    connectString: process.env.ORACLE_CONNECT_STRING || 'localhost:1521/XEPDB1',
+    ...oracleProfile(process.env),
     poolMin: Number(process.env.ORACLE_POOL_MIN) || 2,
     poolMax: Number(process.env.ORACLE_POOL_MAX) || 10,
     poolIncrement: Number(process.env.ORACLE_POOL_INCREMENT) || 1,

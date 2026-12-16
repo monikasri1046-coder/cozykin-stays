@@ -19,6 +19,7 @@
     "db:clear:check": "node scripts/clearDatabase.js --preview",
     "db:clear": "node scripts/clearDatabase.js",
     "db:check": "node scripts/checkDatabase.js",
+    "db:ping": "node scripts/pingOracle.js",
     "migrate:identity": "node migrations/runMigrations.js --identity-only",
     "migrate:payments": "node migrations/runMigrations.js --payments-only",
     "migrate:notifications": "node migrations/runMigrations.js --notifications-only",

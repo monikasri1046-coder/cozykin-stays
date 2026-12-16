@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sendTwilioOtp, turnServers } from '../services/twilio.js';
+test('Verify keeps the trial error code without leaking provider text', async () => {
+  const { startVerification } = await import('../services/twilio.js');
+  const { mobileVerificationError } = await import('../controllers/authController.js');
+  const options = { ...env, TWILIO_VERIFY_SERVICE_SID: 'VA' + 'a'.repeat(32) };
+  await assert.rejects(
+    startVerification('+919999999999', options, async () =>
+      Response.json({ code: 21608, message: 'private number' }, { status: 403 })
+    ),
+    (error) => {
+      assert.equal(error.providerCode, 21608);
+      assert.match(mobileVerificationError(error).message, /approval/);
+      assert.doesNotMatch(error.message, /private number/);
+      return true;
+    }
+  );
+});
 const env = {
   TWILIO_ACCOUNT_SID: 'AC' + 'a'.repeat(32),
   TWILIO_API_KEY: 'SK' + 'b'.repeat(32),

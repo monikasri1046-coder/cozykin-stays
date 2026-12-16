@@ -18,7 +18,13 @@ async function request(resource, fields, env, send) {
     }
   );
   if (resource === 'VerificationCheck' && response.status === 404) return { status: 'expired' };
-  if (!response.ok) throw Error('Twilio request failed');
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const error = new Error('Twilio request failed');
+    error.providerCode = Number.isInteger(body?.code) ? body.code : undefined;
+    error.httpStatus = response.status;
+    throw error;
+  }
   return response.json();
 }
 

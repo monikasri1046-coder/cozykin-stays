@@ -5,7 +5,6 @@ import { testConnection } from './config/database.js';
 import { attachRealtime } from './services/realtimeService.js';
 
 const server = http.createServer(app);
-attachRealtime(server);
 
 async function startServer() {
   try {
@@ -20,6 +19,7 @@ async function startServer() {
     return;
   }
 
+  attachRealtime(server);
   server.listen(env.port, () => {
     console.log(`Cozykin Stays backend running on http://localhost:${env.port}`);
   });
