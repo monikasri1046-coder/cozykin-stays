@@ -1,3 +1,4 @@
+import { eligible } from '../services/eligibility.js';
 import { randomUUID } from 'node:crypto';
 import { withTransaction } from '../config/database.js';
 import { AppError } from '../utils/apiResponse.js';
@@ -40,7 +41,11 @@ async function allocate(conn, payment) {
     'SELECT available_beds,availability_status FROM rooms WHERE id=:1 FOR UPDATE',
     [booking.room_id]
   );
-  if (!rooms[0]?.available_beds || rooms[0].availability_status !== 'Available') {
+  if (
+    !(await eligible(conn, booking.user_id, booking.room_id)) ||
+    !rooms[0]?.available_beds ||
+    rooms[0].availability_status !== 'Available'
+  ) {
     await conn.execute(
       "UPDATE bookings SET status='Cancelled', admin_notes='Capacity unavailable. Refund review requested.' WHERE id=:1",
       [booking.id]

@@ -1,6 +1,6 @@
 import { verifyChannelOtp } from './authController.js';
 import { v4 as uuidv4 } from 'uuid';
-import { query } from '../config/database.js';
+import { query, executeWrite } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 import { normalizeEmail, normalizeIndianMobile } from '../utils/encryption.js';
 import { createNotification } from '../services/notificationService.js';
@@ -27,7 +27,9 @@ export async function updateProfile(req, res) {
   const { fullName, userCategory, occupationDetails, gender, city, locality, preferredLocation } =
     req.body;
 
-  await query(
+  if (gender != null && !['Male', 'Female', 'Other', 'Prefer not to say'].includes(gender))
+    throw new AppError(400, 'Invalid gender.');
+  const updated = await executeWrite(
     `UPDATE users
      SET full_name = COALESCE(:1, full_name),
          user_category = COALESCE(:2, user_category),
@@ -36,7 +38,7 @@ export async function updateProfile(req, res) {
          city = COALESCE(:5, city),
          locality = COALESCE(:6, locality),
          preferred_location = COALESCE(:7, preferred_location)
-     WHERE id = :8`,
+     WHERE id = :8 AND (:9 IS NULL OR gender IS NULL OR gender='Prefer not to say' OR gender=:10)`,
     [
       fullName || null,
       userCategory || null,
@@ -46,8 +48,12 @@ export async function updateProfile(req, res) {
       locality ?? null,
       preferredLocation ?? null,
       req.user.id,
+      gender ?? null,
+      gender ?? null,
     ]
   );
+  if (!updated)
+    throw new AppError(409, 'Gender is locked after selection. Contact support for corrections.');
 
   return sendSuccess(res, 200, 'Profile updated successfully.');
 }

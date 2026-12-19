@@ -1,3 +1,4 @@
+import { privateContacts } from '../utils/contactAccess.js';
 import path from 'path';
 import { unlink } from 'node:fs/promises';
 import { v4 as uuidv4 } from 'uuid';
@@ -212,7 +213,7 @@ export async function getVerificationStatus(req, res) {
   return sendSuccess(res, 200, 'Verification status retrieved.', row);
 }
 
-export async function listPendingVerifications(_req, res) {
+export async function listPendingVerifications(req, res) {
   const rows = await query(
     caseSelect +
       ', u.full_name,u.email,u.mobile' +
@@ -220,7 +221,7 @@ export async function listPendingVerifications(_req, res) {
       ` WHERE e.case_id IS NOT NULL OR v.id IS NOT NULL
       ORDER BY CASE WHEN u.verification_status='Under Review' THEN 0 ELSE 1 END, updated_at DESC`
   );
-  return sendSuccess(res, 200, 'Verification queue retrieved.', rows);
+  return sendSuccess(res, 200, 'Verification queue retrieved.', privateContacts(req.user, rows));
 }
 
 export async function reviewVerification(req, res) {

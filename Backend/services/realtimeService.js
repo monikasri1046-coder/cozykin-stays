@@ -23,8 +23,7 @@ export function endConversation(first, second) {
 }
 
 export function attachRealtime(server) {
-  const origins = [env.frontendUrl];
-  if (env.nodeEnv === 'development') origins.push('http://localhost:8081');
+  const origins = env.allowedOrigins;
   const io = new Server(server, { cors: { origin: origins, credentials: true } });
   active = io;
   setSocketIo(io);

@@ -16,6 +16,7 @@ import {
 const router = Router();
 
 router.get('/', asyncHandler(listRooms));
+router.get('/eligible', authenticate, asyncHandler(listRooms));
 router.get('/:roomId', asyncHandler(getRoomDetails));
 router.get('/:roomId/availability', asyncHandler(checkRoomAvailability));
 

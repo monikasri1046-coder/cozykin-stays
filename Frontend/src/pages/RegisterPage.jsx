@@ -609,6 +609,9 @@ function RegisterPage() {
                   ))}
                 </select>
               </div>
+              <small>
+                Gender locks once declared. Choose it to book rooms and find same-gender roommates.
+              </small>
               {showFieldError('gender') && <p className="field-error-msg">{errors.gender}</p>}
             </div>
           </div>

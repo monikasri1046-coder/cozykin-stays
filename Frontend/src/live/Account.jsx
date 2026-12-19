@@ -129,6 +129,15 @@ export function Profile() {
         label="Save profile"
         done={() => window.location.reload()}
       >
+        {!data.gender || data.gender === 'Prefer not to say' ? (
+          <Field
+            name="gender"
+            label="Gender for rooms and matching (locked once selected)"
+            options={['Prefer not to say', 'Male', 'Female', 'Other']}
+          />
+        ) : (
+          <p>Gender · {data.gender}</p>
+        )}
         <Field name="fullName" value={data.full_name} />
         <Field
           name="userCategory"

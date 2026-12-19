@@ -70,7 +70,7 @@ export default function App() {
     setReview(await api<Review>('/verification/status'));
   };
   const load = async () => {
-    if (tab === 'Explore') setRooms(await api<Room[]>('/rooms'));
+    if (tab === 'Explore') setRooms(await api<Room[]>(user ? '/rooms/eligible' : '/rooms'));
     if (user && tab === 'Identity') await refresh();
     if (user && tab === 'Bookings') setBookings(await api<Booking[]>('/bookings/my'));
   };
@@ -294,6 +294,9 @@ export default function App() {
                   <Text style={s.name}>{visible.length} stays</Text>
                   <Btn light title="Refresh" onPress={() => run(load)} />
                 </View>
+                <Text style={s.text}>
+                  Shared rooms and roommate searches require the same gender. Set yours in Profile.
+                </Text>
                 {visible.map((room) => (
                   <Card key={room.id}>
                     {room.primary_image?.startsWith('/uploads/public/') && (

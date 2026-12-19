@@ -54,8 +54,8 @@ try {
     const mail = id.toLowerCase() + '@example.test';
     const phone = 'test' + randomUUID().slice(0, 10);
     await sql(
-      `INSERT INTO users (id,role_id,full_name,email,normalized_email,mobile,normalized_mobile,password_hash,account_status)
-      VALUES (:1,(SELECT id FROM roles WHERE name=:2),'Concurrency test',:3,:4,:5,:6,'disabled','Suspended')`,
+      `INSERT INTO users (id,role_id,full_name,email,normalized_email,mobile,normalized_mobile,password_hash,account_status,gender)
+      VALUES (:1,(SELECT id FROM roles WHERE name=:2),'Concurrency test',:3,:4,:5,:6,'disabled','Suspended','Female')`,
       [id, id === admin ? 'admin' : 'user', mail, mail, phone, phone]
     );
   }

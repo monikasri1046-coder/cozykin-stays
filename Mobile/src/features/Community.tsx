@@ -130,7 +130,7 @@ export function Roommates() {
           ) : (
             <List<Profile>
               path="/roommates/find"
-              empty="No new profiles. Look for current requests in Matches and confirmed partners in Messages."
+              empty="No new same-gender profiles. Check your gender in Profile or view existing requests in Matches."
             >
               {(p, reload) => (
                 <>

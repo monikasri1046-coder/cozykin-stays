@@ -93,6 +93,7 @@ async function populate(conn, hashes, checkPassword) {
       id,
       role_id: roles[0].id,
       full_name: name,
+      gender: role === 'user' ? 'Female' : 'Prefer not to say',
       email,
       normalized_email,
       mobile,

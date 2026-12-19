@@ -6,7 +6,8 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.utils import simpleSplit
 from reportlab.lib.colors import HexColor
 from datetime import date
-out=Path('docs/Cozykin-Stays-Handbook.pdf')
+out=Path('output/pdf/Cozykin-Stays-Project-Guide.pdf')
+out.parent.mkdir(parents=True,exist_ok=True)
 c=Canvas(str(out),pagesize=(595,842))
 c.setTitle('Cozykin Stays | Engineering handbook')
 ink='#122E45'
@@ -112,7 +113,7 @@ page('Local startup & operations')
 head('01    Prepare the workspace')
 para('Use Node.js with npm and an Oracle database. Run npm ci in the root, Frontend, Backend and Mobile directories using their lockfiles. On PowerShell use npm.cmd. Preserve existing .env files. For fresh installs copy the example in each package and supply private values locally.')
 head('02    Connect the database')
-para('Start the existing container with docker start cozykin-local-oracle. The local service is 127.0.0.1:1521/FREEPDB1. From Backend run npm run db:check. On an empty project schema run npm run migrate, then npm run seed:check before npm run seed:review. Avoid reseeding a populated environment.')
+para('Set ORACLE_PROFILE=local in Backend/.env for COZYKIN on 127.0.0.1:1521/XEPDB1. Run npm run db:ping and npm run db:check in Backend. On a new schema run npm run migrate first. Sample data is optional. Preview with npm run seed:check and apply with npm run seed:review.')
 para('The runner uses 001 and 003 through 007. Script 002 contains optional PL/SQL outside the normal path. Avoid installing duplicate business logic. Back up existing schemas and inspect changes before applying a migration.')
 head('03    Review or develop')
 para('From Backend run npm run review:build after UI changes, then npm run review. Start-Review.cmd is the Windows shortcut. Restart after server or environment changes. Keep this credentialed environment on loopback.')
@@ -129,6 +130,61 @@ head('Event path')
 para('Socket.IO authenticates sessions and joins user and role rooms. Notification events trigger client updates. REST remains the source of message history. WebRTC uses signaling and temporary TURN credentials. Binary media does not belong in Oracle chat rows.')
 head('Data boundary')
 para('Oracle stores business records and file references. Keep identity evidence separate from public room images. Preserve encryption keys with database backups and restrict access to evidence and audit logs.')
+page('The web application','FRONTEND')
+para('Cozykin Stays helps students find accommodation, choose roommates and manage a stay. A manager processes requests from several residents. A super administrator oversees privileged actions. React gives each person a different view of the same records.')
+head('From a URL to a dashboard')
+diagram([['main.jsx   /   React entry'],['App.jsx   /   URL and role checks'],['Resident dashboard','Manager and superadmin'],['Live feature components and API client']])
+head('How the interface works')
+for a,b in [
+ ('Public pages','Visitors can browse accommodation, read about safety, contact staff and begin registration. A visitor can inspect a listing before signing in.'),
+ ('Session and navigation','AuthContext shares the signed-in user. Protected routes check the role before displaying a dashboard. Express checks permission again on each protected operation.'),
+ ('Live data','services/apiClient.js selects the API origin. Set VITE_DEMO_MODE=false for Oracle data. In live/shared.jsx, resource hooks load records and action forms submit changes. Reloading after a successful mutation shows the stored state.'),
+ ('Resident workspace','Account.jsx handles profile and evidence. Rooms.jsx and Stays.jsx cover finding a room and managing occupancy. Connections.jsx covers roommate communication.'),
+ ('Staff workspace','Dashboard.jsx assembles screens according to permissions. A manager can review a case or booking. The super administrator manages privileged features such as administrator access.')]:row(a,b,145)
+head('Example to demonstrate')
+para('Open the room list in two sessions. Edit a disposable listing as a manager, then refresh Explore as a resident. Confirm the new price survives a browser refresh. This checks the entire read and update path.')
+page('How the server handles a request','BACKEND')
+para('Node.js runs the Express API. Both clients send HTTP requests to port 5000. Only the server holds Oracle credentials and payment, messaging and mail secrets.')
+head('Follow a room lookup')
+for a,b in [
+ ('1   Start','server.js tests Oracle before opening the HTTP listener. app.js installs request handling, security headers, rate limits and route groups.'),
+ ('2   Route','GET /api/rooms reaches roomRoutes. The matching controller retrieves public listings. A selected room has its own detail and availability requests.'),
+ ('3   Query','config/database.js borrows a connection from the pool. SQL bind variables keep parameters separate from statements. Row names are normalized for JavaScript.'),
+ ('4   Respond','The API returns JSON. The client reads the data and renders cards. A successful response with zero rooms calls for an empty state. A failed request needs a retry or configuration check.')]:row(a,b,120)
+head('How a write differs')
+para('A create request sends form values in a POST body. PATCH changes selected fields. DELETE is available for supported removal actions. A booking cancellation is a business decision with a status history. Check the endpoint reference before choosing an HTTP method.')
+para('For related writes the transaction helper uses one connection. A successful operation commits. An error rolls back the changes. This matters when a payment and an available bed must change together.')
+head('Authentication and authorization')
+para('Registration hashes passwords with bcrypt. Login compares the supplied password with the stored hash. A session identifies the caller. The API then checks role, permission and ownership. Knowing another booking ID does not grant access to it.')
+head('Oracle profiles')
+para('ORACLE_LOCAL_* and ORACLE_DOCKER_* hold separate credentials. Docker Free normally uses FREEPDB1. Publish a different host port such as 1522 if XE occupies 1521. Switching profiles does not copy records. In DBeaver use the Oracle driver and XEPDB1 as the local service name.')
+page('The Android resident app','MOBILE')
+para('React Native renders the student experience on Android. Expo provides the development runtime and build tooling. The mobile app calls the same Express endpoints as the website, so a decision made on the web becomes visible after a refresh.')
+head('Screen map')
+for a,b in [
+ ('App.tsx','Controls tabs and session state. Guests can explore rooms, open Contact or sign in. Staff use the web dashboard.'),
+ ('Auth and Verification','Register, verify contacts, recover a password and request identity review. A contact code proves control of a contact channel. A reviewer decides identity status.'),
+ ('Dashboard and Account','Open profile, preferences, notifications, privacy and security controls. A reload can require a fresh login because the access token lives in memory.'),
+ ('Community and Stay','Open matches and messages, inspect bookings and manage the current stay. Some actions appear only after check-in or completion.'),
+ ('Payment platform','Deposit.web.tsx provides browser checkout. The native Deposit.tsx directs residents to Bookings on the web to pay.')]:row(a,b,145)
+head('Run on a phone from the repository root')
+row('npm --prefix Backend start','Start the Oracle-backed API. Keep the terminal open.',195)
+row('npm run phone:usb','In a second terminal, connect one authorized Android device. The launcher starts Metro if needed, prepares the bundle and forwards ports 5000 and 8081.',195)
+row('npm --prefix Mobile run phone','For Wi-Fi instead, scan the current QR in Expo Go. The phone must reach the laptop on both ports. A changed laptop address requires a new QR.',195)
+head('Standalone release')
+para('Set EXPO_PUBLIC_API_URL to a reachable HTTPS origin without /api in the EAS production environment. From Mobile run eas build -p android --profile production-apk for an installable APK. The production profile creates an Android App Bundle for store distribution.')
+page('When an ID photo is outdated','CASE STUDY')
+para('A 22-year-old applicant has a childhood photo on Aadhaar. A visual difference alone cannot establish identity. Cozykin offers a private review path so a person can assess current evidence. The app has no automated UIDAI or age-progressed face matching service.')
+head('Two people, two screens')
+diagram([['Student asks for assistance'],['Oracle stores a case and submission event'],['Authorized manager checks current evidence'],['Request information','Verify or reject']])
+head('Walk through a fictional case')
+for a,b in [
+ ('Student','Sign in as applicant@example.test. Choose Private review, consent to contact and request assistance. Keep the case reference. Avoid uploading Aadhaar or using real documents in a demonstration.'),
+ ('Manager','Sign in on the web as manager@example.test. Open Verification, refresh the queue and choose Review case. Arrange a private check using the supplied contact details. Scheduling takes place outside the app.'),
+ ('Clarification','Select Information requested and explain the next step without ID numbers. The case stays under review while waiting for the student. The student refreshes status and resubmits.'),
+ ('Decision','Review current evidence before ticking the confirmation and saving Verified. Rejection requires an explanation. Refresh the student screen to see the outcome. Approval persists after restarting the app.')]:row(a,b,115)
+head('What protects the decision?')
+para('The server checks the verifications permission, prevents self-review and compares the case revision. A stale review must be refreshed. The API records review events and updates the user status. The review notes are visible to the student.')
 page('Resident journey')
 diagram([['Register, verify contact details and sign in'],['Complete profile, preferences and required identity review'],['Choose available room, joining date and duration. Accept agreement.'],['Staff review   /   pending application'],['Approved with no deposit','Approved with deposit due'],['Allocate bed at approval','Verify capture and allocate bed'],['Confirmed   /   check in on or after joining day'],['Current stay   /   leave or replacement if needed   /   checkout']])
 head('Where the flow can stop')

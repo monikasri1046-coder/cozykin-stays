@@ -157,10 +157,15 @@ export default function Rooms({ initialLocation = '', manage = false }) {
     new URLSearchParams(initialLocation ? { location: initialLocation } : {}).toString()
   );
   const [open, setOpen] = useState(null);
-  const { pending, data, reload } = useResource('/rooms?' + filters);
+  const { pending, data, reload } = useResource(
+    (useAuth().user?.role === 'user' ? '/rooms/eligible?' : '/rooms?') + filters
+  );
   return (
     <section id={manage ? undefined : 'find-room'} className="live container">
       <h2>{manage ? 'Room inventory' : 'Find a room'}</h2>
+      {!manage && (
+        <p>Shared rooms require the same gender. Set yours in Profile before booking.</p>
+      )}{' '}
       {manage && (
         <details>
           <summary>Add a room</summary>

@@ -165,8 +165,8 @@ function VerificationQueue() {
             <>
               {r.review_method === 'Assisted' ? (
                 <p>
-                  Arrange a private check with {r.email} or {r.mobile}. Confirm current evidence
-                  before approval.
+                  Arrange a private check with {r.email}
+                  {r.mobile && ' or ' + r.mobile}. Confirm current evidence before approval.
                 </p>
               ) : (
                 <Documents userId={r.user_id} />
@@ -229,7 +229,10 @@ function Admins() {
           <Field type="email" name="email" />
           <Field name="mobile" />
           <Field name="password" type="password" minLength="12" />
-          <Field name="permissions" label="Permissions (comma separated, * for all)" />
+          <Field
+            name="permissions"
+            label="Permissions (comma separated, phones for phone access, * for all)"
+          />
         </Action>
       )}
     >
@@ -325,7 +328,8 @@ export default function Dashboard() {
                 <h3>
                   {r.full_name} · {r.account_status}
                 </h3>
-                {r.email} · {r.verification_status}
+                {r.email}
+                {r.mobile && ' · ' + r.mobile} · {r.verification_status}
                 {canManageStatus && (
                   <Decision
                     path={'/admin/users/' + r.id + '/status'}

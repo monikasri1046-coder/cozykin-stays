@@ -41,14 +41,20 @@ function ProfileForm({
           {data.email} · {data.mobile}
         </Text>
         <Text style={s.label}>{data.verification_status}</Text>
+        <Text style={s.text}>Gender · {data.gender}. Selection locks once declared.</Text>
         <Action
           title="Save profile"
           path="/users/me"
           method="PUT"
-          fields={profileFields}
+          fields={
+            !data.gender || data.gender === 'Prefer not to say'
+              ? [...profileFields, 'gender']
+              : profileFields
+          }
           optional={profileFields.slice(2)}
           initial={Object.fromEntries(profileFields.map((k) => [k, data[snake(k)] || '']))}
           choices={{
+            gender: ['Prefer not to say', 'Male', 'Female', 'Other'],
             userCategory: ['Student', 'Employee', 'Fresh Graduate', 'Self-Employed', 'Other'],
           }}
           done={reload}

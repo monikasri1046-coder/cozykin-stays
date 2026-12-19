@@ -1,3 +1,4 @@
+import { privateContacts } from '../utils/contactAccess.js';
 import { disconnectSessions } from '../services/realtimeService.js';
 import { executeWrite } from '../config/database.js';
 import { query } from '../config/database.js';
@@ -58,9 +59,9 @@ export async function listUsers(req, res) {
   const params = [];
 
   if (search) {
-    params.push(...Array(4).fill(`%${search}%`));
+    params.push(...Array(3).fill(`%${search}%`));
     conditions.push(
-      '(LOWER(u.full_name) LIKE LOWER(:1) OR LOWER(u.email) LIKE LOWER(:2) OR u.mobile LIKE :3 OR u.id LIKE :4)'
+      '(LOWER(u.full_name) LIKE LOWER(:1) OR LOWER(u.email) LIKE LOWER(:2) OR u.id LIKE :3)'
     );
   }
   if (category) {
@@ -74,7 +75,7 @@ export async function listUsers(req, res) {
      WHERE ${conditions.join(' AND ')} ORDER BY u.created_at DESC`,
     params
   );
-  return sendSuccess(res, 200, 'Users retrieved.', rows);
+  return sendSuccess(res, 200, 'Users retrieved.', privateContacts(req.user, rows));
 }
 
 export async function updateUserAccountStatus(req, res) {

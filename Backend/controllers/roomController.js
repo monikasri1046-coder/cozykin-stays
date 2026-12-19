@@ -1,3 +1,4 @@
+import { roomRule } from '../services/eligibility.js';
 import { v4 as uuidv4 } from 'uuid';
 import { query, withTransaction } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
@@ -7,6 +8,12 @@ export async function listRooms(req, res) {
   const { location, minRent, maxRent, roomType, acAvailable, onlyAvailable } = req.query;
   const conditions = ["r.availability_status != 'Inactive'"];
   const params = [];
+  if (req.user?.role === 'user') {
+    params.push(req.user.id);
+    conditions.push(
+      `EXISTS (SELECT 1 FROM users applicant WHERE applicant.id=:1 AND ${roomRule('r.id', 'applicant.gender')})`
+    );
+  }
 
   if (location) {
     params.push(`%${location}%`);

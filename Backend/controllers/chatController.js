@@ -15,6 +15,15 @@ import { query } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 import { createNotification } from '../services/notificationService.js';
 
+export function hideMobileNumbers(text) {
+  if (typeof text !== 'string') return text;
+  // Covers Indian mobile numbers with optional country code and common separators.
+  return text.replace(
+    /(?<!\d)(?:(?:\+91|0091|91|0)[ .-]*)?[6-9](?:[ .-]*\d){9}(?!\d)/g,
+    '[mobile number hidden]'
+  );
+}
+
 async function verifyActiveMatch(matchId, userId) {
   const rows = await query(
     `SELECT * FROM roommate_matches
@@ -41,7 +50,15 @@ export async function listConversations(req, res) {
      ORDER BY m.confirmed_at DESC`,
     [req.user.id, req.user.id, req.user.id, req.user.id, req.user.id]
   );
-  return sendSuccess(res, 200, 'Conversations retrieved.', rows);
+  return sendSuccess(
+    res,
+    200,
+    'Conversations retrieved.',
+    rows.map((row) => ({
+      ...row,
+      last_message: hideMobileNumbers(row.last_message),
+    }))
+  );
 }
 
 export async function getMessages(req, res) {
@@ -54,15 +71,29 @@ export async function getMessages(req, res) {
   );
 
   const messages = await query(
-    'SELECT * FROM roommate_chats WHERE match_id = :1 ORDER BY created_at ASC',
+    `SELECT id, match_id, sender_id, receiver_id, message_type, message_text,
+            attachment_url, is_read, created_at, updated_at
+     FROM roommate_chats WHERE match_id = :1 ORDER BY created_at ASC`,
     [matchId]
   );
-  return sendSuccess(res, 200, 'Messages retrieved.', messages);
+  return sendSuccess(
+    res,
+    200,
+    'Messages retrieved.',
+    messages.map((message) => ({
+      ...message,
+      message_text: hideMobileNumbers(message.message_text),
+    }))
+  );
 }
 
 export async function sendMessage(req, res) {
   const { matchId } = req.params;
-  const { messageType = 'text', messageText } = req.body;
+  const { messageType = 'text', messageText: originalText } = req.body;
+  if (originalText != null && typeof originalText !== 'string') {
+    throw new AppError(400, 'Message text must be a string.');
+  }
+  const messageText = hideMobileNumbers(originalText);
   const match = await verifyActiveMatch(matchId, req.user.id);
 
   const receiverId = match.user_one_id === req.user.id ? match.user_two_id : match.user_one_id;

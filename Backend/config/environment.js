@@ -47,6 +47,11 @@ export const env = {
   },
 };
 
+env.allowedOrigins = [env.frontendUrl];
+if (env.nodeEnv === 'development') {
+  env.allowedOrigins.push('http://localhost:5174', 'http://localhost:8081');
+}
+
 if (env.isProd) {
   for (const name of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'FILE_ENCRYPTION_KEY']) {
     if (

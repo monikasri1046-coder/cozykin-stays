@@ -10,6 +10,7 @@ export default function Auth({
   enter: (u: Resident) => void;
   run: (job: () => Promise<void>) => void;
 }) {
+  const [gender, setGender] = useState('Prefer not to say');
   const [page, setPage] = useState('login');
   const [email, setEmail] = useState(''),
     [mobile, setMobile] = useState(''),
@@ -41,6 +42,7 @@ export default function Auth({
   async function register() {
     await api('/auth/register', {
       ...targets,
+      gender,
       fullName: fullName.trim(),
       dob: dob.trim(),
       password,
@@ -125,6 +127,12 @@ export default function Auth({
                 Ages 18–40. If your Aadhaar photo is old, request a private review after sign-in.
               </Text>
               <Input label="Full name" value={fullName} onChangeText={setName} />
+              <Text style={s.text}>
+                Gender for rooms and matching · {gender}. Selection locks once declared.
+              </Text>
+              {['Male', 'Female', 'Other', 'Prefer not to say'].map((g) => (
+                <Btn key={g} light={g !== gender} title={g} onPress={() => setGender(g)} />
+              ))}
               <Input label="Birth date · YYYY-MM-DD" value={dob} onChangeText={setDob} />
             </>
           )}

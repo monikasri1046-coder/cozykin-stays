@@ -11,6 +11,7 @@ export function Roommates() {
   return (
     <section className="live container">
       <h2>Find a roommate</h2>
+      <p>Only profiles with the same declared gender appear here.</p>
       {!user ? (
         <Link to="/login">Sign in to discover roommates</Link>
       ) : user.role !== 'user' ? (

@@ -1,3 +1,4 @@
+import { privateContacts } from '../utils/contactAccess.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { query, executeWrite } from '../config/database.js';
@@ -22,7 +23,7 @@ export async function contact(req, res) {
 
 export async function inbox(req, res) {
   const rows = await query('SELECT * FROM contact_messages ORDER BY created_at DESC');
-  return sendSuccess(res, 200, 'Messages retrieved.', rows);
+  return sendSuccess(res, 200, 'Messages retrieved.', privateContacts(req.user, rows));
 }
 
 export async function resolveContact(req, res) {

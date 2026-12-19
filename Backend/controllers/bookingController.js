@@ -1,3 +1,4 @@
+import { requireRoom } from '../services/eligibility.js';
 import { v4 as uuidv4 } from 'uuid';
 import { query, withTransaction } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
@@ -42,6 +43,7 @@ export async function createBooking(req, res) {
     const [rooms] = await conn.execute('SELECT * FROM rooms WHERE id = :1 FOR UPDATE', [roomId]);
     if (rooms.length === 0) throw new AppError(404, 'Room not found.');
 
+    await requireRoom(conn, req.user.id, roomId);
     const room = rooms[0];
     if (room.availability_status !== 'Available' || room.available_beds < 1) {
       throw new AppError(409, 'Selected room has no available beds.');
@@ -129,6 +131,7 @@ export async function adminReviewBooking(req, res) {
         'SELECT available_beds, availability_status FROM rooms WHERE id = :1 FOR UPDATE',
         [b.room_id]
       );
+      await requireRoom(conn, b.user_id, b.room_id);
       if (rooms[0].availability_status !== 'Available' || rooms[0].available_beds < 1) {
         throw new AppError(409, 'Room no longer has available beds.');
       }

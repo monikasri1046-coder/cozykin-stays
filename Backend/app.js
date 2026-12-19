@@ -31,8 +31,7 @@ const app = express();
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
-    origin:
-      env.nodeEnv === 'development' ? [env.frontendUrl, 'http://localhost:8081'] : env.frontendUrl,
+    origin: env.allowedOrigins,
     credentials: true,
   })
 );

@@ -1,3 +1,4 @@
+import { requirePair, compatibleStays } from '../services/eligibility.js';
 import { endConversation } from '../services/realtimeService.js';
 import { v4 as uuidv4 } from 'uuid';
 import { query, withTransaction, executeWrite } from '../config/database.js';
@@ -17,7 +18,8 @@ export async function findRoommates(req, res) {
        FROM users u
        JOIN roles r ON u.role_id = r.id
        LEFT JOIN user_preferences p ON p.user_id = u.id
-       WHERE u.id != :1
+       WHERE u.id != :1 AND ${compatibleStays} AND u.gender IN ('Male','Female','Other')
+ AND u.gender=(SELECT gender FROM users WHERE id=:8)
          AND u.verification_status = 'Verified'
          AND u.account_status = 'Active'
          AND r.name = 'user'
@@ -27,7 +29,7 @@ export async function findRoommates(req, res) {
            AND ((m.user_one_id=u.id AND m.user_two_id=:4) OR (m.user_two_id=u.id AND m.user_one_id=:5)))
          AND NOT EXISTS (SELECT 1 FROM match_requests mr WHERE mr.status IN ('Pending','ReceiverAccepted','MutualConfirmed')
            AND ((mr.sender_id=u.id AND mr.receiver_id=:6) OR (mr.receiver_id=u.id AND mr.sender_id=:7)))`,
-      Array(7).fill(req.user.id)
+      Array(8).fill(req.user.id)
     ),
   ]);
 
@@ -85,8 +87,8 @@ export async function sendMatchRequest(req, res) {
       `SELECT u.id, u.full_name, u.verification_status, u.account_status, p.*
        FROM users u JOIN roles r ON r.id=u.role_id AND r.name='user'
        LEFT JOIN user_preferences p ON p.user_id = u.id
-       WHERE u.id = :1 FETCH FIRST 1 ROWS ONLY`,
-      [receiverId]
+       WHERE u.id = :1 AND u.gender IN ('Male','Female','Other') AND u.gender=(SELECT gender FROM users WHERE id=:2) AND ${compatibleStays} FETCH FIRST 1 ROWS ONLY`,
+      [receiverId, req.user.id]
     ),
   ]);
 
@@ -105,7 +107,7 @@ export async function sendMatchRequest(req, res) {
 
   const reqId = 'MRQ-' + uuidv4().slice(0, 8).toUpperCase();
   await withTransaction(async (conn) => {
-    await lockParticipants(conn, req.user.id, receiverId);
+    await requirePair(conn, req.user.id, receiverId);
     const pair = [req.user.id, receiverId, receiverId, req.user.id];
     const [blocks] = await conn.execute(
       'SELECT id FROM blocked_users WHERE (blocker_id=:1 AND blocked_id=:2) OR (blocker_id=:3 AND blocked_id=:4)',
@@ -217,6 +219,7 @@ export async function respondToMatchRequest(req, res) {
     let matchId = null;
 
     await withTransaction(async (conn) => {
+      await requirePair(conn, mr.sender_id, mr.receiver_id);
       const [locked] = await conn.execute(
         'SELECT status FROM match_requests WHERE id=:1 FOR UPDATE',
         [requestId]

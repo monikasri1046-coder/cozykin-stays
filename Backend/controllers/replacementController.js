@@ -1,3 +1,4 @@
+import { roomRule, requireRoom, requirePair } from '../services/eligibility.js';
 import { v4 as uuidv4 } from 'uuid';
 import { query, withTransaction } from '../config/database.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
@@ -172,12 +173,13 @@ export async function findReplacementCandidates(req, res) {
      FROM users u
      JOIN roles r ON u.role_id = r.id
      LEFT JOIN user_preferences p ON p.user_id = u.id
-     WHERE u.id != :1
+     WHERE u.id != :1 AND u.gender=(SELECT gender FROM users WHERE id=:2)
+ AND EXISTS (SELECT 1 FROM rooms target_room WHERE target_room.id=:3 AND ${roomRule('target_room.id', 'u.gender')})
        AND u.verification_status = 'Verified'
        AND u.account_status = 'Active'
        AND r.name = 'user'
        AND u.id NOT IN (SELECT user_id FROM room_memberships WHERE status IN ('Active', 'PendingCheckIn', 'LeavingPending'))`,
-    [rr.leaving_user_id]
+    [rr.leaving_user_id, rr.leaving_user_id, rr.room_id]
   );
 
   const ranked = eligibleUsers
@@ -226,6 +228,8 @@ export async function inviteReplacementCandidate(req, res) {
     await conn.execute('SELECT id FROM replacement_requests WHERE id=:1 FOR UPDATE', [
       replacementId,
     ]);
+    await requirePair(conn, workflow.leaving_user_id, candidateUserId);
+    await requireRoom(conn, candidateUserId, workflow.room_id);
     const [current] = await conn.execute('SELECT status FROM replacement_requests WHERE id=:1', [
       replacementId,
     ]);
@@ -363,6 +367,7 @@ export async function finalizeReplacement(req, res) {
     const [roomRows] = await conn.execute('SELECT * FROM rooms WHERE id = :1 FOR UPDATE', [
       rr.room_id,
     ]);
+    await requireRoom(conn, rr.selected_candidate_id, rr.room_id);
     const room = roomRows[0];
 
     await conn.execute(
