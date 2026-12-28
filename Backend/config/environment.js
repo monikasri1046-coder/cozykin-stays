@@ -31,6 +31,7 @@ export const env = {
     port: Number(process.env.EMAIL_PORT) || 587,
     user: process.env.EMAIL_USER || '',
     password: process.env.EMAIL_PASSWORD || '',
+    brevoApiKey: process.env.BREVO_API_KEY || '',
     from: process.env.EMAIL_FROM || 'Cozykin Stays <no-reply@cozykinstays.com>',
   },
   payment: {
