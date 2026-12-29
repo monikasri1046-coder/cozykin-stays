@@ -15,7 +15,8 @@ export function createDemoServer(
   if (!existsSync(index)) throw Error('Build Frontend before starting the demo.');
   const site = express();
   site.disable('x-powered-by');
-  if (process.env.RENDER === 'true') app.set('trust proxy', 1);
+  if (process.env.RENDER === 'true' || process.env.TRUST_PROXY === 'true')
+    app.set('trust proxy', 1);
   site.use((req, res, next) => {
     if (/^\/(api|uploads|socket\.io)(\/|$)/i.test(req.path)) return app(req, res);
     next();
@@ -34,5 +35,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (process.env.RENDER === 'true' && !process.env.FRONTEND_URL)
     throw Error('Set FRONTEND_URL to the public HTTPS origin.');
   await testConnection();
-  createDemoServer().listen(env.port, '0.0.0.0');
+  createDemoServer().listen(env.port, '0.0.0.0', () => {
+    console.log('Cozykin Stays is running at ' + env.frontendUrl + '. Keep this window open.');
+  });
 }

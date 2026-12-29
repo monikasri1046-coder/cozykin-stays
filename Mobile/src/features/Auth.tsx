@@ -8,7 +8,7 @@ export default function Auth({
   run,
 }: {
   enter: (u: Resident) => void;
-  run: (job: () => Promise<void>) => void;
+  run: (job: () => Promise<void>) => Promise<void> | void;
 }) {
   const [gender, setGender] = useState('Prefer not to say');
   const [page, setPage] = useState('login');

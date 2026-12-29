@@ -7,11 +7,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ActivityIndicator, AppState, Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 import { api, watchChat } from '../api/client';
-import { Btn, Card, Input, s, colors } from './ui';
+import { Skeleton } from './loading';
+import { Btn, Card, Input, s } from './ui';
 
-export type Run = (job: () => Promise<void>) => void;
+export type Run = (job: () => Promise<void>) => Promise<void> | void;
 export const Flow = createContext<{
   run: Run;
   go: (screen: string) => void;
@@ -43,10 +44,17 @@ export function Resource<T>({
   onExpired.current = expired;
   const [state, set] = useState<{ path: string; data?: T; error?: string }>();
   const [version, update] = useState(0);
-  const reload = useCallback(() => update((n) => n + 1), []);
+  const [refreshing, refresh] = useState(false);
+  const chat = path.startsWith('/chat/');
+  const silent = useCallback(() => update((n) => n + 1), []);
+  // Old data stays visible but locked until the new response replaces it. Chats update quietly.
+  const reload = useCallback(() => {
+    if (!chat) refresh(true);
+    silent();
+  }, [chat, silent]);
   useEffect(() => {
-    if (path.startsWith('/chat/')) return watchChat(reload);
-  }, [path, reload]);
+    if (chat) return watchChat(silent);
+  }, [chat, path, silent]);
   useEffect(() => {
     let active = true,
       loading = false;
@@ -62,6 +70,7 @@ export function Resource<T>({
         else set({ path, error: e instanceof Error ? e.message : 'Unable to load data.' });
       } finally {
         loading = false;
+        if (active) refresh(false);
       }
     }
     void load();
@@ -75,7 +84,7 @@ export function Resource<T>({
       clearInterval(timer);
     };
   }, [path, version, poll]);
-  if (!state || state.path !== path) return <ActivityIndicator color={colors.teal} />;
+  if (!state || state.path !== path || (state.error && refreshing)) return <Skeleton count={2} />;
   if (state.error)
     return (
       <Card>
@@ -85,7 +94,15 @@ export function Resource<T>({
         <Btn title="Try again" light onPress={reload} />
       </Card>
     );
-  return <>{children(state.data as T, reload)}</>;
+  return (
+    <View
+      pointerEvents={refreshing ? 'none' : 'auto'}
+      aria-busy={refreshing}
+      style={{ gap: 14, opacity: refreshing ? 0.5 : 1 }}
+    >
+      {children(state.data as T, reload)}
+    </View>
+  );
 }
 
 export function List<T extends { id: string }>({
@@ -151,7 +168,7 @@ export function Action({
       ask(true);
       return;
     }
-    run(async () => {
+    return run(async () => {
       ask(false);
       saved(false);
       const data: Values = {};

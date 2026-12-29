@@ -1,5 +1,16 @@
-import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  View,
+  type ViewInstance,
+} from 'react-native';
+import { ActiveField } from './FormScroll';
+import { Busy } from './loading';
 
 export const colors = {
   ink: '#112d40',
@@ -42,45 +53,78 @@ export function Btn({
   disabled = false,
 }: {
   title: string;
-  onPress: () => void;
+  onPress: () => unknown;
   light?: boolean;
   disabled?: boolean;
 }) {
+  const busy = useContext(Busy);
+  const [loading, setLoading] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  // Only the button that started the request shows a spinner. The rest are disabled meanwhile.
+  function press() {
+    const result = onPress();
+    if (typeof (result as Promise<void> | undefined)?.then !== 'function') return;
+    setLoading(true);
+    void Promise.resolve(result).finally(() => {
+      if (mounted.current) setLoading(false);
+    });
+  }
+  const color = light ? colors.teal : 'white';
+  const off = disabled || busy || loading;
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
+      accessibilityState={{ disabled: off, busy: loading }}
+      disabled={off}
+      onPress={press}
       style={({ pressed }) => ({
         backgroundColor: light ? colors.pale : colors.teal,
         padding: 13,
         borderRadius: 12,
-        opacity: disabled ? 0.5 : pressed ? 0.72 : 1,
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 8,
+        opacity: loading ? 0.85 : off ? 0.5 : pressed ? 0.72 : 1,
       })}
     >
-      <Text
-        style={{
-          textAlign: 'center',
-          color: light ? colors.teal : 'white',
-          fontSize: 15,
-          fontWeight: '700',
-        }}
-      >
+      {loading && <ActivityIndicator size="small" color={color} />}
+      <Text style={{ flexShrink: 1, textAlign: 'center', color, fontSize: 15, fontWeight: '700' }}>
         {title}
       </Text>
     </Pressable>
   );
 }
-export function Input({ label, ...options }: TextInputProps & { label: string }) {
+export function Input({ label, onFocus, onBlur, ...options }: TextInputProps & { label: string }) {
+  const field = useRef<ViewInstance>(null);
+  const active = useContext(ActiveField);
+  const [focused, setFocused] = useState(false);
   return (
-    <View style={{ gap: 5 }}>
-      <Text style={s.text}>{label}</Text>
+    <View ref={field} collapsable={false} style={{ gap: 5 }}>
+      <Text style={[s.text, focused && { color: colors.teal, fontWeight: '700' }]}>{label}</Text>
       <TextInput
-        style={s.input}
+        style={[s.input, focused && { borderColor: colors.teal, backgroundColor: '#f7fffd' }]}
         accessibilityLabel={label}
         autoCapitalize="none"
         autoCorrect={false}
+        placeholderTextColor="#8fa3ae"
         {...options}
+        onFocus={(e) => {
+          setFocused(true);
+          active.focus(field);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          active.blur(field);
+          onBlur?.(e);
+        }}
       />
     </View>
   );
@@ -94,12 +138,14 @@ export function Consent({
   set: (v: boolean) => void;
   text: string;
 }) {
+  const busy = useContext(Busy);
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: value }}
+      accessibilityState={{ checked: value, disabled: busy }}
+      disabled={busy}
       onPress={() => set(!value)}
-      style={{ paddingVertical: 8 }}
+      style={{ paddingVertical: 8, opacity: busy ? 0.5 : 1 }}
     >
       <Text style={s.text}>
         {value ? '☑  ' : '☐  '}

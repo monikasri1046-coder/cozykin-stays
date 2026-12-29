@@ -1,10 +1,16 @@
 {
   "expo": {
     "name": "Cozykin Stays",
-    "slug": "monika-sri",
-    "owner": "monikasrips-team",
-    "extra": { "eas": { "projectId": "1492734b-734d-46ec-b99c-be279ff02f2c" } },
+    "slug": "cozykin-stays",
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0f2942",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140
+        }
+      ],
       [
         "expo-image-picker",
         {
@@ -24,7 +30,7 @@
     "android": {
       "package": "com.cozykinstays.resident",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0f2942",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -33,6 +39,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2b5cbd5d-03a4-4e06-b2f3-0c44dc31c952"
+      }
+    },
+    "owner": "logesh_t"
   }
 }

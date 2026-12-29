@@ -72,7 +72,7 @@ export function RoomDetail({ id }: { id: string }) {
               <Image
                 key={i.id}
                 source={{ uri: origin + i.image_url }}
-                style={{ height: 160, borderRadius: 12 }}
+                style={{ height: 160, borderRadius: 12, backgroundColor: '#e2eaeb' }}
               />
             ) : null
           )}

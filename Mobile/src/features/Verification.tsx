@@ -24,7 +24,7 @@ export default function Verification({
 }: {
   review: Review;
   reload: () => Promise<void>;
-  run: (job: () => Promise<void>) => void;
+  run: (job: () => Promise<void>) => Promise<void> | void;
 }) {
   const [method, choose] = useState('help');
   const [idType, setType] = useState('Passport');

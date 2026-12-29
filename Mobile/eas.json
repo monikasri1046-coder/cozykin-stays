@@ -10,7 +10,7 @@
     "production-apk": {
       "extends": "production",
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_API_URL": "https://cozykin-stays.onrender.com" },
+      "env": { "EXPO_PUBLIC_API_URL": "https://typological-fustily-gwyneth.ngrok-free.dev" },
       "android": { "buildType": "apk" }
     }
   }

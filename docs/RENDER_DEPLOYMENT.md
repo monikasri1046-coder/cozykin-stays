@@ -1,5 +1,7 @@
 # Deploy to Render, Oracle Cloud and Android
 
+> **Laptop demo (current setup):** Oracle Cloud had no capacity, so the database, API and website run on the laptop and are published at https://typological-fustily-gwyneth.ngrok-free.dev. Open Docker Desktop and run `Laptop-2-Start-Demo.cmd`. The Razorpay webhook and the APK use this address.
+
 One Render service serves the website and the API at one address. Login cookies would not work between two separate `onrender.com` addresses.
 
 Private files already created in `Backend/` (git-ignored, never commit or share them):
@@ -57,7 +59,7 @@ New > Web Service > the `cozykin-stays` repository.
 
 ## 6. Android APK
 
-Double-click `Build-Android-APK.cmd` and sign in with the Expo account that can access `monikasrips-team`. Accept the offer to generate an Android keystore on the first build. Open the finished build link on the phone to install.
+Double-click `Build-Android-APK.cmd` and sign in with your own Expo account. Accept the offer to generate an Android keystore on the first build. Open the finished build link on the phone to install.
 
 The backend address is set in `Mobile/eas.json`. If it changes, edit it there and rebuild.
 
