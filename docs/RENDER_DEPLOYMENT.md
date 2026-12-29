@@ -57,14 +57,9 @@ New > Web Service > the `cozykin-stays` repository.
 
 ## 6. Android APK
 
-```powershell
-cd D:\personal_projects\cozykin-stays\Mobile
-npx eas-cli@latest login
-npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_API_URL --value https://HOST --visibility plaintext
-npx eas-cli@latest build --platform android --profile production-apk
-```
+Double-click `Build-Android-APK.cmd` and sign in with the Expo account that can access `monikasrips-team`. Accept the offer to generate an Android keystore on the first build. Open the finished build link on the phone to install.
 
-Use the Expo account that can access `monikasrips-team`. Open the finished build link on the phone to install. If the address changes, update the variable and rebuild.
+The backend address is set in `Mobile/eas.json`. If it changes, edit it there and rebuild.
 
 ## 7. Demo day
 
