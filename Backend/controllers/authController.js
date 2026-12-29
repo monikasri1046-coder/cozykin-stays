@@ -1,4 +1,9 @@
-import { startVerification, checkVerification, sendTwilioOtp } from '../services/twilio.js';
+import {
+  startVerification,
+  checkVerification,
+  sendTwilioOtp,
+  requestCallApproval,
+} from '../services/twilio.js';
 import { disconnectSessions } from '../services/realtimeService.js';
 import { hashPassword, verifyPassword, validatePassword } from '../utils/password.js';
 import jwt from 'jsonwebtoken';
@@ -195,8 +200,48 @@ export async function register(req, res) {
   });
 }
 
+const callApprovalEnabled = () =>
+  process.env.SMS_PROVIDER === 'verify' && process.env.ENABLE_TWILIO_CALL_APPROVAL === 'true';
+
+export const approveMobileSchema = z.object({
+  target: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, 'Valid 10-digit Indian mobile number required'),
+});
+
+export async function approveMobileByCall(req, res) {
+  if (!callApprovalEnabled()) throw new AppError(404, 'Phone approval is not available.');
+  const mobile = normalizeIndianMobile(req.validatedBody.target);
+  // Only call numbers from a sign-up in progress, so this cannot be used to ring anyone else.
+  const [user] = await query(
+    `SELECT id FROM users WHERE normalized_mobile = :1 AND mobile_verified = 0
+     AND account_status = 'PendingVerification' FETCH FIRST 1 ROWS ONLY`,
+    [mobile]
+  );
+  if (!user) throw new AppError(404, 'No pending registration uses this mobile number.');
+  try {
+    const code = await requestCallApproval('+91' + mobile);
+    return sendSuccess(res, 200, 'Twilio is calling this number.', { code });
+  } catch (error) {
+    console.warn('Twilio approval call failed', error.httpStatus, error.providerCode);
+    if (error.providerCode === 21450)
+      return sendSuccess(res, 200, 'This number is already approved.', { alreadyApproved: true });
+    throw new AppError(
+      503,
+      'The approval call could not be started. The Twilio trial may have reached its limit of approved numbers.'
+    );
+  }
+}
+
 export function mobileVerificationError(error) {
   console.warn('Twilio Verify failed', error.httpStatus, error.providerCode);
+  if (error.providerCode === 21608 && callApprovalEnabled())
+    return new AppError(
+      403,
+      'This number needs a one-time approval before it can receive codes. On the website, choose "Approve by phone call".',
+      { approveByCall: true }
+    );
   if (error.providerCode === 21608)
     return new AppError(
       403,

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Mail,
+  Phone,
   Smartphone,
   Send,
   RefreshCw,
@@ -21,6 +22,7 @@ import {
   getPendingRegistration,
   getStoredOtpState,
   sendOtp,
+  approveMobileByCall,
   verifyOtp,
   completeRegistration,
 } from '../services/otpService';
@@ -55,6 +57,9 @@ function OtpChannelCard({
   const [errorMessage, setErrorMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [needsCall, setNeedsCall] = useState(false);
+  const [isCalling, setIsCalling] = useState(false);
+  const [callCode, setCallCode] = useState('');
 
   const inputRefs = useRef([]);
 
@@ -124,11 +129,31 @@ function OtpChannelCard({
       onStateUpdate(channel, result.state);
       setDigits(['', '', '', '', '', '']);
       setSendMessage(result.message);
+      setNeedsCall(false);
+      setCallCode('');
       setTimeout(() => inputRefs.current[0]?.focus(), 50);
     } catch (err) {
       setErrorMessage(err.message || `Failed to send ${channel} OTP.`);
+      if (err.approveByCall) setNeedsCall(true);
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleApprovalCall = async () => {
+    setIsCalling(true);
+    setErrorMessage('');
+    setCallCode('');
+    try {
+      const result = await approveMobileByCall(targetValue);
+      if (result.alreadyApproved) {
+        setNeedsCall(false);
+        setSendMessage('This number is already approved. Choose Send Mobile OTP again.');
+      } else setCallCode(result.code);
+    } catch (err) {
+      setErrorMessage(err.message);
+    } finally {
+      setIsCalling(false);
     }
   };
 
@@ -241,6 +266,34 @@ function OtpChannelCard({
                 <strong>Dev Test OTP:</strong> <code>{channelState.devPreviewCode}</code> (shown
                 only because no live email/SMS provider is configured)
               </span>
+            </div>
+          )}
+
+          {needsCall && (
+            <div className="otp-approval">
+              {callCode ? (
+                <div role="status">
+                  <p>
+                    <strong>Answer the call from Twilio</strong> on {maskedTarget} and type this
+                    code on the phone keypad:
+                  </p>
+                  <p className="otp-approval-code">{callCode}</p>
+                  <p>When the call confirms it, choose Send Mobile OTP again.</p>
+                </div>
+              ) : (
+                <p>New numbers need one approval call before they can receive SMS codes.</p>
+              )}
+              <button
+                type="button"
+                className="btn btn-navy otp-send-btn"
+                onClick={handleApprovalCall}
+                disabled={isCalling}
+              >
+                <Phone size={16} />
+                <span>
+                  {isCalling ? 'Calling...' : callCode ? 'Call me again' : 'Approve by phone call'}
+                </span>
+              </button>
             </div>
           )}
 

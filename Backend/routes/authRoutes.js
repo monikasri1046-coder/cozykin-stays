@@ -2,12 +2,18 @@ import { Router } from 'express';
 import { asyncHandler } from '../utils/apiResponse.js';
 import { validateBody } from '../middleware/validationMiddleware.js';
 import { authenticate } from '../middleware/authMiddleware.js';
-import { loginRateLimiter, otpRateLimiter } from '../middleware/rateLimitMiddleware.js';
+import {
+  loginRateLimiter,
+  otpRateLimiter,
+  approvalCallLimiter,
+} from '../middleware/rateLimitMiddleware.js';
 import {
   register,
   registerSchema,
   sendEmailOtp,
   sendMobileOtp,
+  approveMobileByCall,
+  approveMobileSchema,
   verifyEmailOtp,
   verifyMobileOtp,
   otpSendSchema,
@@ -39,6 +45,13 @@ router.post(
   otpRateLimiter,
   validateBody(otpSendSchema),
   asyncHandler(sendMobileOtp)
+);
+router.post(
+  '/approve-mobile',
+  otpRateLimiter,
+  approvalCallLimiter,
+  validateBody(approveMobileSchema),
+  asyncHandler(approveMobileByCall)
 );
 router.post('/verify-email-otp', validateBody(otpVerifySchema), asyncHandler(verifyEmailOtp));
 router.post('/verify-mobile-otp', validateBody(otpVerifySchema), asyncHandler(verifyMobileOtp));

@@ -347,3 +347,25 @@
     padding: 28px 20px;
   }
 }
+
+.otp-approval {
+  margin: 12px 0 16px;
+  padding: 14px;
+  border: 1px solid var(--teal-300);
+  border-radius: var(--radius-sm);
+  background: var(--teal-50);
+  color: var(--slate-800);
+  font-size: 0.92rem;
+}
+
+.otp-approval p {
+  margin: 0 0 10px;
+}
+
+.otp-approval .otp-approval-code {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  text-align: center;
+  color: var(--navy-800);
+}

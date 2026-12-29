@@ -112,3 +112,48 @@ test('Verify binds approval to the issued SID and phone', async () => {
     false
   );
 });
+
+test('Call approval returns the keypad code and is offered only when enabled', async () => {
+  const { requestCallApproval } = await import('../services/twilio.js');
+  const { mobileVerificationError } = await import('../controllers/authController.js');
+  const code = await requestCallApproval('+919999999999', env, async (url, opts) => {
+    assert.ok(url.endsWith('/OutgoingCallerIds.json'));
+    assert.equal(opts.body.get('PhoneNumber'), '+919999999999');
+    return Response.json({ validation_code: '012345' });
+  });
+  assert.equal(code, '012345');
+  const before = [process.env.SMS_PROVIDER, process.env.ENABLE_TWILIO_CALL_APPROVAL];
+  process.env.SMS_PROVIDER = 'verify';
+  process.env.ENABLE_TWILIO_CALL_APPROVAL = 'false';
+  assert.equal(mobileVerificationError({ providerCode: 21608 }).details, null);
+  process.env.ENABLE_TWILIO_CALL_APPROVAL = 'true';
+  assert.deepEqual(mobileVerificationError({ providerCode: 21608 }).details, {
+    approveByCall: true,
+  });
+  ['SMS_PROVIDER', 'ENABLE_TWILIO_CALL_APPROVAL'].forEach((key, i) => {
+    if (before[i] === undefined) delete process.env[key];
+    else process.env[key] = before[i];
+  });
+});
+
+test('Approval calls are refused without a matching pending registration', async () => {
+  const { default: request } = await import('supertest');
+  const { default: app } = await import('../app.js');
+  const { setCustomPool } = await import('../config/database.js');
+  const before = [process.env.SMS_PROVIDER, process.env.ENABLE_TWILIO_CALL_APPROVAL];
+  process.env.SMS_PROVIDER = 'verify';
+  process.env.ENABLE_TWILIO_CALL_APPROVAL = 'true';
+  setCustomPool({ execute: async () => ({ rows: [] }) });
+  try {
+    const post = (target) => request(app).post('/api/auth/approve-mobile').send({ target });
+    assert.equal((await post('123')).status, 422);
+    for (let i = 0; i < 3; i++) assert.equal((await post('9876543210')).status, 404);
+    assert.equal((await post('9876543210')).status, 429);
+  } finally {
+    setCustomPool(null);
+    ['SMS_PROVIDER', 'ENABLE_TWILIO_CALL_APPROVAL'].forEach((key, i) => {
+      if (before[i] === undefined) delete process.env[key];
+      else process.env[key] = before[i];
+    });
+  }
+});

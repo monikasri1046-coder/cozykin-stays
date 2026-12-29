@@ -128,6 +128,18 @@ function generateSecureSixDigitOtp() {
   return String(100000 + (array[0] % 900000));
 }
 
+// Asks Twilio to call the number. The owner answers and types the returned code on the keypad.
+export async function approveMobileByCall(mobile) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/approve-mobile`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target: mobile }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || 'The approval call could not be started.');
+  return data.data;
+}
+
 export async function sendOtp(channel, targetValue) {
   const endpoint = channel === 'email' ? '/api/auth/send-email-otp' : '/api/auth/send-mobile-otp';
 
@@ -139,7 +151,9 @@ export async function sendOtp(channel, targetValue) {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.message || `Failed to send ${channel} OTP.`);
+      const error = new Error(data.message || `Failed to send ${channel} OTP.`);
+      error.approveByCall = data.details?.approveByCall === true;
+      throw error;
     }
 
     if (data.data?.delivered === false)

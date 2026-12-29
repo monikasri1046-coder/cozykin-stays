@@ -65,6 +65,18 @@ export async function turnServers(env = process.env, send = fetch) {
   return servers;
 }
 
+// Trial accounts only text approved numbers. Twilio calls the number and its owner keys in this code.
+export async function requestCallApproval(to, env = process.env, send = fetch) {
+  const result = await request(
+    'OutgoingCallerIds',
+    { PhoneNumber: to, FriendlyName: 'Cozykin Stays resident', CallDelay: '5' },
+    env,
+    send
+  );
+  if (!/^\d{6}$/.test(String(result.validation_code))) throw Error('Approval call unavailable');
+  return String(result.validation_code);
+}
+
 export async function startVerification(to, env = process.env, send = fetch) {
   const result = await request('Verifications', { To: to, Channel: 'sms' }, env, send);
   if (result.status !== 'pending' || !/^VE[a-f0-9]{32}$/i.test(result.sid) || result.to !== to)
