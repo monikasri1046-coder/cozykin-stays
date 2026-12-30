@@ -37,6 +37,10 @@ async function payDeposit(booking) {
       amount: order.amount,
       currency: order.currency,
       order_id: order.orderId,
+      name: 'Cozykin Stays',
+      description: order.keyId.startsWith('rzp_test_')
+        ? 'Test payment: choose Netbanking, or UPI ID success@razorpay'
+        : 'Booking deposit',
       handler: resolve,
       modal: { ondismiss: () => reject(Error('Checkout closed.')) },
     });
